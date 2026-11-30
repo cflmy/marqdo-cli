@@ -63,9 +63,9 @@ not a provider session: no library is loaded and no framed request is sent.
     "status": "verified",
     "origin": "sibling",
     "name": "marqdo-stdlib",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "tree_digest": "sha256:...",
-    "instance_id": "stdlib:marqdo-stdlib@0.2.0"
+    "instance_id": "stdlib:marqdo-stdlib@0.3.0"
   },
   "protocols": {
     "markdown_profile": "marqdo.md.v1",

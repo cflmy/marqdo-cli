@@ -154,7 +154,7 @@ fn stdlib_sources_live_in_the_ecosystem_not_in_this_repository() {
         "the accepted Bundle pin must name the ecosystem source, not a vendored path"
     );
     assert_eq!(pin.name, "marqdo-stdlib");
-    assert_eq!(pin.version, "0.2.0");
+    assert_eq!(pin.version, "0.3.0");
     assert_eq!(pin.source_commit.len(), 40);
     let root = stdlib_support::bundle_dir();
     let manifest: serde_json::Value =

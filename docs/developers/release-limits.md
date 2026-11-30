@@ -64,7 +64,7 @@ Even when available:
 * The product version is independent of protocol versions: Analysis,
   Observation, CLI Tool, Plugin ABI v1, Foreign wire v1, Provider manifest v2
   and lock v4 keep their own identifiers.
-* The official bundled stdlib keeps its independent package version `0.2.0`.
+* The official bundled stdlib keeps its independent package version `0.3.0`.
   A plugin `.mq.md` package version such as `0.1.0` is also independent.
 * `project.marqdo` in `marqdo.yaml` is enforced in this release. SemVer
   prerelease rules apply: `>=3.0.0,<4.0.0` does **not** accept a prerelease core. Packages and Tools can use a prerelease range such as
