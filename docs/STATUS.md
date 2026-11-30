@@ -113,6 +113,8 @@ a module, start a provider session, open a plugin or print a path/credential.
   `build` lane exports the variable before `cargo build --release`.
 * Window/macOS native lanes are **UNVERIFIED**; the report is Linux-verified
   only. This work is not part of the tagged rc.6 release record.
+* Evidence: [`evidence/2026-11-30-cli-environment-and-document-contract.md`](evidence/2026-11-30-cli-environment-and-document-contract.md)
+  (source gates, workspace tests, archive identity binding and smoke PASS).
 
 ## 0.11 Explicit stdlib Bundle input — issue #11 Phase A (unreleased)
 
