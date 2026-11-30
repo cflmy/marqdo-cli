@@ -1,6 +1,8 @@
 # CLI 运行期文稿访问能力 — issue #24
 
 Date: 2026-11-30. Branch: `codex/issue-24-document-runtime-read`.
+Baseline CLI commit: `8ad2f2cffabcea1072f772b4748606eb01dd0744`
+(the Bundle 0.3.0 pin merge; the candidate is the branch commit on top).
 Issue: [marqdo-cli#24](https://git.cflmy.cn/cflmy/marqdo-cli/issues/24)
 (AI-U1 for `marqdo-ext-ai`).
 
