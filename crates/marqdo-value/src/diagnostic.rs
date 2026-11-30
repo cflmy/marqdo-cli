@@ -78,6 +78,14 @@ pub mod codes {
     pub const REF_INVALID: &str = "ref.invalid";
     /// A Markdown reference target was not verified by the current catalog.
     pub const REF_NOT_LOADED: &str = "ref.not_loaded";
+    /// The installed stdlib Bundle cannot be read (`inspect --environment`).
+    pub const ENV_STDLIB_UNREADABLE: &str = "env.stdlib_unreadable";
+    /// The installed stdlib Bundle is not a current verified Bundle.
+    pub const ENV_STDLIB_INVALID: &str = "env.stdlib_invalid";
+    /// The installed stdlib Bundle does not match its declared digest.
+    pub const ENV_STDLIB_DIGEST_MISMATCH: &str = "env.stdlib_digest_mismatch";
+    /// The adjacent provider worker did not report its build identity.
+    pub const ENV_WORKER_INFO_UNAVAILABLE: &str = "env.worker_info_unavailable";
     /// The requested math operation is outside the supported subset.
     pub const MATH_UNSUPPORTED: &str = "math.unsupported";
     /// A foreign language kernel is not available on this machine.

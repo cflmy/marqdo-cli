@@ -187,6 +187,55 @@ def copy_tree(source: Path, destination: Path) -> None:
     shutil.copytree(source, destination, dirs_exist_ok=True)
 
 
+def verify_binary_identity(
+    stage_dir: Path, version: str, source_sha: str, stdlib_info: dict
+) -> None:
+    """Prove the staged binaries embed the release commit and shipped Bundle.
+
+    `inspect --environment` is the same offline report users export for
+    feedback (marqdo-cli#26 §9.2). The archive is not allowed to claim a source
+    commit it was not built from, so packaging fails closed when the release
+    build did not receive `MARQDO_BUILD_SOURCE_SHA` (marqdo-cli#20).
+    """
+    result = subprocess.run(
+        [str(stage_dir / "marqdo"), "inspect", "--environment", "--json"],
+        cwd=stage_dir,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if result.returncode != 0:
+        fail(
+            "the staged marqdo binary cannot report its environment: "
+            f"exit {result.returncode}\n{result.stderr}"
+        )
+    try:
+        report = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        fail(f"the staged environment report is not JSON: {error}\n{result.stdout}")
+    if report.get("schema") != "marqdo.environment" or report.get("schema_version") != 1:
+        fail("the staged environment report is not marqdo.environment v1")
+    if report.get("producer", {}).get("version") != version:
+        fail("the staged marqdo binary version does not match RELEASE_INFO.json")
+    embedded = report.get("producer", {}).get("source", {}).get("sha")
+    if embedded != source_sha:
+        fail(
+            f"the staged marqdo binary embeds source {embedded!r}, not {source_sha}; "
+            "rebuild with MARQDO_BUILD_SOURCE_SHA set to the release commit"
+        )
+    worker = report.get("worker", {})
+    if worker.get("status") != "present" or worker.get("source_sha") != source_sha:
+        fail(
+            "the staged provider worker does not report the release commit; "
+            "rebuild it with MARQDO_BUILD_SOURCE_SHA set to the release commit"
+        )
+    bundle = report.get("bundle", {})
+    if bundle.get("status") != "verified":
+        fail("the staged archive does not contain a verified adjacent stdlib Bundle")
+    if bundle.get("tree_digest") != stdlib_info.get("tree_digest"):
+        fail("the staged environment report does not match the archived Bundle digest")
+
+
 def stage(
     stage_dir: Path,
     version: str,
@@ -215,6 +264,10 @@ def stage(
     # The bundled stdlib is a required runtime artifact, not a build-machine
     # side effect: copy the verified tree next to the binary (ADR/SPEC H-08).
     copy_tree(stdlib_dir, stage_dir / "stdlib")
+
+    # The archive binds product identity to the shipped Bundle before any
+    # checksum or RELEASE_INFO.json is written.
+    verify_binary_identity(stage_dir, version, source_sha, stdlib_info)
 
     # Examples without local build output, then the freshly built extension
     # artifacts so a clean install can run every example without a compiler.

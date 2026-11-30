@@ -14,6 +14,15 @@ const ABI_VERSION: u32 = 1;
 const MAX_FRAME_BYTES: usize = 1024 * 1024;
 const ERROR_MAX: usize = 1024;
 
+/// Offline build identity printed by `--build-info`.
+///
+/// `marqdo inspect --environment --json` runs this single-shot command to
+/// report the adjacent worker version/SHA without opening a provider session
+/// (marqdo-cli#26 §9.2).
+const BUILD_INFO_SCHEMA: &str = "marqdo.build-info";
+const BUILD_INFO_SCHEMA_VERSION: u32 = 1;
+const BUILD_SOURCE_SHA: Option<&str> = option_env!("MARQDO_BUILD_SOURCE_SHA");
+
 type AbiVersionFn = unsafe extern "C" fn() -> u32;
 type OpenFn = unsafe extern "C" fn(*const c_char, *const c_char, *const c_char, *mut u64) -> i32;
 type ReadFn = unsafe extern "C" fn(u64, *mut u8, u32, *mut u32, *mut i32) -> i32;
@@ -144,7 +153,25 @@ fn fail(message: &str) -> Json {
     json!({"ok": false, "code": "host.error", "message": message})
 }
 
+/// Print one deterministic build-identity document and exit.
+fn print_build_info() {
+    println!(
+        "{}",
+        json!({
+            "schema": BUILD_INFO_SCHEMA,
+            "schema_version": BUILD_INFO_SCHEMA_VERSION,
+            "product": "marqdo-provider-worker",
+            "version": env!("CARGO_PKG_VERSION"),
+            "source_sha": BUILD_SOURCE_SHA,
+        })
+    );
+}
+
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--build-info")) {
+        print_build_info();
+        return;
+    }
     let Some(path) = std::env::args_os().nth(1) else {
         eprintln!("usage: marqdo-provider-worker <c-abi-library>");
         std::process::exit(2);
