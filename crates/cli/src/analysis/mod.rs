@@ -31,7 +31,7 @@ pub const SCHEMA: &str = "marqdo.analysis";
 /// Current public revision.
 pub const SCHEMA_VERSION: u32 = 3;
 /// Markdown profile recorded by the producer.
-const MARKDOWN_PROFILE: &str = "marqdo.md.v1";
+pub const MARKDOWN_PROFILE: &str = "marqdo.md.v1";
 
 /// Projection shared with `inspect --ast`.
 pub fn document_projection(root: &marqdo_markdown::MdNode, source_len: usize) -> Value {

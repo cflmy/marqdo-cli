@@ -8,6 +8,7 @@ mod analysis;
 mod args;
 mod commands;
 mod document_refs;
+mod environment;
 mod extension_descriptors;
 mod extension_selection;
 mod loader;
@@ -97,7 +98,7 @@ enum Command {
     Call(CallArgs),
     /// Statically check a document without executing it.
     Check(CheckArgs),
-    /// Inspect AST, units, signatures, IR, references or platform support.
+    /// Inspect AST, units, signatures, IR, references, platform support or the installed environment.
     Inspect(InspectArgs),
     /// Conservative formatting: normalises line endings and trailing newlines.
     Fmt(FmtArgs),
@@ -298,6 +299,16 @@ struct InspectArgs {
     /// Print declared/loaded extension identities (never grants).
     #[arg(long)]
     extensions: bool,
+    /// Print the offline installed-environment diagnostic report.
+    ///
+    /// Reads only installed identity and platform facts: no project code is
+    /// executed, no provider session is started and no absolute path,
+    /// credential or source content is printed (marqdo-cli#26 §9.2).
+    #[arg(
+        long,
+        conflicts_with_all = ["file", "ast", "units", "signature", "ir", "refs", "platform", "extensions", "plugin"]
+    )]
+    environment: bool,
     /// Explicitly selected plugin manifest for extension inspection (repeatable).
     #[arg(long = "plugin", value_name = "PATH")]
     plugin: Vec<PathBuf>,
@@ -462,6 +473,7 @@ fn dispatch() -> i32 {
                 refs: args.refs,
                 platform: args.platform,
                 extensions: args.extensions,
+                environment: args.environment,
             };
             commands::inspect(args.file.as_deref(), &flags, args.json, &args.plugin)
         }

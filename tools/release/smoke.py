@@ -175,6 +175,51 @@ ANALYSIS_CASES = {
 }
 
 
+def verify_environment_report(
+    runner: "Runner", install: Path, version: str, source_sha: str, info: dict
+) -> None:
+    """The packaged binaries must report their real release identity.
+
+    `inspect --environment` is the offline diagnostic export for feedback
+    (marqdo-cli#26 §9.2). This also proves the archive was built from the
+    recorded commit and ships the recorded Bundle, not a build-machine tree.
+    """
+    report = runner.json(["inspect", "--environment"])
+    if report.get("schema") != "marqdo.environment" or report.get("schema_version") != 1:
+        fail("inspect --environment is not marqdo.environment v1")
+    producer = report.get("producer", {})
+    if producer.get("version") != version:
+        fail("inspect --environment producer version does not match RELEASE_INFO.json")
+    embedded = producer.get("source", {}).get("sha")
+    if embedded != source_sha:
+        fail(
+            f"inspect --environment reports source {embedded!r}, expected {source_sha}; "
+            "the archive was not built with MARQDO_BUILD_SOURCE_SHA"
+        )
+    worker = report.get("worker", {})
+    if worker.get("status") != "present" or worker.get("source_sha") != source_sha:
+        fail("the adjacent provider worker does not report the release commit")
+    bundle = report.get("bundle", {})
+    declared = info["stdlib"]
+    if bundle.get("status") != "verified":
+        fail("inspect --environment does not see the adjacent Bundle")
+    for field in ("name", "version", "tree_digest"):
+        if bundle.get(field) != declared.get(field):
+            fail(
+                f"inspect --environment bundle.{field} does not match RELEASE_INFO.json "
+                f"({bundle.get(field)!r} != {declared.get(field)!r})"
+            )
+    if report.get("diagnostics"):
+        fail(f"a verified installation must not report diagnostics: {report['diagnostics']}")
+    text = json.dumps(report)
+    if str(install) in text:
+        fail("inspect --environment contains an absolute host path")
+    lowered = text.lower()
+    for forbidden in ("api_key", "password", "private key"):
+        if forbidden in lowered:
+            fail(f"inspect --environment contains forbidden field {forbidden!r}")
+
+
 def verify_analysis_metadata(protocols: dict) -> None:
     if protocols.get("analysis") != ANALYSIS_VERSION or "analysis_versions" in protocols:
         fail("RELEASE_INFO.json must identify only the current Analysis revision")
@@ -263,6 +308,7 @@ def main(argv: list[str]) -> int:
         version_out = runner.run(["--version"]).stdout.strip()
         if version_out != f"marqdo {version}":
             fail(f"--version printed {version_out!r}, expected 'marqdo {version}'")
+        verify_environment_report(runner, install, version, source_sha, info)
         runner.run(["--help"])
         runner.run(["check", "examples/multi-module/index.mq.md"])
         hello = runner.run(["run", "examples/hello.mq.md"]).stdout

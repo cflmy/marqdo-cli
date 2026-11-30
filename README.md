@@ -102,6 +102,7 @@ marqdo run index.mq.md            # executes ## @exec main
 marqdo run index.mq.md --output jsonl        # live Observation JSON Lines
 marqdo inspect index.mq.md --ast
 marqdo inspect index.mq.md --signature
+marqdo inspect --environment --json         # offline installed-identity report
 marqdo call index.mq.md main
 ```
 
@@ -270,6 +271,9 @@ rules are [`RFC-LANG-0002`](docs/architecture/RFC-LANG-0002-unified-semantics.md
   [Observation](spec/observation.md) delivers the same run as live JSONL or
   a JSON snapshot. [CLI Tool](spec/cli-tool.md) installs independently built
   commands with exact protocol requirements and verifies their entire bundle.
+  `inspect --environment --json` reports the offline installed identity
+  (version, embedded source commit, platform, Bundle, protocol revisions) for
+  feedback and release evidence.
 
 Run everything:
 
@@ -399,7 +403,9 @@ tests/                        conformance/negative corpus, embedding consumer an
   [`plugin-abi.md`](spec/plugin-abi.md), [`math.md`](spec/math.md),
   [`foreign.md`](spec/foreign.md), [`cli-tool.md`](spec/cli-tool.md),
   [`analysis.md`](spec/analysis.md), [`observation.md`](spec/observation.md),
-  [`worker-ipc.md`](spec/worker-ipc.md);
+  [`worker-ipc.md`](spec/worker-ipc.md),
+  [`environment.md`](spec/environment.md),
+  [`document-structure.md`](spec/document-structure.md);
   JSON Schemas in [`spec/schemas/`](spec/schemas/).
 * [`tests/README.md`](tests/README.md) — conformance corpus and `UPDATE_GOLDENS`
   workflow.

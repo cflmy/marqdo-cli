@@ -217,6 +217,24 @@ shared-node exception applies, pass
 Stable releases use `--profile stable --require-release` and require native
 Windows and macOS PASS in addition to the Linux and contract gates.
 
+### 5.1 Environment identity binding
+
+Release builds must embed the release commit in both binaries:
+
+```bash
+export MARQDO_BUILD_SOURCE_SHA="$(git rev-parse HEAD)"
+cargo build --release --locked -p marqdo-cli -p marqdo-provider-worker
+```
+
+`tools/release/package.py` runs the staged `marqdo inspect --environment --json`
+and refuses to stage an archive unless `producer.source.sha` and
+`worker.source_sha` equal `--source-sha` and the adjacent Bundle reports
+`status: verified` with the archived `tree_digest`.
+`tools/release/smoke.py` re-runs the same check from the extracted archive, so
+a release asset cannot claim a source commit it was not built from. The report
+is specified by [`../spec/environment.md`](../spec/environment.md); it never
+prints credentials, Analysis content or absolute host paths.
+
 ## 6. Tagging and publication (owner approval required)
 
 Only after all gates above are green on the frozen SHA:

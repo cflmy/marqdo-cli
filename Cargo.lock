@@ -416,6 +416,7 @@ version = "3.0.0-rc.6"
 dependencies = [
  "clap",
  "hex",
+ "libc",
  "marqdo-expression",
  "marqdo-foreign",
  "marqdo-frontend",

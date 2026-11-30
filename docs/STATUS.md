@@ -79,6 +79,41 @@ The `spec/` tree contains only current contracts; retired specifications are in
 Git history and tagged archives. The earlier release records below describe
 their tagged binaries and are not current protocol claims.
 
+## 0.13 Document structure contract — issue #25 (unreleased)
+
+[`spec/document-structure.md`](../spec/document-structure.md) now states the
+current author/tool semantics in one place: heading mode inheritance (nearest
+ancestor, never a sibling; only Exec H2 callable), unit identity and
+`sem.duplicate_unit_name`, anchor slug collision numbering, byte-exact
+half-open spans (BOM/CRLF/missing final newline), `index.mq.md` entry vs
+directory-dependency import meaning, and the link ≠ import ≠ call separation.
+It links the authoritative `mapping.md`/`analysis.md`/`references.md`/
+`package-format.md` facts instead of duplicating them, marks heading annotations
+as Proposed (not implemented) and lists the Analysis fields consumers may rely
+on. Contract tests: `crates/cli/tests/document_structure.rs` (6 cases) plus
+`docs_consistency`. No document-language syntax was added; no runtime behavior
+changed.
+
+## 0.12 Installed-environment diagnostic report — issue #26 §9.2 (unreleased)
+
+`marqdo inspect --environment --json` emits the `marqdo.environment` v1 report:
+product version, build-embedded source commit, platform (including the real
+strict probe and glibc version), adjacent provider-worker build identity,
+verified Bundle name/version/tree digest, current protocol revisions and
+path-free diagnostics. It is offline and project-independent: it does not load
+a module, start a provider session, open a plugin or print a path/credential.
+
+* Spec: [`spec/environment.md`](../spec/environment.md).
+* Tests: `crates/cli/tests/environment_report.rs` (schema, determinism,
+  no-leak, verified/invalid Bundle, argument exclusivity) and unit tests in
+  `crates/cli/src/environment.rs`.
+* Release binding: the release build embeds `MARQDO_BUILD_SOURCE_SHA`;
+  `tools/release/package.py` refuses an archive whose binary reports another
+  commit, and `tools/release/smoke.py` re-verifies the extracted archive. CI's
+  `build` lane exports the variable before `cargo build --release`.
+* Window/macOS native lanes are **UNVERIFIED**; the report is Linux-verified
+  only. This work is not part of the tagged rc.6 release record.
+
 ## 0.11 Explicit stdlib Bundle input — issue #11 Phase A (unreleased)
 
 Phase A lands the build-input boundary only: the stdlib production sources and

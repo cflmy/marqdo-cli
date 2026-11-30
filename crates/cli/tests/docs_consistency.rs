@@ -300,3 +300,85 @@ fn current_contract_documents_do_not_reference_retired_interfaces() {
         }
     }
 }
+
+#[test]
+fn environment_report_contract_is_documented_once() {
+    let root = repo_root();
+    let spec = read(&root.join("spec/environment.md"));
+    for needle in [
+        "marqdo.environment",
+        "schema_version: 1",
+        "inspect --environment",
+        "MARQDO_BUILD_SOURCE_SHA",
+        "env.stdlib_digest_mismatch",
+        "never project",
+    ] {
+        assert!(
+            spec.contains(needle),
+            "spec/environment.md is missing `{needle}`"
+        );
+    }
+    assert!(
+        !root.join("spec/environment-v1.md").exists(),
+        "the environment report must have one current specification"
+    );
+    let readme = read(&root.join("README.md"));
+    assert!(
+        readme.contains("spec/environment.md"),
+        "README.md does not link the environment report spec"
+    );
+    let releasing = read(&root.join("docs/releasing.md"));
+    assert!(
+        releasing.contains("inspect --environment")
+            && releasing.contains("MARQDO_BUILD_SOURCE_SHA"),
+        "docs/releasing.md does not document the identity binding"
+    );
+    let compatibility = read(&root.join("COMPATIBILITY.md"));
+    assert!(
+        compatibility.contains("Environment report"),
+        "COMPATIBILITY.md does not list the environment report contract"
+    );
+}
+
+#[test]
+fn document_structure_contract_has_one_overview_and_author_entry_points() {
+    let root = repo_root();
+    let spec = read(&root.join("spec/document-structure.md"));
+    for needle in [
+        "## 1. Document root and heading modes",
+        "index.mq.md",
+        "link, import, call",
+        "Proposed",
+    ] {
+        assert!(
+            spec.contains(needle),
+            "spec/document-structure.md is missing `{needle}`"
+        );
+    }
+    for linked in [
+        "mapping.md",
+        "analysis.md",
+        "references.md",
+        "package-format.md",
+        "heading-annotations-v1.md",
+    ] {
+        assert!(
+            spec.contains(linked),
+            "spec/document-structure.md must link the single source {linked}"
+        );
+    }
+    assert!(
+        !root.join("spec/document-structure-v1.md").exists(),
+        "the document structure must have one current overview"
+    );
+    let readme = read(&root.join("README.md"));
+    assert!(
+        readme.contains("spec/document-structure.md"),
+        "README.md does not link the document structure contract"
+    );
+    let developers = read(&root.join("docs/developers/README.md"));
+    assert!(
+        developers.contains("document-structure.md"),
+        "docs/developers/README.md does not point authors at the structure contract"
+    );
+}

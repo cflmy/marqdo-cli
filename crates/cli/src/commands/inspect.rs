@@ -19,9 +19,20 @@ pub struct InspectFlags {
     pub platform: bool,
     /// Show declared/loaded extension identities (never grants).
     pub extensions: bool,
+    /// Print the offline installed-environment diagnostic report.
+    ///
+    /// Exclusive with document inspection: it needs no project and must not be
+    /// combined with project flags (enforced by the argument parser).
+    pub environment: bool,
 }
 
 pub fn inspect(file: Option<&Path>, flags: &InspectFlags, json: bool, plugins: &[PathBuf]) -> i32 {
+    // The installed-environment report is project-independent and must not
+    // prepare, load or execute anything. The argument parser rejects combining
+    // it with document-inspection flags.
+    if flags.environment {
+        return crate::environment::emit(json);
+    }
     let prepared = match prepare_project(file, json, plugins) {
         Ok(prepared) => prepared,
         Err(code) => return code,

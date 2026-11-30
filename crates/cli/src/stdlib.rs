@@ -156,6 +156,11 @@ impl StdlibBundle {
     }
 
     /// Declared stdlib version.
+    /// Declared Bundle name.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
     pub fn version(&self) -> &str {
         &self.version
     }

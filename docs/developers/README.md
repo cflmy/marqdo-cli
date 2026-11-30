@@ -40,9 +40,12 @@ Foreign wire v1, Provider manifest v2, lock v4 and markdown profile
    providers, extension selection and lock v4.
 5. [analysis-observation.md](analysis-observation.md) — the public static/dynamic data
    contracts and digest binding.
-6. [compatibility.md](compatibility.md) — version axes, platform matrix and the
+6. [document-structure.md](../../spec/document-structure.md) — heading modes,
+   units/anchors/spans, `index.mq.md` entry meaning and the link≠import≠call
+   separation (single author/tool overview).
+7. [compatibility.md](compatibility.md) — version axes, platform matrix and the
    prerelease policy.
-7. [release-limits.md](release-limits.md) — the honest beta limitations (this
+8. [release-limits.md](release-limits.md) — the honest beta limitations (this
    file ships in the archive as `KNOWN_LIMITATIONS.md`).
 
 The full worked handbook is
@@ -82,7 +85,12 @@ export MARQDO_BIN=/absolute/path/to/marqdo
 # Put marqdo-provider-worker next to it for provider tests, exactly as the
 # release archive does.
 $MARQDO_BIN --version
+$MARQDO_BIN inspect --environment --json   # version, embedded source SHA, Bundle, protocols
 ```
+
+The environment report is the supported way to record which CLI/Bundle a
+consumer tested against; see [`../../spec/environment.md`](../../spec/environment.md).
+It reads only installed identity and prints no host paths or credentials.
 
 Compute the binary SHA-256 before and after your suite; it must not move. The
 reference implementation of this gate is

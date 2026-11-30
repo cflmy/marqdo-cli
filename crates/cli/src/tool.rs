@@ -16,12 +16,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 const SCHEMA: &str = "marqdo.cli-tool";
-const PROTOCOL_VERSION: u32 = 1;
+pub(crate) const PROTOCOL_VERSION: u32 = 1;
 const RECORD_VERSION: u32 = 2;
 const MAX_BUNDLE_FILES: usize = 4096;
 const MAX_BUNDLE_BYTES: u64 = 256 * 1024 * 1024;
 
-const API_REVISION: u32 = 1;
+pub(crate) const API_REVISION: u32 = 1;
 
 const BUILTIN_COMMANDS: &[&str] = &[
     "init", "run", "call", "check", "inspect", "fmt", "plugin", "add", "remove", "lock", "sync",
