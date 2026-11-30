@@ -185,7 +185,9 @@ pub fn execute(
         }
     };
     let stdin = read_stdin();
-    let mut host = StdHost::new(mode, capabilities, project.root.clone()).with_stdin(stdin);
+    let mut host = StdHost::new(mode, capabilities, project.root.clone())
+        .with_stdin(stdin)
+        .with_documents(crate::document_snapshot::catalog(&project));
     if let Some(stream) = stream {
         host = host.with_observation(stream.config(), Box::new(stream.host_sink()));
     }

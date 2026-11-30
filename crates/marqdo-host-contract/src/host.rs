@@ -142,6 +142,47 @@ pub trait Host {
         ))
     }
 
+    /// Read-only outline of the statically loaded document snapshot.
+    ///
+    /// `module` defaults to the calling module. `parent` filters direct
+    /// children of one unit id; `limit` bounds the number of returned units.
+    /// Default: unavailable for hosts that do not own a document snapshot.
+    /// The native CLI host returns a `{ok: ...}` result map; it never executes
+    /// project code or loads a module.
+    fn document_outline(
+        &mut self,
+        _module: Option<&str>,
+        _parent: Option<&str>,
+        _limit: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<Value, RuntimeError> {
+        Err(RuntimeError::new(
+            ErrorCategory::ResourceUnsupported,
+            ctx.span,
+            "this host does not provide a loaded document snapshot",
+        ))
+    }
+
+    /// Read one exact section of the loaded document snapshot.
+    ///
+    /// `unit` is a canonical unit id or one of its navigation anchors.
+    /// `expected_digest` optionally binds the read to one exact module source
+    /// digest; `max_bytes` bounds the returned text. Default: unavailable.
+    fn document_read(
+        &mut self,
+        _module: &str,
+        _unit: &str,
+        _expected_digest: Option<&str>,
+        _max_bytes: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<Value, RuntimeError> {
+        Err(RuntimeError::new(
+            ErrorCategory::ResourceUnsupported,
+            ctx.span,
+            "this host does not provide a loaded document snapshot",
+        ))
+    }
+
     /// Consume evaluation fuel.
     fn consume_fuel(&mut self, amount: u64, span: Option<Span>) -> Result<(), RuntimeError>;
 

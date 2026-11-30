@@ -154,6 +154,19 @@ pub(crate) fn dispatch(
                 &module,
             )
         }
+        "document.outline" => {
+            let target = optional_text(&bound, "module", builtin, span)?;
+            let parent = optional_text(&bound, "parent", builtin, span)?;
+            let limit = optional_count(&bound, "limit", builtin, span)?;
+            interpreter.host_document_outline(target, parent, limit, span, &module)
+        }
+        "document.read" => {
+            let target = required_text(&bound, "module", builtin, span)?;
+            let unit = required_text(&bound, "unit", builtin, span)?;
+            let digest = optional_text(&bound, "expected_digest", builtin, span)?;
+            let max_bytes = optional_count(&bound, "max_bytes", builtin, span)?;
+            interpreter.host_document_read(target, unit, digest, max_bytes, span, &module)
+        }
         "memory.new" => {
             let initial_pages = page_count(take(&bound, "initial_pages", builtin, span)?, span)?;
             let max_pages = page_count(take(&bound, "max_pages", builtin, span)?, span)?;
@@ -449,6 +462,63 @@ pub(crate) fn dispatch(
             ErrorCategory::KernelUnavailable,
             span,
             format!("builtin `{other}` is not implemented in this runtime"),
+        )),
+    }
+}
+
+fn required_text(
+    bound: &BTreeMap<String, Value>,
+    name: &str,
+    builtin: &Builtin,
+    span: Option<Span>,
+) -> Result<String, RuntimeError> {
+    match take(bound, name, builtin, span)? {
+        Value::Text(text) => Ok(text),
+        _ => Err(RuntimeError::type_error(
+            span,
+            format!("`{}` argument `{name}` must be Text", builtin.name),
+        )),
+    }
+}
+
+fn optional_text(
+    bound: &BTreeMap<String, Value>,
+    name: &str,
+    builtin: &Builtin,
+    span: Option<Span>,
+) -> Result<Option<String>, RuntimeError> {
+    match bound.get(name) {
+        None => Ok(None),
+        Some(Value::Text(text)) => Ok(Some(text.clone())),
+        Some(_) => Err(RuntimeError::type_error(
+            span,
+            format!("`{}` argument `{name}` must be Text", builtin.name),
+        )),
+    }
+}
+
+fn optional_count(
+    bound: &BTreeMap<String, Value>,
+    name: &str,
+    builtin: &Builtin,
+    span: Option<Span>,
+) -> Result<usize, RuntimeError> {
+    match bound.get(name) {
+        None => Ok(0),
+        Some(Value::Int(value)) => num_traits::ToPrimitive::to_usize(value)
+            .filter(|value| *value > 0)
+            .ok_or_else(|| {
+                RuntimeError::type_error(
+                    span,
+                    format!(
+                        "`{}` argument `{name}` must be a positive Int",
+                        builtin.name
+                    ),
+                )
+            }),
+        Some(_) => Err(RuntimeError::type_error(
+            span,
+            format!("`{}` argument `{name}` must be Int", builtin.name),
         )),
     }
 }

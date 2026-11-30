@@ -434,6 +434,8 @@ fn builtin_names_and_aliases_are_reviewed() {
     assert_eq!(
         names,
         [
+            "document.outline",
+            "document.read",
             "float",
             "foreign.call",
             "foreign.run",

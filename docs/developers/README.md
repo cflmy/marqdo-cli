@@ -43,9 +43,12 @@ Foreign wire v1, Provider manifest v2, lock v4 and markdown profile
 6. [document-structure.md](../../spec/document-structure.md) — heading modes,
    units/anchors/spans, `index.mq.md` entry meaning and the link≠import≠call
    separation (single author/tool overview).
-7. [compatibility.md](compatibility.md) — version axes, platform matrix and the
+7. [document-access.md](../../spec/document-access.md) — runtime
+   `document.outline`/`document.read` over the prepared snapshot: exact units,
+   spans, source digests and structured failure codes (ADR-0074).
+8. [compatibility.md](compatibility.md) — version axes, platform matrix and the
    prerelease policy.
-8. [release-limits.md](release-limits.md) — the honest beta limitations (this
+9. [release-limits.md](release-limits.md) — the honest beta limitations (this
    file ships in the archive as `KNOWN_LIMITATIONS.md`).
 
 The full worked handbook is

@@ -13,7 +13,7 @@ use crate::plugin::{
     CapabilityHandler, HostTarget, LoadOptions, LoadedPlugin, PluginKind, PluginManifest,
 };
 use marqdo_host_contract::{
-    ExecutionContext, FrameId, Host, HostOp, ResourceRead, RuntimeObservation,
+    DocumentModule, ExecutionContext, FrameId, Host, HostOp, ResourceRead, RuntimeObservation,
 };
 use marqdo_plugin_abi::{ErrorKind as PluginErrorKind, PluginError};
 use marqdo_span::Span;
@@ -81,6 +81,8 @@ pub struct StdHost {
     resource_providers: BTreeMap<String, (String, SharedResourceProvider)>,
     observation: Option<ObservationState>,
     observation_error: Option<String>,
+    /// Immutable loaded-document snapshot for the read-only document builtins.
+    documents: Vec<DocumentModule>,
 }
 
 struct PluginSlot {
@@ -143,7 +145,16 @@ impl StdHost {
             resource_providers: BTreeMap::new(),
             observation: None,
             observation_error: None,
+            documents: Vec::new(),
         }
+    }
+
+    /// Attach the immutable loaded-document snapshot for `document.outline`
+    /// and `document.read`. The composition root builds it from the same
+    /// `prepare` step as Analysis; the host only serves exact bytes.
+    pub fn with_documents(mut self, documents: Vec<DocumentModule>) -> Self {
+        self.documents = documents;
+        self
     }
 
     /// Add one explicit TLS root certificate (DER) for `resource.open("tls")`.
@@ -622,6 +633,209 @@ impl Host for StdHost {
         self.request_compatibility_operation(operation, args, ctx)
     }
 
+    fn document_outline(
+        &mut self,
+        module: Option<&str>,
+        parent: Option<&str>,
+        limit: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<Value, RuntimeError> {
+        const DEFAULT_LIMIT: usize = 1024;
+        const MAX_LIMIT: usize = 4096;
+        let module_id = module.unwrap_or(&ctx.module_id);
+        let Some(document) = self
+            .documents
+            .iter()
+            .find(|candidate| candidate.id == module_id)
+        else {
+            return Ok(document_failure(
+                "document.not_loaded",
+                format!("module `{module_id}` is not part of the loaded snapshot"),
+            ));
+        };
+        let limit = if limit == 0 { DEFAULT_LIMIT } else { limit };
+        if limit > MAX_LIMIT {
+            return Ok(document_failure(
+                "document.too_large",
+                format!("outline limit {limit} exceeds the maximum {MAX_LIMIT}"),
+            ));
+        }
+        let units: Vec<_> = document
+            .units
+            .iter()
+            .filter(|unit| match parent.filter(|value| !value.is_empty()) {
+                None => true,
+                Some(parent) => unit.parent_id.as_deref() == Some(parent),
+            })
+            .collect();
+        if units.len() > limit {
+            return Ok(document_failure(
+                "document.too_large",
+                format!(
+                    "{} matching units exceed the outline limit {limit}",
+                    units.len()
+                ),
+            ));
+        }
+        let projected = units
+            .iter()
+            .map(|unit| {
+                let mut entry = BTreeMap::new();
+                entry.insert("id".to_string(), Value::text(unit.id.clone()));
+                entry.insert(
+                    "path".to_string(),
+                    Value::List(
+                        unit.path
+                            .iter()
+                            .map(|part| Value::text(part.clone()))
+                            .collect(),
+                    ),
+                );
+                entry.insert(
+                    "parent_id".to_string(),
+                    match &unit.parent_id {
+                        Some(parent) => Value::text(parent.clone()),
+                        None => Value::None,
+                    },
+                );
+                entry.insert("level".to_string(), Value::int(unit.level as i64));
+                entry.insert("mode".to_string(), Value::text(unit.mode.clone()));
+                entry.insert(
+                    "anchors".to_string(),
+                    Value::List(
+                        unit.anchors
+                            .iter()
+                            .map(|anchor| Value::text(anchor.clone()))
+                            .collect(),
+                    ),
+                );
+                entry.insert("span".to_string(), span_value(unit.span));
+                entry.insert(
+                    "heading_span".to_string(),
+                    match unit.heading_span {
+                        Some(span) => span_value(span),
+                        None => Value::None,
+                    },
+                );
+                Value::Map(entry)
+            })
+            .collect();
+        let mut result = BTreeMap::new();
+        result.insert("ok".to_string(), Value::Bool(true));
+        result.insert("module".to_string(), Value::text(document.id.clone()));
+        result.insert(
+            "source_digest".to_string(),
+            Value::text(document.source_digest.clone()),
+        );
+        result.insert("count".to_string(), Value::int(units.len() as i64));
+        result.insert("units".to_string(), Value::List(projected));
+        Ok(Value::Map(result))
+    }
+
+    fn document_read(
+        &mut self,
+        module: &str,
+        unit: &str,
+        expected_digest: Option<&str>,
+        max_bytes: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<Value, RuntimeError> {
+        const DEFAULT_MAX_BYTES: usize = 256 * 1024;
+        const MAX_READ_BYTES: usize = 1024 * 1024;
+        let Some(document) = self
+            .documents
+            .iter()
+            .find(|candidate| candidate.id == module)
+        else {
+            return Ok(document_failure(
+                "document.not_loaded",
+                format!("module `{module}` is not part of the loaded snapshot"),
+            ));
+        };
+        if let Some(expected) = expected_digest.filter(|value| !value.is_empty()) {
+            if expected != document.source_digest {
+                return Ok(document_failure(
+                    "document.stale_source",
+                    format!(
+                        "expected source digest {expected}, loaded snapshot is {}",
+                        document.source_digest
+                    ),
+                ));
+            }
+        }
+        let Some(selected) = document
+            .units
+            .iter()
+            .find(|candidate| candidate.id == unit)
+            .or_else(|| {
+                document
+                    .units
+                    .iter()
+                    .find(|candidate| candidate.anchors.iter().any(|anchor| anchor == unit))
+            })
+        else {
+            return Ok(document_failure(
+                "document.unknown_unit",
+                format!("module `{module}` has no unit or anchor `{unit}`"),
+            ));
+        };
+        let max_bytes = if max_bytes == 0 {
+            DEFAULT_MAX_BYTES
+        } else {
+            max_bytes
+        };
+        if max_bytes > MAX_READ_BYTES {
+            return Ok(document_failure(
+                "document.too_large",
+                format!("max_bytes {max_bytes} exceeds the maximum {MAX_READ_BYTES}"),
+            ));
+        }
+        let span = selected.span;
+        if span.end < span.start || span.end > document.source.len() {
+            return Ok(document_failure(
+                "document.invalid_request",
+                "the selected section span is outside the snapshot source".to_string(),
+            ));
+        }
+        if span.end - span.start > max_bytes {
+            return Ok(document_failure(
+                "document.too_large",
+                format!(
+                    "section is {} bytes, above max_bytes {max_bytes}",
+                    span.end - span.start
+                ),
+            ));
+        }
+        let Some(text) = document.source.get(span.start..span.end) else {
+            return Ok(document_failure(
+                "document.invalid_request",
+                "the selected section span is not on UTF-8 boundaries".to_string(),
+            ));
+        };
+        let mut result = BTreeMap::new();
+        result.insert("ok".to_string(), Value::Bool(true));
+        result.insert("module".to_string(), Value::text(document.id.clone()));
+        result.insert("unit".to_string(), Value::text(selected.id.clone()));
+        result.insert(
+            "anchors".to_string(),
+            Value::List(
+                selected
+                    .anchors
+                    .iter()
+                    .map(|anchor| Value::text(anchor.clone()))
+                    .collect(),
+            ),
+        );
+        result.insert(
+            "source_digest".to_string(),
+            Value::text(document.source_digest.clone()),
+        );
+        result.insert("span".to_string(), span_value(span));
+        result.insert("text".to_string(), Value::text(text.to_string()));
+        let _ = ctx;
+        Ok(Value::Map(result))
+    }
+
     fn consume_fuel(&mut self, amount: u64, span: Option<Span>) -> Result<(), RuntimeError> {
         if let Some(message) = &self.observation_error {
             return Err(RuntimeError::new(
@@ -891,4 +1105,21 @@ pub fn arity(span: Option<Span>, name: &str, expected: usize, actual: usize) -> 
         span,
         format!("`{name}` expects {expected} argument(s), got {actual}"),
     )
+}
+
+/// Project one exact byte span as `{start, end}`.
+fn span_value(span: Span) -> Value {
+    let mut value = BTreeMap::new();
+    value.insert("start".to_string(), Value::int(span.start as i64));
+    value.insert("end".to_string(), Value::int(span.end as i64));
+    Value::Map(value)
+}
+
+/// One structured document-access failure (never an execution crash).
+fn document_failure(code: &str, message: String) -> Value {
+    let mut value = BTreeMap::new();
+    value.insert("ok".to_string(), Value::Bool(false));
+    value.insert("code".to_string(), Value::text(code.to_string()));
+    value.insert("message".to_string(), Value::text(message));
+    Value::Map(value)
 }

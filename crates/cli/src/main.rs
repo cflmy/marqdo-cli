@@ -8,6 +8,7 @@ mod analysis;
 mod args;
 mod commands;
 mod document_refs;
+mod document_snapshot;
 mod environment;
 mod extension_descriptors;
 mod extension_selection;

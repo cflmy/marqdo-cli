@@ -79,6 +79,20 @@ The `spec/` tree contains only current contracts; retired specifications are in
 Git history and tagged archives. The earlier release records below describe
 their tagged binaries and are not current protocol claims.
 
+## 0.14 Runtime document access — issue #24 (unreleased)
+
+Ordinary `.mq.md` programs can now read the loaded document snapshot through
+`document.outline(module?, parent?, limit?)` and
+`document.read(module, unit, expected_digest?, max_bytes?)`. The snapshot is
+built during `prepare` from the same load as Analysis: canonical module/unit
+ids, anchors, exact UTF-8 spans, source digests and source text; reads are pure
+byte slices and never open files, parse Markdown, load modules dynamically or
+execute project code. Expected states (not loaded, unknown unit, stale digest,
+over budget) return structured `document.*` codes so programs can branch.
+Spec: [`spec/document-access.md`](../spec/document-access.md); ADR-0074; tests:
+`crates/cli/tests/document_access.rs` (Analysis-consistency, anchor/UTF-8 and
+negative cases). No Analysis/Observation/Tool protocol change.
+
 ## 0.13 Document structure contract — issue #25 (unreleased)
 
 [`spec/document-structure.md`](../spec/document-structure.md) now states the

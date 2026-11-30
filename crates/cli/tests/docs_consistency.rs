@@ -382,3 +382,48 @@ fn document_structure_contract_has_one_overview_and_author_entry_points() {
         "docs/developers/README.md does not point authors at the structure contract"
     );
 }
+
+#[test]
+fn runtime_document_access_contract_is_documented_once() {
+    let root = repo_root();
+    let spec = read(&root.join("spec/document-access.md"));
+    for needle in [
+        "document.outline",
+        "document.read",
+        "document.not_loaded",
+        "document.unknown_unit",
+        "document.stale_source",
+        "document.too_large",
+        "half-open byte offsets",
+    ] {
+        assert!(
+            spec.contains(needle),
+            "spec/document-access.md is missing `{needle}`"
+        );
+    }
+    assert!(
+        !root.join("spec/document-access-v1.md").exists(),
+        "the runtime document access contract must have one current specification"
+    );
+    let readme = read(&root.join("README.md"));
+    assert!(
+        readme.contains("spec/document-access.md"),
+        "README.md does not link the runtime document access spec"
+    );
+    let evaluation = read(&root.join("spec/evaluation.md"));
+    for builtin in ["document.outline", "document.read"] {
+        assert!(
+            evaluation.contains(builtin),
+            "spec/evaluation.md §8 is missing {builtin}"
+        );
+    }
+    assert!(
+        root.join("docs/adr/0074-document-runtime-read.md").exists(),
+        "the runtime document access decision is not recorded as an ADR"
+    );
+    let developers = read(&root.join("docs/developers/README.md"));
+    assert!(
+        developers.contains("document-access.md"),
+        "docs/developers/README.md does not point at the runtime document access spec"
+    );
+}
