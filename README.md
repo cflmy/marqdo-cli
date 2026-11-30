@@ -271,7 +271,10 @@ rules are [`RFC-LANG-0002`](docs/architecture/RFC-LANG-0002-unified-semantics.md
   [Observation](spec/observation.md) delivers the same run as live JSONL or
   a JSON snapshot. [CLI Tool](spec/cli-tool.md) installs independently built
   commands with exact protocol requirements and verifies their entire bundle.
-  `inspect --environment --json` reports the offline installed identity
+  `document.outline`/`document.read` expose the already loaded document
+  snapshot (exact unit spans/digests) to ordinary programs without a parser
+  (`spec/document-access.md`). `inspect --environment --json` reports the
+  offline installed identity
   (version, embedded source commit, platform, Bundle, protocol revisions) for
   feedback and release evidence.
 
@@ -405,7 +408,8 @@ tests/                        conformance/negative corpus, embedding consumer an
   [`analysis.md`](spec/analysis.md), [`observation.md`](spec/observation.md),
   [`worker-ipc.md`](spec/worker-ipc.md),
   [`environment.md`](spec/environment.md),
-  [`document-structure.md`](spec/document-structure.md);
+  [`document-structure.md`](spec/document-structure.md),
+  [`document-access.md`](spec/document-access.md);
   JSON Schemas in [`spec/schemas/`](spec/schemas/).
 * [`tests/README.md`](tests/README.md) — conformance corpus and `UPDATE_GOLDENS`
   workflow.

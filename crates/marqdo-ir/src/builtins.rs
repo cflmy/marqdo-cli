@@ -230,6 +230,25 @@ const TABLE_ROW: Builtin = Builtin {
     named_only: false,
     effectful: false,
 };
+const DOCUMENT_OUTLINE: Builtin = Builtin {
+    name: "document.outline",
+    aliases: &[],
+    params: &[opt("module"), opt("parent"), opt("limit")],
+    named_only: false,
+    effectful: false,
+};
+const DOCUMENT_READ: Builtin = Builtin {
+    name: "document.read",
+    aliases: &[],
+    params: &[
+        req("module"),
+        req("unit"),
+        opt("expected_digest"),
+        opt("max_bytes"),
+    ],
+    named_only: false,
+    effectful: false,
+};
 const RESOURCE_OPEN: Builtin = Builtin {
     name: "resource.open",
     aliases: &[],
@@ -315,6 +334,8 @@ pub const BUILTINS: &[Builtin] = &[
     TABLE_COLUMNS,
     TABLE_ROW,
     TABLE_CELL,
+    DOCUMENT_OUTLINE,
+    DOCUMENT_READ,
     RESOURCE_OPEN,
     RESOURCE_READ,
     RESOURCE_WRITE,

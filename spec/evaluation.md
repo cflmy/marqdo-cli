@@ -367,6 +367,8 @@ host boundary. Names are stable; adding one requires a spec update.
 | `table.columns` | `(table: Table) -> List` | header names in column order |
 | `table.row` | `(table: Table, row: Int) -> List` | new list of row cells; non-negative coordinate |
 | `table.cell` | `(table: Table, row: Int, column: Int) -> Value` | cell value; non-negative coordinates |
+| `document.outline` | `(module?: Text, parent?: Text, limit?: Int) -> Map` | read-only outline of the prepared loaded-document snapshot; `{ok, module, source_digest, count, units}` (ADR-0074, spec/document-access.md) |
+| `document.read` | `(module: Text, unit: Text, expected_digest?: Text, max_bytes?: Int) -> Map` | exact UTF-8 source slice of one loaded unit id/anchor; `{ok, module, unit, anchors, source_digest, span, text}` or a structured `document.*` failure (ADR-0074) |
 | `resource.open` | `(kind: Text, descriptor: Text, rights: List) -> Resource` | capability-checked stream open (ADR-0025) |
 | `resource.read` | `(handle, memory: Memory, offset: Int, max_bytes: Int) -> Result` | bounded chunk read into Memory; `{count,eof}` |
 | `resource.write` | `(handle, memory: Memory, offset: Int, length: Int) -> Result` | bounded byte write; `{count}` |
@@ -376,6 +378,13 @@ host boundary. Names are stable; adding one requires a spec update.
 | ~~`math.*`~~ | see `spec/math.md` | **removed after `3.0.0-beta.1`** (ADR-0061): a call is a static `symbol.unknown`; algorithms live in pure `.mq.md` packages or an explicitly selected ABI backend. `Formula` resources stay inert. |
 | `foreign.run/call` | see `spec/foreign.md` | P5, capability-gated |
 | `fs.read/write` | see `spec/security.md` | capability-gated |
+
+The `document.*` builtins read the immutable snapshot prepared by the same
+`prepare` step as Analysis. They never open files, parse Markdown, load a
+module dynamically, execute project code or access the network; a read is a
+byte-exact section slice. Expected data states (not loaded, unknown unit,
+stale digest, over budget) are structured result maps, not execution errors.
+See `spec/document-access.md` and ADR-0074.
 
 `打印/print` is **Compat-C** (ADR-0031): the legacy `HostOp::Print` and its
 `Value::display()` formatting path are removed. When a loaded module calls the

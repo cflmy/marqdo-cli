@@ -974,6 +974,47 @@ impl<'a> Interpreter<'a> {
     }
 
     /// Call a builtin-read host operation on behalf of a frame's module.
+    pub(crate) fn host_document_outline(
+        &mut self,
+        module: Option<String>,
+        parent: Option<String>,
+        limit: usize,
+        span: Option<Span>,
+        caller: &ModuleId,
+    ) -> Result<Value, RuntimeError> {
+        let context = ExecutionContext::new(caller.to_string(), span);
+        self.host
+            .document_outline(module.as_deref(), parent.as_deref(), limit, &context)
+            .map_err(|mut error| {
+                error.mark_callsite();
+                error
+            })
+    }
+
+    pub(crate) fn host_document_read(
+        &mut self,
+        module: String,
+        unit: String,
+        expected_digest: Option<String>,
+        max_bytes: usize,
+        span: Option<Span>,
+        caller: &ModuleId,
+    ) -> Result<Value, RuntimeError> {
+        let context = ExecutionContext::new(caller.to_string(), span);
+        self.host
+            .document_read(
+                &module,
+                &unit,
+                expected_digest.as_deref(),
+                max_bytes,
+                &context,
+            )
+            .map_err(|mut error| {
+                error.mark_callsite();
+                error
+            })
+    }
+
     pub(crate) fn host_invoke(
         &mut self,
         op: HostOp,

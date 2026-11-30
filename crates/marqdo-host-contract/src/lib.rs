@@ -15,11 +15,13 @@
 //! owned by the trusted host implementation that consumes this contract.
 
 pub mod context;
+pub mod document;
 pub mod host;
 pub mod observe;
 pub mod resource;
 
 pub use context::ExecutionContext;
+pub use document::{DocumentModule, DocumentUnit};
 pub use host::{Host, HostOp};
 pub use observe::{FrameId, LoopTransfer, ParameterSource, RuntimeObservation};
 pub use resource::ResourceRead;
