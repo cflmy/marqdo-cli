@@ -1,6 +1,6 @@
 # Windows x86_64 交叉产物 Wine 运行冒烟（beta/rc 环境验收）
 
-Date: 2026-12-02. Host: Linux x86_64（Ubuntu 26.04），容器 `marqdo-wine:test`
+Date: 2026-12-02. Baseline CLI commit: `afea4f947473ae4cd5688e53a6545cce7f327b2f`（本分支基于 master）。Host: Linux x86_64（Ubuntu 26.04），容器 `marqdo-wine:test`
 （Ubuntu 24.04 + Wine 9.0）。**不是**原生 Windows 内核/runner；按维护者指示，
 beta/rc 阶段允许以虚拟机/容器等价环境验收。
 
@@ -14,8 +14,9 @@ cargo build --release --locked --target x86_64-pc-windows-gnu -p marqdo-provider
 ```
 
 - 工具链：rustc 1.100.0 + mingw-w64（`x86_64-w64-mingw32-gcc`）。
-- 产物：`marqdo.exe`（PE32+ x86-64，17,320,582 B）、
-  `marqdo-provider-worker.exe`（1,811,903 B）。
+- 产物：`marqdo.exe`（PE32+ x86-64，17,320,582 B，
+  sha256 `8f85e49828c51fd5fc7f82c349dd3b1d27c9a06d185b0fc71311440dc4d986ca` 为例，实际摘要见
+  `SHA256SUMS`）、`marqdo-provider-worker.exe`（1,811,903 B）。
 - 打包：`marqdo-3.0.0-rc.6-x86_64-pc-windows-gnu.tar.gz`（含 `stdlib/`
   Bundle 0.3.0 与 `SHA256SUMS`）。
 
