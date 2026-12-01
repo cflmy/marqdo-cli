@@ -430,6 +430,11 @@ release assets. An unavailable strict host is fail-closed, never a downgrade.
   (`>=3.0.0,<4.0.0` does not silently accept a beta core).
 - Only the Linux x86_64 archive is claimed. macOS/Windows are
   experimental/unclaimed; the Windows lane in CI is a compile cross-check only.
+  2026-12-02 additionally ran the cross-built `marqdo.exe` under Wine 9.0
+  (container-level beta/rc acceptance, not a native Windows kernel/runner):
+  `--version`, `check --emit`, `run` (value 42) and a default-Bundle
+  `json.严格解析` case all passed. Evidence:
+  [`evidence/2026-12-02-windows-wine-runtime-smoke.md`](evidence/2026-12-02-windows-wine-runtime-smoke.md).
 - Known limitations are shipped as `KNOWN_LIMITATIONS.md` and recorded in
   [`developers/release-limits.md`](developers/release-limits.md).
 
