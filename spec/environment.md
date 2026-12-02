@@ -39,7 +39,7 @@ not a provider session: no library is loaded and no framed request is sent.
   "schema_version": 1,
   "producer": {
     "name": "marqdo",
-    "version": "3.0.0-rc.6",
+    "version": "3.0.0-rc.7",
     "source": {
       "sha": "63776735e924ade279cdf59d5c733dc24bfdabbb",
       "origin": "embedded"
@@ -56,7 +56,7 @@ not a provider session: no library is loaded and no framed request is sent.
   "worker": {
     "name": "marqdo-provider-worker",
     "status": "present",
-    "version": "3.0.0-rc.6",
+    "version": "3.0.0-rc.7",
     "source_sha": "63776735e924ade279cdf59d5c733dc24bfdabbb"
   },
   "bundle": {

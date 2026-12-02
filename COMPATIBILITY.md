@@ -1,18 +1,18 @@
 # Compatibility and support matrix
 
-Snapshot: product version **`3.0.0-rc.6`** (prerelease, release candidate,
-2026-11-28). Tag `v3.0.0-rc.6` on the tested release commit; release
-https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.6. The previous
-release is `3.0.0-rc.5` at source SHA
-`c44b0f943875d563bb7c170f8ccd3fd56a82360f`; its evidence remains under
-[`docs/releases/3.0.0-rc.5.md`](docs/releases/3.0.0-rc.5.md). This file records
+Snapshot: product version **`3.0.0-rc.7`** (prerelease, release candidate,
+2026-12-02). Tag `v3.0.0-rc.7` on the tested release commit; release
+https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.7. The previous
+release is `3.0.0-rc.6` at source SHA
+`63776735e924ade279cdf59d5c733dc24bfdabbb`; its evidence remains in the rc.6
+release assets and CLI issue #22. This file records
 what was actually verified and separates it from what is only implemented. The
 supported release platform is **Linux x86_64 (glibc 2.39)**; everything else is
 experimental and not claimed for this prerelease. Executed status and SHA-bound
 evidence are in [`docs/STATUS.md`](docs/STATUS.md) and
 [`docs/evidence/`](docs/evidence/).
 
-The `3.0.0-rc.6` release candidate includes the post-beta protocol convergence
+The `3.0.0-rc.7` release candidate includes the post-beta protocol convergence
 and the closed public Analysis boundary below. See the
 [RC acceptance procedure](docs/releasing.md). The platform evidence table
 records the beta, rc.1/rc.2/rc.3, rc.4 and rc.5 candidate verification.
@@ -90,7 +90,7 @@ consume this candidate's `check --emit` output.
 | Surface | Version | Compatibility rule |
 |---|---|---|
 | Markdown profile | `marqdo.md.v1` | Frozen parser/options. The RFC-LANG-0002 mapping rewrite keeps this profile; the source-language break is tracked above, not by a new profile id. |
-| Language / CLI | `3.0.0-rc.6` (candidate) | SemVer prerelease: breaking changes inside the 3.0 beta line are allowed and announced in the changelog. The `.mq.md` source language changed incompatibly (RFC-LANG-0002); there is no old-syntax execution path or downgrade. CLI flags may change with a changelog note; `strict` refusal is contractual. |
+| Language / CLI | `3.0.0-rc.7` (candidate) | SemVer prerelease: breaking changes inside the 3.0 beta line are allowed and announced in the changelog. The `.mq.md` source language changed incompatibly (RFC-LANG-0002); there is no old-syntax execution path or downgrade. CLI flags may change with a changelog note; `strict` refusal is contractual. |
 | `marqdo.lock` | v4 | v3 is rejected with an explicit `marqdo lock` migration error; v1/v2 are rejected with a relock instruction; `run`/`call`/`check` never rewrite or fetch the lock. `extensions:` records manifest/artifact identity (integrity, not publisher auth). |
 | Analysis | v3 | One writer and one current major for every project, including projects without loop transfers. Consumers reject other majors; the retired v2 selector, schema and documents are gone (ADR-0068). |
 | Observation | v1 | One `run_id`/`seq` event sequence per execution, delivered as JSONL, JSON snapshot or file snapshot from the same run. Values are opt-in and bounded; consumers reject other identifiers (spec/observation.md). |

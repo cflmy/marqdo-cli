@@ -15,6 +15,27 @@ separately and do not follow the product version. Dates use ISO 8601.
 Older sections are release records: a retired option or spec they name is
 available at its tagged commit, not in the current tree.
 
+## 3.0.0-rc.7 (candidate, 2026-12-02)
+
+Release candidate for the first accepted public prerelease of the ecosystem
+base product. Linux x86_64 on glibc 2.39 remains the only supported platform;
+Windows stays container-level `build-verified`/runtime-smoke only and is not a
+supported release platform.
+
+- Offline `marqdo inspect --environment` report and the document-structure
+  contract (#25/#26): version, embedded source SHA, worker identity, verified
+  Bundle identity, platform/strict probe and protocol revisions without
+  credentials, Analysis bodies or absolute host paths.
+- Runtime `document.outline`/`document.read` builtins (#24) read the document
+  snapshot already loaded for `prepare`, with stable `document.*` failure
+  codes; `check --emit` Analysis and the runtime snapshot are byte-identical.
+- The artifact binds the official stdlib Bundle **0.3.0**
+  (tree `sha256:4e47b0ff…`, aliases `sha256:5f513c0f…`) produced by the pinned
+  ecosystem root; the archive ships exactly one verified Bundle.
+- Windows cross-artifact runtime smoke under Wine is recorded as
+  container-level evidence only; no native Windows kernel/runner claim and no
+  Windows release asset are made by this candidate.
+
 ## 3.0.0-rc.6 (candidate)
 
 - The release index binds the packaged CLI and Worker assets to the tested

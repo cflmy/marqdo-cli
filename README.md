@@ -10,7 +10,7 @@ The official implementation is a Rust workspace; Python/Node are optional
 foreign kernels, never the compiler target.
 
 This repository is the new, independent Marqdo toolchain, now at product
-version **`3.0.0-rc.6`** in this checkout. It is **not** a compatibility rewrite of
+version **`3.0.0-rc.7`** in this checkout. It is **not** a compatibility rewrite of
 `cflmy/marqdo`; the old syntax, package format and plugin ABI v2 are not
 claimed to work here. See [docs/developers/](docs/developers/README.md) for the
 third-party entry point and `docs/MARQDO_3_0_PRERELEASE_PLAN.md` for the beta
@@ -27,12 +27,12 @@ release policy.
 > [`docs/STATUS.md`](docs/STATUS.md) and
 > [`docs/migration/README.md`](docs/migration/README.md).
 
-> **Current release: `3.0.0-rc.6` prerelease** —
-> [release](https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.6),
+> **Current release: `3.0.0-rc.7` prerelease** —
+> [release](https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.7),
 > source: the tagged release commit, Linux x86_64. The previous published
-> release was `3.0.0-rc.5` —
-> [release](https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.5),
-> source `c44b0f943875d563bb7c170f8ccd3fd56a82360f`. The supported prerelease
+> release was `3.0.0-rc.6` —
+> [release](https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.6),
+> source `63776735e924ade279cdf59d5c733dc24bfdabbb`. The supported prerelease
 > target is **Linux x86_64 (glibc 2.39)**; macOS and Windows are experimental
 > and not claimed, and the C ABI plugin/provider paths are Linux-only in this
 > prerelease line. The language
