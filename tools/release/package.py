@@ -38,10 +38,17 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BINARIES = ("marqdo", "marqdo-provider-worker")
+TARGET_ARCHIVES = {
+    "x86_64-unknown-linux-gnu": "tar.gz",
+    "x86_64-pc-windows-msvc": "zip",
+    "aarch64-apple-darwin": "tar.gz",
+}
 PRODUCT_STDLIB_FILES = ("stdlib.json", "io.mq.md", "io/console.mq.md")
 EXAMPLES_WITH_BUILD = (
     "plugin-demo",
@@ -188,7 +195,7 @@ def copy_tree(source: Path, destination: Path) -> None:
 
 
 def verify_binary_identity(
-    stage_dir: Path, version: str, source_sha: str, stdlib_info: dict
+    binary: Path, version: str, source_sha: str, stdlib_info: dict | None
 ) -> None:
     """Prove the staged binaries embed the release commit and shipped Bundle.
 
@@ -197,9 +204,12 @@ def verify_binary_identity(
     commit it was not built from, so packaging fails closed when the release
     build did not receive `MARQDO_BUILD_SOURCE_SHA` (marqdo-cli#20).
     """
+    env = dict(os.environ)
+    env.pop("MARQDO_STDLIB_DIR", None)
     result = subprocess.run(
-        [str(stage_dir / "marqdo"), "inspect", "--environment", "--json"],
-        cwd=stage_dir,
+        [str(binary), "inspect", "--environment", "--json"],
+        cwd=binary.parent,
+        env=env,
         capture_output=True,
         text=True,
         timeout=60,
@@ -230,6 +240,10 @@ def verify_binary_identity(
             "rebuild it with MARQDO_BUILD_SOURCE_SHA set to the release commit"
         )
     bundle = report.get("bundle", {})
+    if stdlib_info is None:
+        if bundle.get("status") != "absent":
+            fail("the standalone CLI unexpectedly resolved a standard-library Bundle")
+        return
     if bundle.get("status") != "verified":
         fail("the staged archive does not contain a verified adjacent stdlib Bundle")
     if bundle.get("tree_digest") != stdlib_info.get("tree_digest"):
@@ -241,12 +255,14 @@ def stage(
     version: str,
     source_sha: str,
     target: str,
-    stdlib_dir: Path,
-    stdlib_info: dict,
+    stdlib_dir: Path | None,
+    stdlib_info: dict | None,
 ) -> dict:
     stage_dir.mkdir(parents=True)
     release_dir = ROOT / "target" / "release"
-    for name in BINARIES:
+    suffix = ".exe" if target == "x86_64-pc-windows-msvc" else ""
+    binaries = [name + suffix for name in BINARIES]
+    for name in binaries:
         binary = release_dir / name
         if not binary.is_file():
             fail(f"missing release binary {binary}; build with --release --locked first")
@@ -263,32 +279,40 @@ def stage(
 
     # The bundled stdlib is a required runtime artifact, not a build-machine
     # side effect: copy the verified tree next to the binary (ADR/SPEC H-08).
-    copy_tree(stdlib_dir, stage_dir / "stdlib")
+    if stdlib_dir is not None:
+        copy_tree(stdlib_dir, stage_dir / "stdlib")
 
     # The archive binds product identity to the shipped Bundle before any
     # checksum or RELEASE_INFO.json is written.
-    verify_binary_identity(stage_dir, version, source_sha, stdlib_info)
+    verify_binary_identity(stage_dir / binaries[0], version, source_sha, stdlib_info)
 
     # Examples without local build output, then the freshly built extension
     # artifacts so a clean install can run every example without a compiler.
     copy_tree(ROOT / "examples", stage_dir / "examples")
     for build_dir in stage_dir.glob("examples/*/build"):
         shutil.rmtree(build_dir, ignore_errors=True)
-    for example in EXAMPLES_WITH_BUILD:
-        copy_tree(ROOT / "examples" / example / "build", stage_dir / "examples" / example / "build")
+    if target == "x86_64-unknown-linux-gnu" and stdlib_dir is not None:
+        for example in EXAMPLES_WITH_BUILD:
+            copy_tree(ROOT / "examples" / example / "build", stage_dir / "examples" / example / "build")
 
     copy_tree(ROOT / "tests" / "consumers", stage_dir / "tests" / "consumers")
 
     limitations = ROOT / "docs" / "developers" / "release-limits.md"
     shutil.copy2(limitations, stage_dir / "KNOWN_LIMITATIONS.md")
+    if stdlib_dir is None:
+        notes_path = stage_dir / "KNOWN_LIMITATIONS.md"
+        notes_path.write_text(
+            "# Standalone CLI archive\n\nThis archive contains the CLI and Provider Worker. "
+            "Programs that use standard-library functionality require a separately installed Bundle.\n\n"
+            + notes_path.read_text(encoding="utf-8"), encoding="utf-8")
 
     commit_time = int(git("show", "-s", "--format=%ct", "HEAD"))
-    binaries = {
+    binary_records = {
         name: {
             "sha256": sha256_file(stage_dir / name),
             "size": (stage_dir / name).stat().st_size,
         }
-        for name in BINARIES
+        for name in binaries
     }
     info = {
         "schema": "marqdo.release-info",
@@ -300,7 +324,7 @@ def stage(
         "build_profile": "release",
         "commit_time_utc": time_utc(commit_time),
         "toolchain": toolchain(),
-        "binaries": binaries,
+        "binaries": binary_records,
         "stdlib": stdlib_info,
         "protocols": {
             "analysis": 3,
@@ -312,12 +336,12 @@ def stage(
             "lock": 4,
             "markdown_profile": "marqdo.md.v1",
         },
-        "supported_platforms": ["x86_64-unknown-linux-gnu"],
+        "supported_platforms": [target],
         "known_limitations": "KNOWN_LIMITATIONS.md",
         "notes": [
             "Checksums prove content integrity only; they are not a publisher signature.",
             "The provider worker must stay in the same directory as marqdo.",
-            "Run `python3 tools/release/smoke.py --archive <this tarball>` before publishing.",
+            "Run `python3 tools/release/smoke.py --archive <this archive>` before publishing.",
         ],
     }
     (stage_dir / "RELEASE_INFO.json").write_text(
@@ -328,10 +352,8 @@ def stage(
 
 
 def time_utc(epoch: int) -> str:
-    import datetime
-
     return (
-        datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc)
+        datetime.fromtimestamp(epoch, timezone.utc)
         .replace(microsecond=0)
         .isoformat()
         .replace("+00:00", "Z")
@@ -362,11 +384,24 @@ def make_archive(stage_dir: Path, archive: Path, commit_time: int) -> None:
                         tar.addfile(info, handle)
 
 
+def make_zip(stage_dir: Path, archive: Path, commit_time: int) -> None:
+    timestamp = datetime.fromtimestamp(commit_time, timezone.utc).timetuple()[:6]
+    with zipfile.ZipFile(archive, "w") as package:
+        for path in sorted(stage_dir.rglob("*")):
+            if path.is_file():
+                entry = zipfile.ZipInfo(path.relative_to(stage_dir.parent).as_posix(), timestamp)
+                entry.compress_type = zipfile.ZIP_DEFLATED
+                with path.open("rb") as source, package.open(entry, "w") as dest:
+                    shutil.copyfileobj(source, dest)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-sha", required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--stdlib-dir", required=True)
+    profile = parser.add_mutually_exclusive_group(required=True)
+    profile.add_argument("--stdlib-dir")
+    profile.add_argument("--standalone", action="store_true", help="package CLI and Worker without a Bundle")
     parser.add_argument("--bundle-pin", default=None)
     parser.add_argument("--target", default=None)
     parser.add_argument("--out-dir", default=str(ROOT / "dist"))
@@ -377,18 +412,20 @@ def main(argv: list[str]) -> int:
         ch not in "0123456789abcdef" for ch in args.source_sha
     ):
         fail("--source-sha must be a full lowercase 40-character commit SHA")
-    stdlib_dir = Path(args.stdlib_dir)
-    stdlib_info = verify_stdlib(
-        stdlib_dir, Path(args.bundle_pin) if args.bundle_pin else None
-    )
+    if args.standalone and args.bundle_pin:
+        fail("--bundle-pin requires --stdlib-dir")
+    stdlib_dir = Path(args.stdlib_dir) if args.stdlib_dir else None
+    stdlib_info = (verify_stdlib(stdlib_dir, Path(args.bundle_pin) if args.bundle_pin else None)
+                   if stdlib_dir is not None else None)
     check_clean(args.source_sha)
     version = workspace_version()
     if version != args.version:
         fail(f"workspace version is {version}, not {args.version}")
-    target = args.target or host_target()
-    if target != "x86_64-unknown-linux-gnu":
-        fail(f"this beta release procedure supports x86_64-unknown-linux-gnu only, got {target}")
-    if not args.skip_example_build:
+    host = host_target()
+    target = args.target or host
+    if target not in TARGET_ARCHIVES or target != host:
+        fail(f"release target {target} requires a matching supported native toolchain, got {host}")
+    if target == "x86_64-unknown-linux-gnu" and stdlib_dir is not None and not args.skip_example_build:
         build_examples()
 
     out_dir = Path(args.out_dir)
@@ -396,9 +433,10 @@ def main(argv: list[str]) -> int:
     stage_dir = out_dir / f"marqdo-{version}-{target}"
     shutil.rmtree(stage_dir, ignore_errors=True)
     staged = stage(stage_dir, version, args.source_sha, target, stdlib_dir, stdlib_info)
-    archive = out_dir / f"marqdo-{version}-{target}.tar.gz"
+    archive = out_dir / f"marqdo-{version}-{target}.{TARGET_ARCHIVES[target]}"
     archive.unlink(missing_ok=True)
-    make_archive(stage_dir, archive, staged["commit_time"])
+    pack = make_zip if TARGET_ARCHIVES[target] == "zip" else make_archive
+    pack(stage_dir, archive, staged["commit_time"])
     digest = sha256_file(archive)
     checksum = out_dir / f"{archive.name}.sha256"
     checksum.write_text(f"{digest}  {archive.name}\n", encoding="utf-8")

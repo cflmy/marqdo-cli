@@ -5,7 +5,7 @@ Status: **complete**. The language contract is
 [`spec/mapping.md`](../../spec/mapping.md); the frontend, statement parser,
 runtime and bundled stdlib implement it. See [`../STATUS.md`](../STATUS.md)
 and the green gate in
-[`../evidence/2026-11-21-semantics-v2-green.md`](../evidence/2026-11-21-semantics-v2-green.md).
+`../evidence/2026-11-21-semantics-v2-green.md`.
 
 This directory records the repository-wide migration required by the RFC:
 every active `.mq.md` source, example, fixture and documentation snippet must
@@ -24,9 +24,9 @@ use the single new syntax. Old syntax is not an active language.
 - **Verification at `9c1723d`:** `cargo fmt --check`, `cargo clippy -D warnings`
   and `cargo test --workspace --locked` (507 passed, 0 failed, 2 ignored) all
   pass; `python3 tools/pack-stdlib.py` verifies the regenerated digest.
-  Evidence: [`../evidence/2026-11-21-semantics-v2-green.md`](../evidence/2026-11-21-semantics-v2-green.md).
+  Evidence: `../evidence/2026-11-21-semantics-v2-green.md`.
   The earlier intermediate record is kept at
-  [`../evidence/2026-11-21-semantic-docs-migration.md`](../evidence/2026-11-21-semantic-docs-migration.md).
+  `../evidence/2026-11-21-semantic-docs-migration.md`.
 - Old v1 compile-negative fixtures were deleted and replaced by new-semantic
   negatives; they are intentionally absent from the inventory rather than
   counted as reviewed.

@@ -441,9 +441,10 @@ fn project_marqdo_range_applies_to_the_running_core() {
     write(&root.join("index.mq.md"), "## @exec main\n\n`return 1`\n");
 
     for (range, compatible) in [
-        (">=3.0.0-beta.1,<4.0.0".to_string(), true),
+        (">=3.1.0-beta.1,<4.0.0".to_string(), true),
+        (">=3.0.0-beta.1,<4.0.0".to_string(), false),
         (format!("={core}"), true),
-        (">=3.0.0,<4.0.0".to_string(), !core.contains('-')),
+        (">=3.1.0,<4.0.0".to_string(), !core.contains('-')),
         (">=0.1,<1".to_string(), false),
     ] {
         write(

@@ -50,14 +50,14 @@ release policy.
 > [`docs/releasing.md`](docs/releasing.md). The authoritative release policy is
 > [`docs/MARQDO_3_0_PRERELEASE_PLAN.md`](docs/MARQDO_3_0_PRERELEASE_PLAN.md).
 
-CI: the source of truth is the Gitea remote
-[github.com/marqdo-cli](https://github.com/cflmy/marqdo-cli) with
-Woodpecker at [ci.cflmy.cn](https://ci.cflmy.cn); [`.woodpecker/main.yml`](.woodpecker/main.yml)
-runs fmt, clippy, workspace tests with `--locked`, the dependency-direction and
-engine-independence gates, the plugin SDK consumption gate, the Windows
-cross-target compile gate and a release build of both binaries. The strict OS-isolation lane
-requires the disposable VM described in [docs/ci.md](docs/ci.md); a GitHub
-mirror is not used as the authoritative lane for this prerelease line.
+CI: GitHub Actions is the only authoritative build/test/release platform
+(marqdo#119 / marqdo#120). The public `marqdo` repository owns the reusable
+governed workflow contract; this repository only carries the thin `ci`/`release`
+entries that call it at an exact public root commit. The governed plan runs
+fmt, clippy, workspace tests with `--locked` and a release build of both
+binaries, and the CLI test lane consumes an explicit verified stdlib Bundle.
+Woodpecker and the internal Gitea CI are retired for this line. See
+[`docs/ci.md`](docs/ci.md).
 
 ## Build
 
@@ -449,7 +449,7 @@ RFC-EXT-0001 defines five extension kinds. Each one is discovered only through
 an explicit manifest/flag, is versioned, and is authorized separately from
 being visible. A physically separate repository exercising all five against a
 frozen binary is `marqdo-extension-conformance`
-(`https://github.com/cflmy/marqdo-extension-conformance`).
+(`https://github.com/cflmy/marqdo-tool`).
 
 | Kind | Static discovery | Execution | Grant |
 |---|---|---|---|

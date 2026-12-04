@@ -82,7 +82,7 @@ cd marqdo-3.0.0-beta.1-x86_64-unknown-linux-gnu
 
 Beta 期必须显式包含预发布号。`">=3.0.0,<4.0.0"` **不会**匹配
 `3.0.0-beta.1`（SemVer 规则）；请写
-`">=3.0.0-beta.1,<4.0.0"`。`tool.json` 的 `compatibility.marqdo` 与
+`">=3.1.0-beta.1,<4.0.0"`。`tool.json` 的 `compatibility.marqdo` 与
 `marqdo.yaml` 的 `project.marqdo` 都按此规则**强制执行**，不匹配分别报
 `requires marqdo …` / `package.marqdo_incompatible`，不会静默忽略。
 
@@ -116,7 +116,7 @@ marqdo-quantum/
 project:
   name: quantum
   version: 0.1.0
-  marqdo: ">=3.0.0-beta.1,<4.0.0"
+  marqdo: ">=3.1.0-beta.1,<4.0.0"
 dependencies: {}
 ```
 
@@ -141,7 +141,7 @@ dependencies: {}
 project:
   name: quantum-consumer
   version: 0.1.0
-  marqdo: ">=3.0.0-beta.1,<4.0.0"
+  marqdo: ">=3.1.0-beta.1,<4.0.0"
 dependencies:
   quantum:
     git: https://github.com/your-org/marqdo-quantum.git
@@ -217,7 +217,7 @@ marqdo-view/
   "command": "view",
   "entrypoint": "bin/marqdo-view",
   "compatibility": {
-    "marqdo": ">=3.0.0-beta.1,<4.0.0",
+    "marqdo": ">=3.1.0-beta.1,<4.0.0",
     "analysis": [2],
     "trace": [2]
   }
@@ -424,7 +424,7 @@ canonicalize 到普通文件；`digest` 必填并在每次 spawn 前校验；`bu
 project:
   name: my-research
   version: 0.1.0
-  marqdo: ">=3.0.0-beta.1,<4.0.0"
+  marqdo: ">=3.1.0-beta.1,<4.0.0"
 dependencies:
   quantum:
     git: https://github.com/your-org/marqdo-quantum.git
@@ -472,7 +472,7 @@ python3 tools/ci/verify_extension_contracts.py \
 ```
 
 参考独立仓库
-[`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-extension-conformance)、
+[`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-tool)、
 `docs/evidence/extension/schema.json`。若每新增一个函数都必须重编 CLI，该扩展
 不合格。
 

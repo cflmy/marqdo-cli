@@ -2,14 +2,18 @@
 
 ## Current setup
 
-- Git remote: `https://github.com/cflmy/marqdo-cli/blob/main/.git`
-- Woodpecker: `https://ci.cflmy.cn`
-- Pipeline definition: [`.woodpecker/main.yml`](../.woodpecker/main.yml)
-- Current hardening plan/RFC:
-  [`MARQDO_CI_SECURITY_PLATFORM_PERFORMANCE_RFC_20261121.md`](MARQDO_CI_SECURITY_PLATFORM_PERFORMANCE_RFC_20261121.md)
-- Credentials are local-only and ignored; see
-  [development-credentials.md](development-credentials.md). Do not put tokens in
-  pipeline files or commit messages.
+- Git: public source repository `cflmy/marqdo-cli` (projected from the internal
+  development tree on every approved candidate), internal development remote is
+  not a public endpoint.
+- CI/CD authority: **GitHub Actions only**. The reusable governed contract lives
+  in the public root repository (`cflmy/marqdo/.github/workflows/`); this
+  repository carries thin `ci`/`release` entries that call it at an exact public
+  root commit. Woodpecker is retired (marqdo#119 section 16).
+- Component commands come only from the root-governed plan
+  (`scripts/public/plan.json`); a required CLI/Bundle runtime is supplied from the
+  approved runtime registry and a missing artifact fails closed as `UNVERIFIED`.
+- Credentials are local-only and ignored. Do not put tokens in pipeline files or
+  commit messages.
 
 The default Docker pipeline runs on push and pull request. A fast `contract`
 lane exercises the public Analysis/Observation contracts through the real CLI
@@ -156,7 +160,7 @@ Required inputs:
   `marqdo-provider-worker` (the provider transport resolves only that sibling;
   no `PATH` fallback);
 * a clean checkout of the external fixture repository
-  `https://github.com/cflmy/marqdo-extension-conformance`.
+  `https://github.com/cflmy/marqdo-tool`.
 
 Generation and validation:
 
@@ -178,7 +182,7 @@ never Cargo, and covers: pinned-Git `.mq.md` package, worker ABI plugin,
 unknown foreign kernel, provider v2 worker, and an independent Analysis/Trace
 consumer.
 
-The schema is [`evidence/extension/schema.json`](evidence/extension/schema.json);
+The schema is `evidence/extension/schema.json`;
 the generator is `tools/ci/verify_extension_contracts.py`. A manifest whose
 `tested_sha` is not the release SHA is invalid. Platform-specific results must
 be reported as `UNSUPPORTED` (for example provider worker on non-linux/x86_64);

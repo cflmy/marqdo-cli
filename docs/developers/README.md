@@ -97,5 +97,5 @@ It reads only installed identity and prints no host paths or credentials.
 
 Compute the binary SHA-256 before and after your suite; it must not move. The
 reference implementation of this gate is
-[`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-extension-conformance)
+[`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-tool)
 and `tools/ci/verify_extension_contracts.py` in the core repository.

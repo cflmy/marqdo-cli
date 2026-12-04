@@ -83,7 +83,7 @@ in the same change.
 > (ADR-0063). Heading Annotations v1 is **Proposed/not implemented** (ADR-0060,
 > target `3.1.x`) and must not be documented as available. Executed evidence:
 > [`../STATUS.md`](../STATUS.md) §0.6 and
-> [`../evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`](../evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md).
+> `../evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`.
 
 > **Stable core review (RFC-GPL-0004).** [ADR-0064](../adr/0064-stable-core-extension-boundary.md)
 > sets the review rule for builtins, HostOp, Value and top-level commands.
@@ -366,8 +366,8 @@ one source tree until the reopening evidence above exists.
 - [ADR-0071: Engine / Host Contract / Native Host boundaries](../adr/0071-engine-host-contract-boundary.md) — accepted responsibility split and keep-in-workspace decision for issue #13.
 - [ADR-0073: Keep the plugin SDK in the CLI workspace](../adr/0073-sdk-stays-in-cli-workspace.md) — current decision: SDK atomicity, no split, no remote copy; supersedes ADR-0072.
 - [ADR-0072: Independent SDK repository](../adr/0072-sdk-independent-repository.md) — **superseded** decision history; the repository was deleted.
-- [Issue #13 engine/host evidence](../evidence/2026-11-26-issue-13-engine-host-boundary.md) — executed candidate commands and results.
-- [Issue #15 SDK split-revert evidence](../evidence/2026-11-26-issue-15-sdk-split-reverted.md) — repository deletion, source restoration and gates.
+- Issue #13 engine/host evidence — executed candidate commands and results.
+- Issue #15 SDK split-revert evidence — repository deletion, source restoration and gates.
 - [RFC-EXT-0001](RFC-EXT-0001.md) — extensibility closure task specification (implementation status tracked here and in STATUS).
 - [ADR-0054: single callable binding](../adr/0054-callable-binding-single-source.md) — one registry/binding pass, runtime dispatch by identity.
 - [ADR-0055: resource provider CLI v2](../adr/0055-resource-provider-cli-v2.md) — provider v2 manifest/worker CLI closure and trust boundary.

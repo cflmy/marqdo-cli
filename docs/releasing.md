@@ -19,12 +19,14 @@ Three profiles apply (see
   [`STABLE_RELEASE_IMPLEMENTATION.md`](STABLE_RELEASE_IMPLEMENTATION.md)
   (historical roadmap input) and the public support matrix.
 
-The binary release pipeline uses the Gitea remote
-[`github.com/marqdo-cli`](https://github.com/cflmy/marqdo-cli) and
-Woodpecker [`ci.cflmy.cn`](https://ci.cflmy.cn). `.woodpecker/main.yml` runs on
-`push`/`pull_request`, so a tag push alone does not build release assets; build
-the archive from the tagged commit on Linux x86_64 and attach it to the Gitea
-release. Do not publish binaries built from a different checkout.
+Release builds and publication run only in **GitHub Actions** (marqdo#119
+section 8). The ecosystem Beta ships as one root GitHub Release with a same-byte
+Gitee mirror; this repository does not create its own component tag or Release
+for the 3.1.0-beta.1 cycle. The archive is built from the exact public candidate
+commit with an explicit verified stdlib Bundle, then packaged by
+`tools/release/package.py --stdlib-dir`; publication uses the protected root
+release contract and anonymous read-back. Do not publish binaries built from a
+different checkout.
 
 ## 1. Beta preconditions (non-waivable)
 
@@ -41,7 +43,7 @@ requires re-running every gate. On that SHA:
    cross-target compile gate, release build).
 5. **Frozen-binary external conformance:** build the release binary first, then
    run the independent fixtures from
-   [`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-extension-conformance)
+   [`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-tool)
    against it and write
    `docs/evidence/extension/<40-hex-release-sha>/manifest.json` with
    `tools/ci/verify_extension_contracts.py`. The CLI binary hash must not move
@@ -311,7 +313,7 @@ kernels, resource providers and CLI tools, and that the negative paths
 fail closed. Generate the manifest with
 `tools/ci/verify_extension_contracts.py`; its `tested_sha` must equal the
 tagged commit and its CLI binary hash must be the shipped binary. See
-[`evidence/extension/README.md`](evidence/extension/README.md).
+`evidence/extension/README.md`.
 
 ## 9. Stable releases
 

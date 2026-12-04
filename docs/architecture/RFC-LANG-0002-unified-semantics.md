@@ -6,7 +6,7 @@
 > 已原位改写为本规范的可执行摘要。本规范已由前端、`marqdo-expression` 语句
 > 解析器、IR 降级、运行时与同仓库标准库**完整落地**；`ffd1cc9` 上 workspace
 > 测试全绿（详见 [`../STATUS.md`](../STATUS.md)、
-> [`../evidence/2026-11-21-semantics-v2-green.md`](../evidence/2026-11-21-semantics-v2-green.md)
+> `../evidence/2026-11-21-semantics-v2-green.md`
 > 与 [`../migration/semantic-rewrite-inventory.tsv`](../migration/semantic-rewrite-inventory.tsv)）。
 > 下文保留原始 RFC 的状态行作为设计历史，不改变其技术内容。
 

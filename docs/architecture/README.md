@@ -13,7 +13,7 @@ input and evidence. It is not a second running-status page.
   keep-in-workspace repository decision are in
   [ADR-0071](../adr/0071-engine-host-contract-boundary.md) and
   [`CURRENT.md`](CURRENT.md) §7. Issue #13 closure evidence lives in
-  [`../evidence/2026-11-26-issue-13-engine-host-boundary.md`](../evidence/2026-11-26-issue-13-engine-host-boundary.md).
+  `../evidence/2026-11-26-issue-13-engine-host-boundary.md`.
 - **Current language contract:**
   [`RFC-LANG-0002-unified-semantics.md`](RFC-LANG-0002-unified-semantics.md),
   adopted by [ADR-0052](../adr/0052-unified-markdown-semantics.md) and
@@ -94,7 +94,7 @@ The implemented first slices of these RFCs are recorded in `CURRENT.md` and
 
 - Executed test counts, platform lanes and release blockers live in
   [`../STATUS.md`](../STATUS.md). Do not repeat them here.
-- SHA-pinned fact snapshots live in [`../evidence/`](../evidence/).
+- SHA-pinned fact snapshots live in `../evidence/`.
 - Superseded planning input lives in [`../history/`](../history/), and its
   remaining files carry a **Historical** banner.
 

@@ -1,9 +1,7 @@
 # Thin CLI release entry (projected by scripts/project-source.py).
 #
-# Builds the CLI/Worker from the exact public commit on native runners, packages
-# with the approved public stdlib Bundle and asks the governed root release
-# contract to publish the frozen bytes. Gitee receives the same bytes via
-# mirror.yml; it never rebuilds.
+# Builds, packages and smoke-tests CLI/Worker from the exact public commit.
+# An optional verified Bundle produces the bundled archive profile.
 name: release
 
 on:
@@ -14,12 +12,12 @@ on:
         required: true
         type: string
       stdlib_bundle_url:
-        description: Approved public marqdo-std Bundle asset URL
-        required: true
+        description: Approved Bundle URL, or omit for the standalone CLI
+        required: false
         type: string
       stdlib_bundle_sha256:
         description: sha256:<hex> of the approved Bundle asset
-        required: true
+        required: false
         type: string
       publish:
         description: Publish the GitHub Release after the build
@@ -49,6 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+          if [ -n "$BUNDLE_URL" ] || [ -n "$BUNDLE_SHA256" ]; then
+            test -n "$BUNDLE_URL"
+            printf '%s' "$BUNDLE_SHA256" | grep -Eq '^sha256:[a-f0-9]{64}$'
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -57,10 +59,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-24.04, windows-2022, macos-14]
-    uses: cflmy/marqdo/.github/workflows/platform-build.yml@d8c38c72227a47dfacaa12eeaaee3ad1b46d7b85
+        include:
+          - platform: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            suffix: tar.gz
+          - platform: windows-2022
+            target: x86_64-pc-windows-msvc
+            suffix: zip
+          - platform: macos-15
+            target: aarch64-apple-darwin
+            suffix: tar.gz
+    uses: cflmy/marqdo/.github/workflows/platform-build.yml@ede51f220428d6a37d46c04680c436feffff553a
     with:
-      root_ref: d8c38c72227a47dfacaa12eeaaee3ad1b46d7b85
+      root_ref: ede51f220428d6a37d46c04680c436feffff553a
       repository_name: marqdo-cli
       component_id: cli
       component_path: ""
@@ -69,22 +80,27 @@ jobs:
       version: ${{ needs.validate.outputs.version }}
       artifact_name: cli-${{ matrix.platform }}-assets
       requires_cli: false
-      requires_bundle: true
+      requires_bundle: ${{ inputs.stdlib_bundle_url != '' }}
       bundle_url: ${{ inputs.stdlib_bundle_url }}
       bundle_sha256: ${{ inputs.stdlib_bundle_sha256 }}
+      archives_only: true
       commands_json: |
         [
+          {"name": "standalone-tests", "run": "cargo test --locked -p marqdo-expression -p marqdo-markdown -p marqdo-host-contract -p marqdo-provider-worker && cargo test --locked -p marqdo-cli --test docs_consistency --test package_env"},
           {"name": "build", "run": "cargo build --locked --release -p marqdo-cli -p marqdo-provider-worker"},
-          {"name": "package", "run": "python3 tools/release/package.py --source-sha \"$GITHUB_SHA\" --version \"$VERSION\" --stdlib-dir \"$MARQDO_STDLIB_DIR\" --out-dir \"$MARQDO_CI_OUT/dist\""}
+          {"name": "package", "run": "if [ -n \"${MARQDO_STDLIB_DIR:-}\" ]; then set -- --stdlib-dir \"$MARQDO_STDLIB_DIR\"; else set -- --standalone; fi; python tools/release/package.py --source-sha \"$GITHUB_SHA\" --version \"$VERSION\" --target ${{ matrix.target }} --out-dir \"$MARQDO_CI_OUT/dist\" \"$@\""},
+          {"name": "installed-archive-smoke", "run": "python tools/release/smoke.py --archive \"$MARQDO_CI_OUT/dist/marqdo-$VERSION-${{ matrix.target }}.${{ matrix.suffix }}\""}
         ]
 
   publish:
     needs: [validate, build]
     if: inputs.publish
-    uses: cflmy/marqdo/.github/workflows/release.yml@d8c38c72227a47dfacaa12eeaaee3ad1b46d7b85
+    permissions:
+      contents: write
+    uses: cflmy/marqdo/.github/workflows/release.yml@ede51f220428d6a37d46c04680c436feffff553a
     with:
       tag: ${{ needs.validate.outputs.tag }}
       version: ${{ needs.validate.outputs.version }}
-      component: cli
+      component: ${{ inputs.stdlib_bundle_url != '' && 'cli' || 'cli-standalone' }}
       artifact_pattern: cli-*-assets
-      prerelease: false
+      prerelease: ${{ contains(needs.validate.outputs.version, '-') }}

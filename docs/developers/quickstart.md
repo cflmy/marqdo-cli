@@ -34,7 +34,7 @@ marqdo call index.mq.md main
 ```
 
 `init` writes `marqdo.yaml` (with the enforced
-`marqdo: ">=3.0.0-beta.1,<4.0.0"` range), an RFC-LANG-0002 `index.mq.md` and a
+`marqdo: ">=3.1.0-beta.1,<4.0.0"` range), an RFC-LANG-0002 `index.mq.md` and a
 `.gitignore`; it does not create a lock, env or git repository.
 
 ```markdown

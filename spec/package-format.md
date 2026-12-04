@@ -31,7 +31,7 @@ no `--project` flag in this build.
 project:
   name: example
   version: 0.1.0
-  marqdo: ">=3.0.0-beta.1,<4.0.0"   # optional; enforced against the running core
+  marqdo: ">=3.1.0-beta.1,<4.0.0"   # optional; enforced against the running core
 dependencies:
   geometry:
     path: ./packages/geometry # exactly one of path / git+rev
@@ -87,7 +87,7 @@ validates:
   `package.marqdo_incompatible`). SemVer prerelease rules apply: a stable-only
   range such as `>=3.0.0,<4.0.0` does **not** accept `3.0.0-beta.1`; prerelease
   users must opt in with a range whose comparator carries the prerelease
-  (for example `>=3.0.0-beta.1,<4.0.0`);
+  (for example `>=3.1.0-beta.1,<4.0.0`);
 * for every dependency, exactly one source is present:
   * both `path` and `git` → error "declares both path and git";
   * neither → error "must declare a path or a pinned git source";
@@ -310,7 +310,7 @@ after its file-set digest and cache marker verify.
   project:
     name: <name>
     version: 0.1.0
-    marqdo: '>=3.0.0-beta.1,<4.0.0'
+    marqdo: '>=3.1.0-beta.1,<4.0.0'
   ```
 
   (empty dependencies/plugins/capabilities are omitted);
