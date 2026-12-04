@@ -68,7 +68,7 @@ Even when available:
   A plugin `.mq.md` package version such as `0.1.0` is also independent.
 * `project.marqdo` in `marqdo.yaml` is enforced in this release. SemVer
   prerelease rules apply: `>=3.0.0,<4.0.0` does **not** accept a prerelease core. Packages and Tools can use a prerelease range such as
-  `>=3.0.0-beta.1,<4.0.0`.
+  `>=3.1.0-beta.1,<4.0.0`.
 * Old `cflmy/marqdo` source syntax, package format and plugin ABI v2 are not
   compatible. There is no `--legacy` or downgrade path; migration is a separate
   documented workflow.

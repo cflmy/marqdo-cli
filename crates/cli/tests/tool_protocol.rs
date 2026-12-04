@@ -149,6 +149,10 @@ fn write_sample_from_source(dir: &Path, command: &str) -> PathBuf {
 
 #[test]
 fn independent_sample_tools_consume_public_analysis_and_observation() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("samples");
     let home = dir.path().join("home");
     let analysis = dir.path().join("analysis.json");

@@ -32,6 +32,11 @@ semver = { workspace = true }
 tempfile = { workspace = true }
 libc = { workspace = true }
 
+[features]
+# Std-dependent integration tests; the combination lane enables them with a
+# verified external Bundle. The independent CLI pipeline never needs it.
+stdlib-tests = []
+
 [[bin]]
 name = "marqdo"
 path = "src/main.rs"

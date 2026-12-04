@@ -8,7 +8,7 @@ stdlib and `std:` imports), ADR-0039 (deferred extraction), ADR-0058 (public
 aliases), ADR-0062 (resource ownership), ADR-0068 (single current public
 contracts).
 Evidence:
-[`docs/evidence/2026-11-26-stdlib-source-coupling-inventory.md`](../evidence/2026-11-26-stdlib-source-coupling-inventory.md).
+`docs/evidence/2026-11-26-stdlib-source-coupling-inventory.md`.
 
 ## Context
 

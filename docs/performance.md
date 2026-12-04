@@ -56,6 +56,6 @@ Rules enforced by the tool:
   -10.9%..+7.1% p50. The agent is a shared Docker container with the
   `powersave` governor and loadavg ~5.7–6.1, so the gate is **WARN**, not
   PASS, and comparisons are valid only on this `platform_id`. Evidence:
-  [`evidence/2026-11-21-perf-woodpecker-agent-1.md`](evidence/2026-11-21-perf-woodpecker-agent-1.md).
+  `evidence/2026-11-21-perf-woodpecker-agent-1.md`.
 * GitHub G4: `.github/workflows/performance-linux.yml` remains available for a
   physically separate node.

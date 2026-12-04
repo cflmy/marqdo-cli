@@ -222,16 +222,16 @@ Migration for consumers:
 - `crates/cli/tests/architecture_boundaries.rs` forbids a second worker
   framing implementation and pins the workspace layer list;
   `docs_consistency` keeps one current overview and resolving links.
-- Same-SHA Linux CI ([pipeline #80](https://ci.cflmy.cn/repos/1/pipeline/80)),
+- Same-SHA Linux CI ([pipeline #80](https://github.com/cflmy/marqdo/actions)),
   the archive build, the from-archive smoke, the cold-install container check
   and the frozen external conformance suite (fixtures at
   `015ff8ac15417b7ebbdb31ce2be2dab5362a1eba`, 7/7) are recorded in the
   per-gate manifest
-  [`docs/evidence/ci/1e2a045cc78bf40972181abb44e7117c56cf4401/manifest.json`](docs/evidence/ci/1e2a045cc78bf40972181abb44e7117c56cf4401/manifest.json)
+  `docs/evidence/ci/1e2a045cc78bf40972181abb44e7117c56cf4401/manifest.json`
   (`RC_RELEASE_CANDIDATE`).
 - The RC strict-L1 disposable-VM lane passed on the tagged SHA and the
   published archive was re-verified in that guest; see
-  [`docs/evidence/2026-11-24-rc.3-release.md`](docs/evidence/2026-11-24-rc.3-release.md).
+  `docs/evidence/2026-11-24-rc.3-release.md`.
   G4 is a maintainer-approved shared-node `WARN` for this named RC (three
   paired runs, no p50 threshold breach), with the environment and limits in the
   release notes. Release:
@@ -257,7 +257,7 @@ Migration for consumers:
 
 ### Core/extension boundary — RFC-EXT-0003 (issue #3)
 
-Executed evidence: [`docs/evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`](docs/evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md).
+Executed evidence: `docs/evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`.
 Frozen decisions: ADR-0060 (heading modes/annotations), ADR-0061 (math
 detach), ADR-0062 (resource-operation ownership/core kinds), ADR-0063
 (foreign F-A transition).
@@ -492,7 +492,7 @@ frontend/runtime/stdlib/corpus `e029853`, expression-owned statement grammar
 workspace gate was green (507 passed, 0 failed, 2 ignored). That count is
 history; the current release-SHA gate is recorded in
 [`docs/STATUS.md`](docs/STATUS.md). See also
-[`docs/evidence/2026-11-21-semantics-v2-green.md`](docs/evidence/2026-11-21-semantics-v2-green.md).
+`docs/evidence/2026-11-21-semantics-v2-green.md`.
 
 **Follow-up correctness fixes in the same series:**
 

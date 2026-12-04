@@ -6,6 +6,8 @@
 //! Bundle must still match the pin; `MARQDO_TEST_BUNDLE_PIN` may change the pin
 //! file. A bad explicit input fails even when the default location is valid —
 //! there is no silent fallback.
+// Some helpers are only used by the `stdlib-tests` combination lane.
+#![allow(dead_code)]
 
 use std::path::{Component, Path, PathBuf};
 

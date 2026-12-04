@@ -42,6 +42,10 @@ fn write(dir: &Path, name: &str, source: &str) -> PathBuf {
 
 #[test]
 fn print_is_routed_through_the_stdlib_and_not_hostop_print() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("routed");
     write(
         dir.path(),
@@ -85,6 +89,10 @@ fn print_is_routed_through_the_stdlib_and_not_hostop_print() {
 
 #[test]
 fn stdlib_print_modules_are_injected_only_when_print_is_used() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("lazy");
     write(dir.path(), "plain.mq.md", "## @exec main\n\n`return 1`\n");
     write(

@@ -50,14 +50,14 @@ release policy.
 > [`docs/releasing.md`](docs/releasing.md). The authoritative release policy is
 > [`docs/MARQDO_3_0_PRERELEASE_PLAN.md`](docs/MARQDO_3_0_PRERELEASE_PLAN.md).
 
-CI: the source of truth is the Gitea remote
-[github.com/marqdo-cli](https://github.com/cflmy/marqdo-cli) with
-Woodpecker at [ci.cflmy.cn](https://ci.cflmy.cn); [`.woodpecker/main.yml`](.woodpecker/main.yml)
-runs fmt, clippy, workspace tests with `--locked`, the dependency-direction and
-engine-independence gates, the plugin SDK consumption gate, the Windows
-cross-target compile gate and a release build of both binaries. The strict OS-isolation lane
-requires the disposable VM described in [docs/ci.md](docs/ci.md); a GitHub
-mirror is not used as the authoritative lane for this prerelease line.
+CI: GitHub Actions is the only authoritative build/test/release platform
+(marqdo#119 / marqdo#120). The public `marqdo` repository owns the reusable
+governed workflow contract; this repository only carries the thin `ci`/`release`
+entries that call it at an exact public root commit. The governed plan runs
+fmt, clippy, workspace tests with `--locked` and a release build of both
+binaries, and the CLI test lane consumes an explicit verified stdlib Bundle.
+Woodpecker and the internal Gitea CI are retired for this line. See
+[`docs/ci.md`](docs/ci.md).
 
 ## Build
 
@@ -72,23 +72,25 @@ The CLI and Provider Worker compile without any stdlib sources. The accepted
 standard-library Bundle is assembled by the ecosystem repository
 (`cflmy/marqdo`) from pinned component gitlinks; this repository has **no**
 `stdlib/` source tree and no compile-time source fallback (ADR-0070 Phase B).
-Every product test, package step and release names one explicit, verified
-Bundle; `MARQDO_STDLIB_DIR` remains the explicit runtime override and the
-installed `stdlib/` next to the binary is the default:
+The CLI release is standalone (marqdo#126): it builds, tests, packages and
+publishes its own platform archives and checksums without any stdlib Bundle or
+other Marqdo component. `MARQDO_STDLIB_DIR` stays the explicit runtime override
+for installing a standard library next to the binary.
 
 ```bash
 cargo build --release --locked -p marqdo-cli -p marqdo-provider-worker
-# CI/maintainers materialize the exact pinned Bundle (commit + gitlinks):
-python3 tools/ci/fetch_ecosystem_bundle.py --out target/ecosystem-stdlib
-python3 tools/stdlib/bundle.py --stdlib-dir target/ecosystem-stdlib --print-path
+cargo test --workspace --locked        # independent core lane, no ecosystem artifacts
 python3 tools/release/package.py --source-sha "$(git rev-parse HEAD)" \
-  --version <version> --stdlib-dir target/ecosystem-stdlib \
-  --bundle-pin tools/stdlib/bundle-pin.json
+  --version <version> --standalone
 ```
 
-Product tests and CI set `MARQDO_TEST_STDLIB_BUNDLE` to that materialized
-Bundle; without it the product lane fails closed instead of reaching a source
-tree.
+The optional combination lane exercises the stdlib surface against one
+explicit, verified Bundle (the consumer supplies the Bundle from its own
+release):
+
+```bash
+MARQDO_TEST_STDLIB_BUNDLE=/path/to/bundle tools/ci/combination-lane.sh
+```
 
 See [`docs/releasing.md`](docs/releasing.md) for the full procedure.
 
@@ -449,7 +451,7 @@ RFC-EXT-0001 defines five extension kinds. Each one is discovered only through
 an explicit manifest/flag, is versioned, and is authorized separately from
 being visible. A physically separate repository exercising all five against a
 frozen binary is `marqdo-extension-conformance`
-(`https://github.com/cflmy/marqdo-extension-conformance`).
+(`https://github.com/cflmy/marqdo-tool`).
 
 | Kind | Static discovery | Execution | Grant |
 |---|---|---|---|

@@ -369,6 +369,10 @@ fn check_that_cannot_load_the_project_removes_stale_analysis() {
 
 #[test]
 fn snapshot_records_calls_effects_and_status_without_secrets() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: the print effect needs an external stdlib Bundle (combination lane)");
+        return;
+    }
     let dir = TempDir::new("trace");
     write(dir.path(), "index.mq.md", PROGRAM);
     let trace_path = dir.path().join("trace.json");
@@ -578,4 +582,58 @@ fn invalid_loop_control_rejects_check_and_does_not_execute_the_function() {
     let run = cli(dir.path(), &["run", "index.mq.md"]);
     assert_eq!(run.status.code(), Some(1), "{run:?}");
     assert!(run.stdout.is_empty());
+}
+
+#[test]
+fn snapshot_records_core_calls_without_any_stdlib() {
+    let dir = TempDir::new("trace-core");
+    write(
+        dir.path(),
+        "index.mq.md",
+        r#"## @exec 加一
+
+`params(n)`
+
+`return n + 1`
+
+## @exec main
+
+`结果 = 加一(41)`
+
+`return 结果`
+"#,
+    );
+    let trace_path = dir.path().join("trace.json");
+    let output = cli(
+        dir.path(),
+        &[
+            "run",
+            "index.mq.md",
+            "--observation-file",
+            trace_path.to_str().unwrap(),
+        ],
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let trace: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&trace_path).unwrap()).unwrap();
+    assert_eq!(trace["schema"], "marqdo.observation");
+    assert_eq!(trace["schema_version"], 1);
+    assert_eq!(trace["run"]["status"], "ok");
+    let events = trace["events"].as_array().unwrap();
+    assert!(events.iter().any(|event| event["kind"] == "call.enter"
+        && event["payload"]["module_id"] == "root:default::index.mq.md"));
+    assert!(events.iter().any(|event| event["kind"] == "call.exit"));
+    let mut previous = None;
+    for event in events {
+        let seq = event["seq"].as_u64().unwrap();
+        if let Some(previous) = previous {
+            assert!(seq > previous);
+        }
+        previous = Some(seq);
+    }
 }

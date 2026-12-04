@@ -11,7 +11,7 @@ archive="$1"
 source_sha="$2"
 manifest="$3"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-fixture_remote=https://github.com/cflmy/marqdo-extension-conformance.git
+fixture_remote=https://github.com/cflmy/marqdo-tool/blob/main/.git
 fixture_sha=015ff8ac15417b7ebbdb31ce2be2dab5362a1eba
 
 work="$(mktemp -d)"

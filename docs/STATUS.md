@@ -20,14 +20,14 @@ evidence). Support matrix: [`../COMPATIBILITY.md`](../COMPATIBILITY.md).
 Developer entry point: [`developers/README.md`](developers/README.md).
 
 The historical rc.4 same-SHA gate aggregate remains at
-[`evidence/ci/452e9a32bd9e40dba427d4180691c58bab74449e/manifest.json`](evidence/ci/452e9a32bd9e40dba427d4180691c58bab74449e/manifest.json)
+`evidence/ci/452e9a32bd9e40dba427d4180691c58bab74449e/manifest.json`
 (decision `RC_RELEASE_CANDIDATE`); it is not rc.7 evidence. This file records
 what was actually executed.
 "Implemented" does not mean "verified on every platform"; the evidence column
 says which commands were run and where. Status is generated from executed commands/logs; a gate row without a
 command, log or source path is a defect, not a state. Historical snapshots
 (including M0.5 and the pre-beta `0.1.0` candidate) are preserved under
-[`history/`](history/README.md) and [`evidence/`](evidence/) and must not be read
+[`history/`](history/README.md) and `evidence/` and must not be read
 as current status.
 
 ## RC candidate
@@ -131,7 +131,7 @@ a module, start a provider session, open a plugin or print a path/credential.
   `build` lane exports the variable before `cargo build --release`.
 * Window/macOS native lanes are **UNVERIFIED**; the report is Linux-verified
   only. This work is not part of the tagged rc.6 release record.
-* Evidence: [`evidence/2026-11-30-cli-environment-and-document-contract.md`](evidence/2026-11-30-cli-environment-and-document-contract.md)
+* Evidence: `evidence/2026-11-30-cli-environment-and-document-contract.md`
   (source gates, workspace tests, archive identity binding and smoke PASS).
 
 ## 0.11 Explicit stdlib Bundle input — issue #11 Phase A (unreleased)
@@ -169,7 +169,7 @@ claimed. Executed candidate:
   toolchain are byte-identical.
 
 Evidence:
-[`evidence/2026-11-26-issue-11-phase-a.md`](evidence/2026-11-26-issue-11-phase-a.md).
+`evidence/2026-11-26-issue-11-phase-a.md`.
 Runtime discovery is unchanged: `MARQDO_STDLIB_DIR` (invalid values still fail
 hard), then `stdlib/` next to the executable, then the debug-only source
 fallback. Phase B is gated on ecosystem issue #2 and the extension replacement
@@ -180,7 +180,7 @@ This is an **internal architecture candidate**, not a release. The product
 version stays `3.0.0-rc.5`; no new tag or release claim is made. Baseline is
 `master` at `4bbefc92449ee480c8a2c89b0308feb4cda8d0e7`; the PR records the exact
 candidate SHA and evidence is
-[`evidence/2026-11-26-issue-13-engine-host-boundary.md`](evidence/2026-11-26-issue-13-engine-host-boundary.md).
+`evidence/2026-11-26-issue-13-engine-host-boundary.md`.
 
 Implemented in the candidate:
 
@@ -230,7 +230,7 @@ Engine/Native Host split only if the ADR-0071 reopening conditions appear.
 This is an architecture correction, not a product/protocol change. Decision:
 [ADR-0073](adr/0073-sdk-stays-in-cli-workspace.md) (supersedes
 [ADR-0072](adr/0072-sdk-independent-repository.md)). Evidence:
-[`evidence/2026-11-26-issue-15-sdk-split-reverted.md`](evidence/2026-11-26-issue-15-sdk-split-reverted.md).
+`evidence/2026-11-26-issue-15-sdk-split-reverted.md`.
 
 - The public `cflmy/marqdo-plugin-sdk` repository was **deleted**. The SDK
   source is restored as the CLI workspace crate `crates/marqdo-plugin-sdk`, with
@@ -286,7 +286,7 @@ snapshot identity, one shared document-link resolver with explicit states,
 calls with target kind/owner/reason, and an owner-only atomic `--emit` writer.
 The retired duplicate resolver and the post-preparation lock re-read are gone.
 Local evidence and raw numbers:
-[`evidence/2026-11-25-rc.4-analysis-boundary.md`](evidence/2026-11-25-rc.4-analysis-boundary.md).
+`evidence/2026-11-25-rc.4-analysis-boundary.md`.
 
 Executed 2026-11-25 in the local Linux x86_64 development container
 (workspace `3.0.0-rc.5`, Rust 1.100.0):
@@ -311,7 +311,7 @@ Local development-container performance against the rc.3 archive binary on a
 `--emit` `1.210 / 1.186`, `--refs` `1.145 / 1.093`. These are smoke numbers,
 not a dedicated-node G4 result.
 
-Same-SHA CI ([pipeline #94](https://ci.cflmy.cn/repos/1/pipeline/94)) is PASS
+Same-SHA CI ([pipeline #94](https://github.com/cflmy/marqdo/actions)) is PASS
 for `452e9a3` on all four lanes; its build lane packaged the archive, ran smoke
 and the frozen extension suite 7/7. The local same-SHA archive passed smoke,
 the archive-only Ubuntu 24.04 cold-install container and frozen conformance
@@ -319,7 +319,7 @@ the archive-only Ubuntu 24.04 cold-install container and frozen conformance
 `dev` (uid 1000), with the archived binary re-verified in that VM. Performance
 is a maintainer-approved shared-node `WARN` for this RC only; stable/LTS still
 requires a dedicated fixed node. The gate aggregate is
-[`evidence/ci/452e9a32bd9e40dba427d4180691c58bab74449e/manifest.json`](evidence/ci/452e9a32bd9e40dba427d4180691c58bab74449e/manifest.json)
+`evidence/ci/452e9a32bd9e40dba427d4180691c58bab74449e/manifest.json`
 (`RC_RELEASE_CANDIDATE`). Release
 [notes and assets](https://github.com/cflmy/marqdo-cli/releases).
 Downstream migration issues: `marqdo-view#6`, `marqdo-lint#4`.
@@ -366,7 +366,7 @@ marqdo --version                                                       marqdo 3.
 ```
 
 Same-SHA CI on the first (pre-review) candidate build, Linux x86_64
-([pipeline #70](https://ci.cflmy.cn/repos/1/pipeline/70), commit
+([pipeline #70](https://github.com/cflmy/marqdo/actions), commit
 `5a89a137c7f76f6c31744a4e8f8d4dbc0af623ef`): the fast `contract` lane, the full
 Rust `test` lane (fmt, clippy, workspace tests, docs/architecture gates, Windows
 cross-target compile check), `minimum-rust` and `build` all PASS. The build lane
@@ -378,7 +378,7 @@ passed the from-archive smoke, and passed the frozen external conformance suite
 tool Analysis consumer, negative security).
 
 The detailed local log and that CI addendum are in
-[`evidence/2026-11-24-rc.3-protocol-convergence-local.md`](evidence/2026-11-24-rc.3-protocol-convergence-local.md);
+`evidence/2026-11-24-rc.3-protocol-convergence-local.md`;
 they describe the protocol convergence itself. The reviewed candidate's own
 same-SHA CI, archive and gate evidence are recorded in the release evidence
 bound to the released SHA.
@@ -415,8 +415,8 @@ archive, version compatibility, a disposable-VM strict L1 PASS as non-root with
 the published archive re-verified in that guest, and three paired shared-node
 G4 runs whose maintainer-approved `WARN` is recorded for this named RC. The
 per-gate manifest, release notes and logs are in
-[`evidence/2026-11-24-rc.3-release.md`](evidence/2026-11-24-rc.3-release.md),
-[`evidence/ci/1e2a045cc78bf40972181abb44e7117c56cf4401/manifest.json`](evidence/ci/1e2a045cc78bf40972181abb44e7117c56cf4401/manifest.json) and the
+`evidence/2026-11-24-rc.3-release.md`,
+`evidence/ci/1e2a045cc78bf40972181abb44e7117c56cf4401/manifest.json` and the
 release assets. An unavailable strict host is fail-closed, never a downgrade.
 
 ## 0. Beta release record — `3.0.0-beta.1`
@@ -438,7 +438,7 @@ release assets. An unavailable strict host is fail-closed, never a downgrade.
   (container-level beta/rc acceptance, not a native Windows kernel/runner):
   `--version`, `check --emit`, `run` (value 42) and a default-Bundle
   `json.严格解析` case all passed. Evidence:
-  [`evidence/2026-12-02-windows-wine-runtime-smoke.md`](evidence/2026-12-02-windows-wine-runtime-smoke.md).
+  `evidence/2026-12-02-windows-wine-runtime-smoke.md`.
 - Known limitations are shipped as `KNOWN_LIMITATIONS.md` and recorded in
   [`developers/release-limits.md`](developers/release-limits.md).
 
@@ -451,19 +451,19 @@ SHA-mismatched gate is `DO_NOT_RELEASE`.
 | Gate | Beta requirement | Evidence |
 |---|---|---|
 | Source hygiene | clean tree, committed `Cargo.lock`, `--locked` builds | release commit; `RELEASE_INFO.json` |
-| Static/tests | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` PASS | [pipeline #37](https://ci.cflmy.cn/repos/1/pipeline/37); [gate record](evidence/2026-11-22-beta-release-gates.md) |
+| Static/tests | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --locked` PASS | [pipeline #37](https://github.com/cflmy/marqdo/actions); gate record |
 | Release build | `cargo build --release --locked -p marqdo-cli -p marqdo-provider-worker` PASS | archive contains both binaries, same target (`RELEASE_INFO.json`) |
-| Linux CI | same-SHA Woodpecker pipeline PASS | [pipeline #37](https://ci.cflmy.cn/repos/1/pipeline/37), commit `2c7c4f31e7a388d3fcfa717a77067e696ed13854` |
-| Frozen-binary conformance | external `marqdo-extension-conformance` suite PASS with unchanged CLI hash | [`evidence/extension/2c7c4f31e7a388d3fcfa717a77067e696ed13854/manifest.json`](evidence/extension/2c7c4f31e7a388d3fcfa717a77067e696ed13854/manifest.json) (7/7; fixture `e22ec95…`) |
-| Clean-install smoke | archive-only smoke PASS (incl. provider worker positive/negative, tools, plugins, kernel, Analysis/Trace) | [gate record](evidence/2026-11-22-beta-release-gates.md) |
+| Linux CI | same-SHA Woodpecker pipeline PASS | [pipeline #37](https://github.com/cflmy/marqdo/actions), commit `2c7c4f31e7a388d3fcfa717a77067e696ed13854` |
+| Frozen-binary conformance | external `marqdo-extension-conformance` suite PASS with unchanged CLI hash | `evidence/extension/2c7c4f31e7a388d3fcfa717a77067e696ed13854/manifest.json` (7/7; fixture `e22ec95…`) |
+| Clean-install smoke | archive-only smoke PASS (incl. provider worker positive/negative, tools, plugins, kernel, Analysis/Trace) | gate record |
 | Version compatibility | prerelease Tool/project SemVer tests PASS; `project.marqdo` fail-closed tests PASS | pipeline #37 test step; local `cargo test` |
-| Strict policy | same-SHA disposable-VM G3 PASS for Linux strict L1 (or a tested fail-closed `strict: unsupported` policy) | [strict G3 evidence](evidence/2026-11-22-strict-gc-2c7c4f31.md) (`outcome: PASS`, uid 1000, container none) |
-| Performance | correctness-verified `MEASURED` on fixed Woodpecker agent; Beta-only `WARN` approved with environment/limits | [G4 evidence](evidence/2026-11-22-perf-woodpecker-agent-1-run38.md), [pipeline #38](https://ci.cflmy.cn/repos/1/pipeline/38) |
+| Strict policy | same-SHA disposable-VM G3 PASS for Linux strict L1 (or a tested fail-closed `strict: unsupported` policy) | strict G3 evidence (`outcome: PASS`, uid 1000, container none) |
+| Performance | correctness-verified `MEASURED` on fixed Woodpecker agent; Beta-only `WARN` approved with environment/limits | G4 evidence, [pipeline #38](https://github.com/cflmy/marqdo/actions) |
 | Support matrix | Linux x86_64 supported; macOS/Windows explicitly unsupported/experimental | [`../COMPATIBILITY.md`](../COMPATIBILITY.md) |
-| Third-party guide | every handbook command executed against the released archive | [guide validation](evidence/2026-11-22-beta-guide-validation.md) |
+| Third-party guide | every handbook command executed against the released archive | guide validation |
 
 Release decision: **BETA_RELEASE_CANDIDATE** on
-[`evidence/ci/2c7c4f31e7a388d3fcfa717a77067e696ed13854/manifest.json`](evidence/ci/2c7c4f31e7a388d3fcfa717a77067e696ed13854/manifest.json). Tag
+`evidence/ci/2c7c4f31e7a388d3fcfa717a77067e696ed13854/manifest.json`. Tag
 `v3.0.0-beta.1` was created only from `2c7c4f31e7a388d3fcfa717a77067e696ed13854` after every row above was green;
 the archive is
 `marqdo-3.0.0-beta.1-x86_64-unknown-linux-gnu.tar.gz` with sha256
@@ -502,7 +502,7 @@ the tagged beta archive and no new release tag has been created. The design
 input is RFC-OBS-0001 (issue `#1`), the frozen decision is ADR-0059 and the
 normative contract is [the beta-era event contract](https://github.com/cflmy/marqdo-cli/blob/v3.0.0-rc.2/spec/execution-events-v1.md).
 Executed evidence for this section is
-[`evidence/2026-11-22-execution-events-v1.md`](evidence/2026-11-22-execution-events-v1.md).
+`evidence/2026-11-22-execution-events-v1.md`.
 
 - **Implemented (P0/P1):** `run/call --event-stream jsonl` writes a pure NDJSON
   `marqdo.execution-events` v1 stream; lifecycle/terminal events; byte-exact
@@ -547,7 +547,7 @@ tagged beta archive and no new tag or stable release has been created. Design
 input: issue `#3` (RFC-EXT-0003). Frozen decisions: ADR-0060 (Core Modes /
 Heading Annotations), ADR-0061 (math detach), ADR-0062 (`resource_request`
 ownership / core resource kinds), ADR-0063 (foreign F-A). Executed evidence:
-[`evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`](evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md).
+`evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`.
 
 ### 0.6.1 Implemented / fixed
 
@@ -616,9 +616,9 @@ cargo test -p marqdo-cli --test conformance_semantics       PASS: 22/23/74/75 go
 The archive/stdlib digests, cold-install smoke, independent `ubuntu:24.04`
 container and external frozen-binary conformance are executed on the implementation
 commit and recorded with exact hashes in
-[`evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`](evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md)
+`evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`
 §5–§7; the external frozen-binary manifest is
-[`evidence/extension/b9c41564aeeadd2b7b202256b866bc13f995cb36/manifest.json`](evidence/extension/b9c41564aeeadd2b7b202256b866bc13f995cb36/manifest.json)
+`evidence/extension/b9c41564aeeadd2b7b202256b866bc13f995cb36/manifest.json`
 (7/7 PASS, CLI sha256 `e684ed26…` matching the archive). This is local evidence,
 not a same-SHA CI pipeline or a tagged release; platform claim remains Linux x86_64.
 
@@ -637,9 +637,9 @@ not a same-SHA CI pipeline or a tagged release; platform claim remains Linux x86
   `tools/ci/run_frozen_extensions.sh` against the release archive. The fixed
   cross-repository fixture covers pure package, Callable Worker, Foreign
   Kernel, Provider Worker and Tool. It also includes
-  [`marqdo-net`](https://github.com/cflmy/marqdo-extension-conformance/src/commit/cf92e1ae7d22cb4bd1f5609c5fa8daa11e8980ec/marqdo-net)
+  [`marqdo-net`](https://github.com/cflmy/marqdo-tool/commit/cf92e1ae7d22cb4bd1f5609c5fa8daa11e8980ec)
   for bounded HTTP(S) and live SSE and
-  [`marqdo-agent`](https://github.com/cflmy/marqdo-extension-conformance/src/commit/cf92e1ae7d22cb4bd1f5609c5fa8daa11e8980ec/marqdo-agent)
+  [`marqdo-agent`](https://github.com/cflmy/marqdo-tool/commit/cf92e1ae7d22cb4bd1f5609c5fa8daa11e8980ec)
   for a sequential conversation with caller-authorized local tools. The gate
   checks the CLI (including its embedded plugin Worker) and the sibling
   Provider Worker digests against the archive and after the fixture run.
@@ -654,7 +654,7 @@ not a same-SHA CI pipeline or a tagged release; platform claim remains Linux x86
 Local Linux x86_64 evidence for implementation commit `3bc7267` passed
 formatting, Clippy with warnings denied, the workspace (587 passed, 2 ignored),
 the CLI suite (215 passed), and the CI tool tests (30 passed). The release archive
-passed its installation smoke test. The [frozen archive manifest](evidence/extension/3bc726790fdcee3694fc0b56adbcfd0c6c645275/manifest.json)
+passed its installation smoke test. The frozen archive manifest
 records 7/7 conformance groups and 6/6 reference cases with both executable
 digests. The external lane ran from a temporary fixture checkout with Cargo
 absent from PATH. Archive SHA-256 is
@@ -673,7 +673,7 @@ list containers.
 Other documents continue to emit v2. Trace v2 and Execution Events v1 expose
 the new control events. The published beta evidence applies to its original
 SHA. The maintainer selected phase A for RC.2. List iteration
-is a follow-up design. The [pre-candidate local verification record](evidence/2026-11-23-rfc-ctrl-0005.md)
+is a follow-up design. The pre-candidate local verification record
 identifies the tested commit, commands, archive digest and consumer results.
 
 ## 1. Historical: pre-beta remote baseline and evidence
@@ -706,7 +706,7 @@ The remote SHA had to be refreshed from CI after a push; `c9f01aa8` was never
 the current tree for later work.
 
 This checkout's private remote is `https://github.com/cflmy/marqdo-cli` with
-Woodpecker CI at `https://ci.cflmy.cn` (`.woodpecker/main.yml`). The Linux Docker
+Woodpecker CI at `https://github.com/cflmy/marqdo/actions` (`.woodpecker/main.yml`). The Linux Docker
 pipeline runs fmt/clippy/test/release-build; the docs-consistency gate runs in
 `cargo test --workspace`. The GitHub-hosted native matrix is now green at
 `5fcc111` ([run 30](https://github.com/cflmy/marqdo-cli/actions/runs/44896671929)).
@@ -747,8 +747,8 @@ Host: QEMU/TCG, kernel `7.0.0-43-generic`, `systemd-detect-virt --container`
 cargo test --workspace --locked (same archive): 47 ok, 0 failed
 ```
 
-Logs: [`evidence/2026-11-20-strict-resource-cm-a11.log`](evidence/2026-11-20-strict-resource-cm-a11.log)
-and [`evidence/2026-11-20-strict-gc-8af7262.md`](evidence/2026-11-20-strict-gc-8af7262.md).
+Logs: `evidence/2026-11-20-strict-resource-cm-a11.log`
+and `evidence/2026-11-20-strict-gc-8af7262.md`.
 This is still a **local VM lane**, not a self-hosted GitHub Actions security URL.
 
 ## 2. Work package status
@@ -771,7 +771,7 @@ This is still a **local VM lane**, not a self-hosted GitHub Actions security URL
 | 7 | Independent Tool consumers | **Done locally** | `sample-view`/`sample-knowledge`/`sample-proof` E2E test |
 | 8 | lock v4 reproducibility + extension identities | **Implemented; tamper/migration tests added** | `package_env`, `extension_selection` PASS |
 | 9 | Analysis/Trace/Tool/ABI/Foreign | **Implemented; supported-matrix bounded** | protocol tests, plugin/worker/foreign tests |
-| 10 | Linux strict L1 | **Local VM PASS at 5fcc111; remote G3 runner still missing** | 7/7 + positive CLI + strict JSON/inert-`@knowledge`; [`strict-gc-5fcc111`](evidence/2026-11-21-strict-gc-5fcc111.md) |
+| 10 | Linux strict L1 | **Local VM PASS at 5fcc111; remote G3 runner still missing** | 7/7 + positive CLI + strict JSON/inert-`@knowledge`; `strict-gc-5fcc111` |
 | 11 | Linux strict L2 | **NOT IMPLEMENTED / UNSUPPORTED** | strict rejects Worker/Foreign/native ABI |
 | 12 | Windows Native/Worker ABI | **UNSUPPORTED** | no Windows ABI artifact/claim |
 | 13 | RC artifact | **Linux candidate only; no release** | clean-install + checksums; macOS not built here |
@@ -893,7 +893,7 @@ This is still a **local VM lane**, not a self-hosted GitHub Actions security URL
   routed to the bundled stdlib (Compat-C, ADR-0030/0031); there is no legacy
   host formatter. `tools/pack-stdlib.py` additionally emits a byte-deterministic
   offline archive + descriptor as an extraction-ready artifact
-  ([evidence](evidence/2026-11-20-stdlib-package.md)). Issue #11 Phase A now
+  (evidence). Issue #11 Phase A now
   consumes the Bundle through one explicit `--stdlib-dir` and one pinned
   identity (ADR-0070, §0.11); the production sources still stay in this
   repository until Phase B, which is gated on ecosystem issue #2 and the
@@ -920,7 +920,7 @@ This is still a **local VM lane**, not a self-hosted GitHub Actions security URL
   Bundle (`crates/cli/tests/support/stdlib.rs`). `tools/pack-stdlib.py`
   now sorts `.mq.md` by the same relative path key as the CLI. Source/test baseline
   `0d40de7`; later docs-only commits keep code/test bytes identical. Evidence:
-  [`docs-and-test-migration`](evidence/2026-11-21-docs-and-test-migration.md).
+  `docs-and-test-migration`.
 - Module-boundary refactor (review RFC-CM P1): CLI split into
   `commands/{sandbox,run,check,inspect,init,package,tool}.rs`; host split into
   `host/{resource_ops,providers,effects,dispatch}.rs` plus `process.rs`.
@@ -969,12 +969,12 @@ behavior. This table records only what is in this tree now.
 | RFC phase | State | Evidence / limit |
 |---|---|---|
 | P0 freeze (ADRs, spec deltas, baseline) | **P1 + partial P2 slice done** | ADR-0022 freezes CM-A01/CM-A02/CM-A03; ADR-0023 freezes CM-A04 (minimal List/Map/Text/Table observation and construction); ADR-0024 freezes CM-A05 (recoverable `Result` map convention); `spec/expression.ebnf`, `spec/evaluation.md`, `spec/value-wire.md`, `spec/analysis-v2.md`, `spec/security.md` updated; existing AST/value goldens unchanged |
-| P1 Memory + place assignment | **Implemented locally** | `Value::Memory`, run-scoped `MemoryStore` (64 KiB pages, 64 MiB total / 16 MiB region), `memory.new/size/grow`, `m[i]` read, `m[i] = byte`; semantic fixtures 45–47, runtime negatives 13–18, `examples/memory-buffer.mq.md`; evidence [`evidence/2026-11-20-memory-p1.md`](evidence/2026-11-20-memory-p1.md) |
-| P2 Marqdo-written allocator/data structures + minimal structure observation | **PASS (local pure lane); stdlib remains in-repo by design** | `.mq.md`-only evidence: bump allocator with u32 codec, linked list, failed-allocation atomicity (48–50); CM-A04 structure primitives and a table filter (51–54, ADR-0023); a first-fit free-list allocator with block reuse, splitting, address-adjacent coalescing and `Result` maps (55, ADR-0024), a `Memory`-backed binary tree with recursive insert/in-order traversal (56), a `.mq.md` CSV row splitter (57), an open-addressing hash table with linear probing, update and `hash.full` (58), a `.mq.md` UTF-8 encoder over `Memory` (59), a validating UTF-8 decoder rejecting truncated, bad-continuation and surrogate/overlong input (60), a `Memory`-backed graph adjacency list (61), a recursive JSON parser for nested arrays/objects, strings with escapes, integers, booleans, null and error Results (62), a `Memory`-backed stack bytecode VM with PUSH/ADD/MUL/JMP/JZ/HALT (63), big-endian 16/32/64-bit plus LEB128 integer codecs (64), a `.mq.md` table sort rebuilding a new table from `table.row/columns/cell` (65), a table join (67), a quoted/escaped CSV row parser (68), table group (69), an Int matrix multiply (70), and a sparse-matrix multiply (73); the first-fit allocator also detects double free (`alloc.double_free`). Evidence: [`memory-p2-closure`](evidence/2026-11-20-memory-p2-closure.md), [`structure-api-p2`](evidence/2026-11-20-structure-api-p2.md), [`result-and-free-list-p2`](evidence/2026-11-20-result-and-free-list-p2.md). Local gate PASS: `crates/cli/tests/p2_closure.rs` runs 21 C01–C06/C11/C12 fixtures plus the stdlib table self-test in `--mode pure` (no foreign/plugin/import grants), scans sources for foreign/plugin/import shortcuts and compares value/stdout to goldens; evidence [`p2-closure-gate`](evidence/2026-11-20-p2-closure-gate.md). The bundled `stdlib/` tree, `std:` imports, digest verification, Analysis identity and frozen-CLI closure test are implemented (ADR-0028). The stdlib intentionally remains in-repo (ADR-0039); a separate repository is a future extraction option, not a gate. Linux/Windows/macOS native CI is green at `5fcc111`; a remote G3 security runner and a fixed G4 performance node are still pending. |
+| P1 Memory + place assignment | **Implemented locally** | `Value::Memory`, run-scoped `MemoryStore` (64 KiB pages, 64 MiB total / 16 MiB region), `memory.new/size/grow`, `m[i]` read, `m[i] = byte`; semantic fixtures 45–47, runtime negatives 13–18, `examples/memory-buffer.mq.md`; evidence `evidence/2026-11-20-memory-p1.md` |
+| P2 Marqdo-written allocator/data structures + minimal structure observation | **PASS (local pure lane); stdlib remains in-repo by design** | `.mq.md`-only evidence: bump allocator with u32 codec, linked list, failed-allocation atomicity (48–50); CM-A04 structure primitives and a table filter (51–54, ADR-0023); a first-fit free-list allocator with block reuse, splitting, address-adjacent coalescing and `Result` maps (55, ADR-0024), a `Memory`-backed binary tree with recursive insert/in-order traversal (56), a `.mq.md` CSV row splitter (57), an open-addressing hash table with linear probing, update and `hash.full` (58), a `.mq.md` UTF-8 encoder over `Memory` (59), a validating UTF-8 decoder rejecting truncated, bad-continuation and surrogate/overlong input (60), a `Memory`-backed graph adjacency list (61), a recursive JSON parser for nested arrays/objects, strings with escapes, integers, booleans, null and error Results (62), a `Memory`-backed stack bytecode VM with PUSH/ADD/MUL/JMP/JZ/HALT (63), big-endian 16/32/64-bit plus LEB128 integer codecs (64), a `.mq.md` table sort rebuilding a new table from `table.row/columns/cell` (65), a table join (67), a quoted/escaped CSV row parser (68), table group (69), an Int matrix multiply (70), and a sparse-matrix multiply (73); the first-fit allocator also detects double free (`alloc.double_free`). Evidence: `memory-p2-closure`, `structure-api-p2`, `result-and-free-list-p2`. Local gate PASS: `crates/cli/tests/p2_closure.rs` runs 21 C01–C06/C11/C12 fixtures plus the stdlib table self-test in `--mode pure` (no foreign/plugin/import grants), scans sources for foreign/plugin/import shortcuts and compares value/stdout to goldens; evidence `p2-closure-gate`. The bundled `stdlib/` tree, `std:` imports, digest verification, Analysis identity and frozen-CLI closure test are implemented (ADR-0028). The stdlib intentionally remains in-repo (ADR-0039); a separate repository is a future extraction option, not a gate. Linux/Windows/macOS native CI is green at `5fcc111`; a remote G3 security runner and a fixed G4 performance node are still pending. |
 | P3 Resource/Stream ABI | **PARTIAL** | ADR-0025/0026/0040 CM-A06 slices: opaque `Resource`, `resource.open/read/write/close`, stdin read, separate stdout/stderr write, granted project-file read and buffered project-file write in project, EOF/closed/handle errors, wire/host rejection; strict permits only stdio/stdout and refuses stdin/stderr/file/network resources. `stdlib/io/stream.mq.md`, `stdlib/io/console.mq.md` and `stdlib/text/utf8.mq.md` are product-level `.mq.md` APIs; fixture 66 + CLI/host tests. CM-A07 **Compat-C** is implemented: when a program calls `打印/print`, the loader injects the bundled `stdlib/io.mq.md` and the runtime routes to `io.写值` (all 15 value types, UTF-8 via `Memory`, `resource.write(stdout)`); `HostOp::Print` and the legacy `Value::display()` print path are removed, and a missing bundle fails with `kernel.unavailable`. Strict permits only the existing stdio console channel. Providers are registered through ADR-0033 (in-process) and ADR-0035 (worker helper). Still missing: directories, C ABI provider binding, provider packages, strict provider support. |
 | P4 Table logical/physical migration | **PASS (local gate); T1/T2/T3 future** | ADR-0032/CM-A08: `Value::Table` semantics and GFM AST laziness unchanged; `stdlib/data/table.mq.md` provides select/filter/sort/append/set/join/group/`转GFM` as value-returning `.mq.md` functions with input immutability; zero Rust table algorithms were added. Cross-storage equivalence is pinned by fixture 72 (row Table vs `.mq.md` columnar store, identical headers/rows/cells). The optional T1/T2/T3 physical-storage/column-store migration was not required by the gate and is not implemented. |
 | P5 third-party Provider / TCP / HTTP | **PASS (local gate); external network/CI and plugin-Worker resource binding open** | C10: `stdlib/net/http.mq.md` + fixture 71 parse HTTP/1.1 status/headers/chunked bodies and build requests; `http_over_tcp.rs` runs a loopback HTTP exchange wholly in `.mq.md` over `resource.open("tcp",...)`. ADR-0034 IP-literal blocking TCP endpoint (exact IP grant, project-only, 5s timeouts) and ADR-0033 in-process `ResourceProvider` v1 (registration, protocol/kind checks, name grant, mock read/write provider) ADR-0035 host-managed worker provider transport (framed JSON helper, ping/open/read/write/close, trusted-only) and ADR-0036 trusted C ABI provider (shared-library symbols, version/load checks) ADR-0037 local provider-package manifest installation and ADR-0038 C ABI provider worker binding (separate trusted helper process) are tested. External DNS/TLS/UDP, host HTTP, provider packages/signatures and the plugin-Worker resource binding remain out of scope. |
-| P6 performance / native backends | **BASELINE ONLY** | reproducible profile harness `tools/perf/bench.py` and [`p6-profile`](evidence/2026-11-20-p6-profile.md) for 7 workloads; no bytecode/JIT/columnar numeric backend or equivalence/optimization gate yet |
+| P6 performance / native backends | **BASELINE ONLY** | reproducible profile harness `tools/perf/bench.py` and `p6-profile` for 7 workloads; no bytecode/JIT/columnar numeric backend or equivalence/optimization gate yet |
 
 The P1 memory domain is pure computation: it needs no grant and is available in
 `pure`, `project` and `strict` (bounded by the memory budgets). It adds no
@@ -984,75 +984,75 @@ user-written allocator is explicitly **not** claimed.
 
 ## 6. Evidence files
 
-- [`evidence/2026-11-20-local-gate.md`](evidence/2026-11-20-local-gate.md) —
+- `evidence/2026-11-20-local-gate.md` —
   earlier local gate and Windows autocrlf reproduction.
-- [`evidence/2026-11-20-strict-gc-8af7262.md`](evidence/2026-11-20-strict-gc-8af7262.md)
+- `evidence/2026-11-20-strict-gc-8af7262.md`
   — current VM lane, environment, full log and workspace test log.
-- [`evidence/2026-11-20-resource-stream-p3.md`](evidence/2026-11-20-resource-stream-p3.md)
+- `evidence/2026-11-20-resource-stream-p3.md`
   — CM-A06 first slice: stdout write, project-file chunked read, strict refusal,
   wire/host boundary rejection and test commands.
-- [`evidence/2026-11-20-resource-file-write-p3.md`](evidence/2026-11-20-resource-file-write-p3.md)
+- `evidence/2026-11-20-resource-file-write-p3.md`
   — buffered project-file write, flush-on-close, buffer ceiling, grants and
   CLI write-then-read evidence.
-- [`evidence/2026-11-20-stdlib-print-compat-a.md`](evidence/2026-11-20-stdlib-print-compat-a.md)
+- `evidence/2026-11-20-stdlib-print-compat-a.md`
   — CM-A07 Compat-A `.mq.md` print prototype, side-by-side output comparison,
   covered/uncovered value types and the Compat-B blocker.
-- [`evidence/2026-11-20-bundled-stdlib-cm-a10.md`](evidence/2026-11-20-bundled-stdlib-cm-a10.md)
+- `evidence/2026-11-20-bundled-stdlib-cm-a10.md`
   — CM-A10 bundled stdlib, `std:` imports, digest verification, Analysis
   identity and frozen-binary closure test.
-- [`evidence/2026-11-20-full-value-formatting.md`](evidence/2026-11-20-full-value-formatting.md)
+- `evidence/2026-11-20-full-value-formatting.md`
   — ADR-0029 observation members and all-15-type stdlib formatting comparison.
-- [`evidence/2026-11-20-print-compat-b.md`](evidence/2026-11-20-print-compat-b.md)
+- `evidence/2026-11-20-print-compat-b.md`
   — ADR-0030 Compat-B print routing, trace resource effects, lazy stdlib
   injection and strict stdio console permission.
-- [`evidence/2026-11-20-print-compat-c.md`](evidence/2026-11-20-print-compat-c.md)
+- `evidence/2026-11-20-print-compat-c.md`
   — ADR-0031 removal of `HostOp::Print`, no-bundle fail-closed behavior and
   embedder compatibility note.
-- [`evidence/2026-11-20-table-cm-a08.md`](evidence/2026-11-20-table-cm-a08.md)
+- `evidence/2026-11-20-table-cm-a08.md`
   — ADR-0032 table logical value, stdlib select/filter/sort/append/set/join/
   group, input immutability and T0 storage boundary.
-- [`evidence/2026-11-20-provider-abi-cm-a09.md`](evidence/2026-11-20-provider-abi-cm-a09.md)
+- `evidence/2026-11-20-provider-abi-cm-a09.md`
   — ADR-0033 in-process ResourceProvider v1, grants/mode checks, mock provider
   read/write and registration rejection cases.
-- [`evidence/2026-11-20-tcp-endpoint.md`](evidence/2026-11-20-tcp-endpoint.md)
+- `evidence/2026-11-20-tcp-endpoint.md`
   — ADR-0034 blocking TCP endpoint, IP grants, DNS refusal, loopback host/CLI
   echo tests.
-- [`evidence/2026-11-20-table-cross-storage.md`](evidence/2026-11-20-table-cross-storage.md)
+- `evidence/2026-11-20-table-cross-storage.md`
   — P4 row-store Table vs `.mq.md` columnar store equivalence for sort/filter.
-- [`evidence/2026-11-20-c-worker-binding.md`](evidence/2026-11-20-c-worker-binding.md)
+- `evidence/2026-11-20-c-worker-binding.md`
   — ADR-0038 C ABI provider worker binding, compiled C adapter in the helper
   process and fail-closed missing-library case.
-- [`evidence/2026-11-20-provider-package.md`](evidence/2026-11-20-provider-package.md)
+- `evidence/2026-11-20-provider-package.md`
   — ADR-0037 local provider package manifest, C library resolution and
   registration test.
-- [`evidence/2026-11-20-c-provider.md`](evidence/2026-11-20-c-provider.md)
+- `evidence/2026-11-20-c-provider.md`
   — ADR-0036 C ABI ResourceProvider v1, compiled C adapter round-trip and
   fail-closed load/version checks.
-- [`evidence/2026-11-20-worker-provider.md`](evidence/2026-11-20-worker-provider.md)
+- `evidence/2026-11-20-worker-provider.md`
   — ADR-0035 trusted worker resource-provider transport, framed-JSON helper
   round-trip and grant/mode/error tests.
-- [`evidence/2026-11-20-http-over-tcp.md`](evidence/2026-11-20-http-over-tcp.md)
+- `evidence/2026-11-20-http-over-tcp.md`
   — P5/C10 `.mq.md` HTTP framing over a loopback TCP stream, stdlib module and
   end-to-end client test.
-- [`evidence/2026-11-20-p2-closure-gate.md`](evidence/2026-11-20-p2-closure-gate.md)
+- `evidence/2026-11-20-p2-closure-gate.md`
   — P2 C01–C06/C11/C12 pure no-Foreign/no-Plugin closure lane and golden
   comparison.
-- [`evidence/2026-11-20-http-parser.md`](evidence/2026-11-20-http-parser.md)
+- `evidence/2026-11-20-http-parser.md`
   — P5/C10 `.mq.md` HTTP/1.1 status/header/chunked response parser and request
   builder fixture.
-- [`evidence/2026-11-20-strict-resource-cm-a11.md`](evidence/2026-11-20-strict-resource-cm-a11.md)
+- `evidence/2026-11-20-strict-resource-cm-a11.md`
   — CM-A11 strict lane at `00bdcad`: 7/7 adversarial matrix, positive Compat-C
   print, strict file-resource refusal, forged-marker rejection and raw log.
-- [`evidence/RELEASE_CANDIDATE_0.1.0_8af7262.md`](evidence/RELEASE_CANDIDATE_0.1.0_8af7262.md)
+- `evidence/RELEASE_CANDIDATE_0.1.0_8af7262.md`
   — G0..G12 matrix and RC decision.
-- [`evidence/2026-11-21-strict-gc-5fcc111.md`](evidence/2026-11-21-strict-gc-5fcc111.md)
+- `evidence/2026-11-21-strict-gc-5fcc111.md`
   — RFC-CI-0001 series G-C: local disposable VM, `dev` uid 1000, 7/7 plus the
   strict JSON and inert-`@knowledge` contracts at `5fcc111`; the earlier `512b9f5`/`0d7e11b` runs are historical.
-- [`evidence/2026-11-21-perf-woodpecker-agent-1.md`](evidence/2026-11-21-perf-woodpecker-agent-1.md)
+- `evidence/2026-11-21-perf-woodpecker-agent-1.md`
   — G4 `MEASURED` provisional baseline on the designated Woodpecker agent
   (`1199c88`): 9/9 correctness-verified, 5 warmups + 20 samples, repeatability
   deltas, and the shared-host/powersave caveat.
-- [`evidence/2026-11-21-perf-smoke-0d7e11b.md`](evidence/2026-11-21-perf-smoke-0d7e11b.md)
+- `evidence/2026-11-21-perf-smoke-0d7e11b.md`
   — earlier `marqdo.perf.v2` smoke; historical, not the release baseline.
 - [`security-gate.md`](security-gate.md) — mechanism, attack matrix and strict
   L1/L2 limits.

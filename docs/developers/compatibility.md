@@ -22,7 +22,7 @@ This page summarizes the public support policy. The authoritative matrix is
 
 `project.marqdo` is an **enforced product range**; a tool declares its exact
 current protocol requirements in `requires`. Prerelease cores require a prerelease range such as
-`>=3.0.0-beta.1,<4.0.0`; `>=3.0.0,<4.0.0` does not match the RC.
+`>=3.1.0-beta.1,<4.0.0`; `>=3.0.0,<4.0.0` does not match the RC.
 
 ## Candidate platform scope
 

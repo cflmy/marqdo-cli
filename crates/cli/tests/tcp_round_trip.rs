@@ -32,6 +32,10 @@ impl Drop for TempDir {
 
 #[test]
 fn a_marqdo_program_round_trips_bytes_over_the_tcp_resource() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     // The CLI owns the TCP resource endpoint; the HTTP domain module now lives in
     // the explicit `marqdo-ext-http` package, so this test exercises the generic
     // endpoint directly instead of importing a domain module that is not part of

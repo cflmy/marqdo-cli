@@ -2,14 +2,18 @@
 
 ## Current setup
 
-- Git remote: `https://github.com/cflmy/marqdo-cli/blob/main/.git`
-- Woodpecker: `https://ci.cflmy.cn`
-- Pipeline definition: [`.woodpecker/main.yml`](../.woodpecker/main.yml)
-- Current hardening plan/RFC:
-  [`MARQDO_CI_SECURITY_PLATFORM_PERFORMANCE_RFC_20261121.md`](MARQDO_CI_SECURITY_PLATFORM_PERFORMANCE_RFC_20261121.md)
-- Credentials are local-only and ignored; see
-  [development-credentials.md](development-credentials.md). Do not put tokens in
-  pipeline files or commit messages.
+- Git: public source repository `cflmy/marqdo-cli` (projected from the internal
+  development tree on every approved candidate), internal development remote is
+  not a public endpoint.
+- CI/CD authority: **GitHub Actions only**. The reusable governed contract lives
+  in the public root repository (`cflmy/marqdo/.github/workflows/`); this
+  repository carries thin `ci`/`release` entries that call it at an exact public
+  root commit. Woodpecker is retired (marqdo#119 section 16).
+- Component commands come only from the root-governed plan
+  (`scripts/public/plan.json`); a required CLI/Bundle runtime is supplied from the
+  approved runtime registry and a missing artifact fails closed as `UNVERIFIED`.
+- Credentials are local-only and ignored. Do not put tokens in pipeline files or
+  commit messages.
 
 The default Docker pipeline runs on push and pull request. A fast `contract`
 lane exercises the public Analysis/Observation contracts through the real CLI
@@ -28,15 +32,13 @@ contract (rust:1.100-bookworm, python3-jsonschema, both shipped binaries):
   stale-Analysis rejection
   dependency-direction gate (tools/ci/check_dependency_boundaries.py)
 
-test (rust:1.100-bookworm, clippy/rustfmt, Node.js 22, MinGW, both binaries):
-  python3 tools/ci/fetch_ecosystem_bundle.py (materialize the pinned ecosystem Bundle)
-  python3 tools/stdlib/bundle.py --stdlib-dir target/ecosystem-stdlib
+test / independent (rust:1.100-bookworm, clippy/rustfmt, Node.js 22, MinGW, both binaries):
+  # No Marqdo ecosystem artifact is needed: this is the CLI release lane.
   cargo fmt --all -- --check
   cargo clippy --workspace --all-targets -- -D warnings
   cargo build --locked -p marqdo-provider-worker
   cargo test --workspace --locked
   docs_consistency / architecture_boundaries / stdlib_product
-  stdlib_product again with MARQDO_TEST_STDLIB_BUNDLE + MARQDO_TEST_BUNDLE_PIN
   check_dependency_boundaries.py (Cargo-metadata responsibility graph)
   check_engine_boundary.py (independent consumer build/run + CLI differential)
   check_plugin_sdk.py (real third-party SDK plugin via the real CLI)
@@ -49,6 +51,12 @@ independent-build (rust:1.100-bookworm, git, python3):
   cargo build --locked -p marqdo-cli -p marqdo-provider-worker
   language-only check/call through the built CLI
   stdlib-dependent run must fail closed; no stdlib/ next to the binary
+
+combination (optional; requires an external verified Bundle):
+  # Consumes a Bundle published by the Std release; never a CLI build input.
+  MARQDO_TEST_STDLIB_BUNDLE=<bundle-dir> tools/ci/combination-lane.sh
+  (runs the guarded stdlib cases with the explicit Bundle, including
+   stdlib_product, stdlib_alias_routing, stdlib_bundle and conformance_semantics)
 
 minimum-rust (rust:1.89-bookworm):
   cargo check --locked --workspace --all-targets
@@ -156,7 +164,7 @@ Required inputs:
   `marqdo-provider-worker` (the provider transport resolves only that sibling;
   no `PATH` fallback);
 * a clean checkout of the external fixture repository
-  `https://github.com/cflmy/marqdo-extension-conformance`.
+  `https://github.com/cflmy/marqdo-tool`.
 
 Generation and validation:
 
@@ -178,7 +186,7 @@ never Cargo, and covers: pinned-Git `.mq.md` package, worker ABI plugin,
 unknown foreign kernel, provider v2 worker, and an independent Analysis/Trace
 consumer.
 
-The schema is [`evidence/extension/schema.json`](evidence/extension/schema.json);
+The schema is `evidence/extension/schema.json`;
 the generator is `tools/ci/verify_extension_contracts.py`. A manifest whose
 `tested_sha` is not the release SHA is invalid. Platform-specific results must
 be reported as `UNSUPPORTED` (for example provider worker on non-linux/x86_64);

@@ -62,6 +62,10 @@ fn cli_memory_budget_override_fails_closed() {
 
 #[test]
 fn multi_version_packages_run_without_an_implicit_override() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let output = cli(&["run", "examples/packages-multi-version/index.mq.md"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "1\n2\n");
@@ -69,6 +73,10 @@ fn multi_version_packages_run_without_an_implicit_override() {
 
 #[test]
 fn external_kernel_provider_runs_without_core_changes() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let output = cli(&[
         "run",
         "examples/kernel-mock/demo.mq.md",

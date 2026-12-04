@@ -4,6 +4,7 @@
 //! in the verified `stdlib.json` metadata. There is no `print_override`, no
 //! runtime name special case and no hard-coded per-function scan.
 #![cfg(unix)]
+#![cfg(feature = "stdlib-tests")]
 #[path = "support/stdlib.rs"]
 pub mod stdlib_support;
 

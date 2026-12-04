@@ -18,6 +18,7 @@
 //! Developer note: `UPDATE_SEMANTICS_GOLDENS=1` rewrites `value`/`stdout` from
 //! the implementation. Never use it without hand-checking every rewritten
 //! expectation; the checked-in goldens were reviewed individually.
+#![cfg(feature = "stdlib-tests")]
 #[path = "support/stdlib.rs"]
 pub mod stdlib_support;
 

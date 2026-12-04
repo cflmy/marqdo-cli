@@ -469,6 +469,10 @@ import:
 
 #[test]
 fn stdlib_console_reads_lines_and_reports_eof() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("console");
     write_file(&dir.path().join("index.mq.md"), CONSOLE_READER);
     let output = cli_with_stdin(

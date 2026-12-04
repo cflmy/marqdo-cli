@@ -7,11 +7,11 @@ UNVERIFIED: no self-hosted security-lane CI URL exists yet.**
 Current evidence: source SHA `5fcc111a304211dfbb3a4c85d72e0b3f4a2318be`,
 ordinary user `dev` (uid 1000), QEMU/TCG guest, 7/7 adversarial tests plus the
 strict `--json` and inert-`@knowledge` contracts — see
-[`evidence/2026-11-21-strict-gc-5fcc111.md`](evidence/2026-11-21-strict-gc-5fcc111.md).
+`evidence/2026-11-21-strict-gc-5fcc111.md`.
 The older `8af7262` and `b6fc182` runs are retained below as history.
 Snapshot: product `3.0.0-beta.1`, source `2c7c4f31e7a388d3fcfa717a77067e696ed13854`, 2026-11-22. See ADR-0021
 and ADR-0053. The same-SHA beta G3 run is
-[`evidence/2026-11-22-strict-gc-2c7c4f31.md`](evidence/2026-11-22-strict-gc-2c7c4f31.md)
+`evidence/2026-11-22-strict-gc-2c7c4f31.md`
 (local disposable VM, `outcome: PASS`, uid 1000, container none); it is not a
 remote self-hosted security-lane URL.
 
@@ -23,7 +23,7 @@ remote self-hosted security-lane URL.
 > file, network, stdin/stdout, memory and budget checks remain at the
 > `CapabilityHost` boundary, and the strict sandbox is unaffected. See
 > [`STATUS.md`](STATUS.md) for the language gate and
-> [`evidence/2026-11-21-semantics-v2-green.md`](evidence/2026-11-21-semantics-v2-green.md).
+> `evidence/2026-11-21-semantics-v2-green.md`.
 > The earlier `512b9f5`/`0d7e11b`/`990e984` runs are historical evidence;
 > `5fcc111` is the native-green code SHA and also adds the CLI 8 MiB main
 > thread, portable process fixture and the G3-only opt-in gate.

@@ -121,9 +121,10 @@ def verify_stdlib_bundle(install: Path, info: dict) -> None:
 class Runner:
     def __init__(self, root: Path):
         self.root = root
-        self.marqdo = root / "marqdo"
+        self.marqdo = root / ("marqdo.exe" if os.name == "nt" else "marqdo")
         self.env = dict(os.environ)
         self.env.pop("MARQDO_MODE", None)
+        self.env.pop("MARQDO_STDLIB_DIR", None)
         self.env["MARQDO_TOOL_HOME"] = str(root / "tool-home")
 
     def run(
@@ -144,7 +145,7 @@ class Runner:
             cwd=cwd or self.root,
             env=merged,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             timeout=120,
         )
         shown = " ".join(command[1:])
@@ -201,6 +202,10 @@ def verify_environment_report(
         fail("the adjacent provider worker does not report the release commit")
     bundle = report.get("bundle", {})
     declared = info["stdlib"]
+    if declared is None:
+        if bundle.get("status") != "absent":
+            fail("the standalone archive unexpectedly sees a standard-library Bundle")
+        return
     if bundle.get("status") != "verified":
         fail("inspect --environment does not see the adjacent Bundle")
     for field in ("name", "version", "tree_digest"):
@@ -229,7 +234,7 @@ def run_consumer(install: Path, consumer: str, *paths: Path) -> None:
     result = subprocess.run(
         [sys.executable, str(install / "tests" / "consumers" / consumer), *map(str, paths)],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     if result.returncode != 0:
         fail(f"{consumer} failed:\n{result.stdout}\n{result.stderr}")
@@ -281,7 +286,7 @@ def main(argv: list[str]) -> int:
         shutil.rmtree(root, ignore_errors=True)
         root.mkdir(parents=True)
     else:
-        root = Path(tempfile.mkdtemp(prefix="marqdo-smoke-"))
+        root = Path(tempfile.mkdtemp(prefix="marqdo smoke "))
     try:
         shutil.unpack_archive(str(archive), str(root))
         entries = [path for path in root.iterdir() if path.is_dir()]
@@ -293,14 +298,17 @@ def main(argv: list[str]) -> int:
         source_sha = info["source_sha"]
         if (install / "SOURCE_SHA").read_text(encoding="utf-8").strip() != source_sha:
             fail("SOURCE_SHA does not match RELEASE_INFO.json")
-        for name in ("marqdo", "marqdo-provider-worker"):
+        suffix = ".exe" if os.name == "nt" else ""
+        for binary_name in ("marqdo", "marqdo-provider-worker"):
+            name = binary_name + suffix
             binary = install / name
             if not binary.is_file() or not os.access(binary, os.X_OK):
                 fail(f"{name} is missing or not executable in the archive")
             recorded = info["binaries"][name]["sha256"]
             if sha256_file(binary) != recorded:
                 fail(f"{name} sha256 does not match RELEASE_INFO.json")
-        verify_stdlib_bundle(install, info)
+        if info["stdlib"] is not None:
+            verify_stdlib_bundle(install, info)
 
         runner = Runner(install)
         print(f"smoke: archive version {version}, source {source_sha}")
@@ -310,6 +318,10 @@ def main(argv: list[str]) -> int:
             fail(f"--version printed {version_out!r}, expected 'marqdo {version}'")
         verify_environment_report(runner, install, version, source_sha, info)
         runner.run(["--help"])
+        if info["stdlib"] is None:
+            verify_standalone(runner, install, root)
+            print("smoke: standalone CLI and Worker PASS")
+            return 0
         runner.run(["check", "examples/multi-module/index.mq.md"])
         hello = runner.run(["run", "examples/hello.mq.md"]).stdout
         if "你好" not in hello:
@@ -367,150 +379,18 @@ def main(argv: list[str]) -> int:
             fail("Observation revision does not match RELEASE_INFO.json")
         run_consumer(install, "observation_consumer.py", events_path)
 
-        # Tool Protocol v1: install and dispatch an independent process.
-        runner.run(["tool", "install", "examples/tool-unknown-name/tool.json"])
-        listed = runner.run(["tool", "list"]).stdout
-        if "benchmark" not in listed:
-            fail(f"tool list does not contain benchmark:\n{listed}")
-        benchmark = runner.run(["benchmark", "run", "."]).stdout
-        if "benchmark tool:" not in benchmark:
-            fail(f"tool dispatch output unexpected:\n{benchmark}")
+        # Native extension examples package Linux-specific shared libraries and launchers.
+        if info["target_triple"] == "x86_64-unknown-linux-gnu":
+            verify_linux_extensions(runner, install)
 
-        # Callable plugin ABI v1: native (explicit trust) and worker transports.
-        native = runner.run(
-            [
-                "run",
-                "examples/plugin-demo/plugin-call.mq.md",
-                "--plugin",
-                "examples/plugin-demo/build",
-                "--trust-native-plugin",
-                "--allow-plugin",
-                "demo.solver",
-            ]
-        ).stdout.strip()
-        if native != "42":
-            fail(f"native plugin example printed {native!r}, expected 42")
-        runner.run(
-            ["plugin", "inspect", "examples/plugin-demo/build", "--json"]
-        )
-        worker_dir = install / "worker-plugin"
-        worker_dir.mkdir()
-        shutil.copy2(install / "examples/plugin-demo/build/solver.so", worker_dir / "solver.so")
-        worker_manifest = (
-            install / "examples/plugin-demo/build/plugin.yaml"
-        ).read_text(encoding="utf-8").replace("kind: native", "kind: worker")
-        (worker_dir / "plugin.yaml").write_text(worker_manifest, encoding="utf-8")
-        worker = runner.run(
-            [
-                "run",
-                "examples/plugin-demo/plugin-call.mq.md",
-                "--plugin",
-                str(worker_dir),
-                "--allow-plugin",
-                "demo.solver",
-            ]
-        ).stdout.strip()
-        if worker != "42":
-            fail(f"worker plugin example printed {worker!r}, expected 42")
-
-        # Foreign kernel: no core change for a new language tag.
-        kernel = runner.run(
-            [
-                "run",
-                "examples/kernel-mock/demo.mq.md",
-                "--kernel",
-                "examples/kernel-mock/kernel.json",
-                "--allow-foreign",
-            ]
-        ).stdout.strip()
-        if kernel != "42":
-            fail(f"foreign kernel example printed {kernel!r}, expected 42")
-
-        # Resource Provider v2 through the shipped worker helper.
-        provider = "examples/provider-demo/build/provider.json"
-        provider_run = runner.json(
-            [
-                "run",
-                "examples/provider-demo/demo.mq.md",
-                "--provider",
-                provider,
-                "--allow-provider",
-                "demo.sensor",
-            ]
-        )
-        if provider_run["run"]["status"] != "ok":
-            fail(f"provider run was not successful: {provider_run}")
-        reads = [
-            event["payload"]
-            for event in provider_run["events"]
-            if event["kind"] == "effect" and event["payload"]["operation"] == "resource.read"
-        ]
-        if not reads or reads[-1]["result_code"] != "ok":
-            fail(f"provider read did not succeed: {reads}")
-        if provider_run["events"][-1]["payload"]["value"] != {"type": "int", "decimal": "5"}:
-            fail("provider demo did not return its five-byte read count")
-        runner.run(
-            [
-                "run",
-                "examples/provider-demo/unauthorized.mq.md",
-                "--provider",
-                provider,
-            ],
-            expect=1,
-            contains="permission.denied",
-        )
-        worker_binary = install / "marqdo-provider-worker"
-        shutil.move(str(worker_binary), str(worker_binary.with_suffix(".hidden")))
-        try:
-            runner.run(
-                [
-                    "run",
-                    "examples/provider-demo/demo.mq.md",
-                    "--provider",
-                    provider,
-                    "--allow-provider",
-                    "demo.sensor",
-                ],
-                expect=1,
-                contains="ext.worker_unavailable",
-            )
-        finally:
-            shutil.move(str(worker_binary.with_suffix(".hidden")), str(worker_binary))
-
-        # RFC-EXT-0003: math algorithms are external. The pure package and the
-        # optional ABI backend are exercised by the frozen archive only; the core
-        # has no math.* builtin.
+        # Portable package resolution and pure execution run on every target.
         gcd = runner.run(["call", "examples/math-library-demo.mq.md", "main"]).stdout.strip()
         if gcd != "6":
             fail(f"pure math library printed {gcd!r}, expected 6")
         runner.run(["check", "examples/math-library/index.mq.md"])
-        math_backend = runner.run(
-            [
-                "run",
-                "examples/math-backend/demo.mq.md",
-                "--plugin",
-                "examples/math-backend/build",
-                "--trust-native-plugin",
-                "--allow-plugin",
-                "math.backend",
-            ]
-        ).stdout.strip()
-        if math_backend != "42":
-            fail(f"math ABI backend printed {math_backend!r}, expected 42")
-        runner.run(
-            [
-                "run",
-                "examples/math-backend/demo.mq.md",
-                "--plugin",
-                "examples/math-backend/build",
-                "--trust-native-plugin",
-            ],
-            expect=1,
-            contains="permission.denied",
-        )
         removed = install / "removed-math.mq.md"
         removed.write_text(
-            "## @exec main\n\n`return math.eval(ref(\"#公式\"), {})`\n",
+            '## @exec main\n\n`return math.eval(ref("#公式"), {})`\n',
             encoding="utf-8",
         )
         runner.run(["check", str(removed)], expect=1, contains="symbol.unknown")
@@ -519,25 +399,183 @@ def main(argv: list[str]) -> int:
         runner.run(["run", "examples/hello.mq.md", "--mode", "pure"])
 
         if not args.skip_strict:
-            platform = runner.json(["inspect", "examples/hello.mq.md", "--platform"])
-            strict = platform.get("platform", {}).get("strict", {})
-            if strict.get("state") == "available":
-                runner.run(["run", "examples/hello.mq.md", "--mode", "strict"])
-                print(f"smoke: strict available ({strict.get('mechanism')}) and exercised")
-            else:
-                refused = runner.run(
-                    ["run", "examples/hello.mq.md", "--mode", "strict"],
-                    expect=1,
-                )
-                if "strict" not in (refused.stdout + refused.stderr):
-                    fail("unsupported strict mode did not fail closed with a strict diagnostic")
-                print(f"smoke: strict unsupported on this host; fail-closed refused: {strict}")
+            verify_strict_mode(runner)
 
         print("smoke: PASS")
         return 0
     finally:
         if not args.workdir:
             shutil.rmtree(root, ignore_errors=True)
+
+
+def verify_standalone(runner: Runner, install: Path, root: Path) -> None:
+    if (install / "stdlib").exists():
+        fail("the standalone archive contains a standard-library directory")
+    outside = root / "independent workspace"
+    outside.mkdir()
+    fixture = install / "examples/factorial.mq.md"
+    runner.run(["check", str(fixture)], cwd=outside)
+    result = runner.run(["call", str(fixture), "阶乘", "--arg", "n=5"], cwd=outside)
+    if result.stdout.strip() != "120":
+        fail(f"standalone factorial returned {result.stdout!r}, expected 120")
+    hello = install / "examples/hello.mq.md"
+    failure = runner.run(["run", str(hello)], cwd=outside, expect=1)
+    message = failure.stdout + failure.stderr
+    if not any(word in message for word in ("stdlib", "打印", "symbol.unknown")):
+        fail(f"missing bundle failure is not explicit: {message!r}")
+
+
+def verify_linux_extensions(runner: Runner, install: Path) -> None:
+    # Tool Protocol v1: install and dispatch an independent process.
+    runner.run(["tool", "install", "examples/tool-unknown-name/tool.json"])
+    listed = runner.run(["tool", "list"]).stdout
+    if "benchmark" not in listed:
+        fail(f"tool list does not contain benchmark:\n{listed}")
+    benchmark = runner.run(["benchmark", "run", "."]).stdout
+    if "benchmark tool:" not in benchmark:
+        fail(f"tool dispatch output unexpected:\n{benchmark}")
+
+    # Callable plugin ABI v1: native (explicit trust) and worker transports.
+    native = runner.run(
+        [
+            "run",
+            "examples/plugin-demo/plugin-call.mq.md",
+            "--plugin",
+            "examples/plugin-demo/build",
+            "--trust-native-plugin",
+            "--allow-plugin",
+            "demo.solver",
+        ]
+    ).stdout.strip()
+    if native != "42":
+        fail(f"native plugin example printed {native!r}, expected 42")
+    runner.run(
+        ["plugin", "inspect", "examples/plugin-demo/build", "--json"]
+    )
+    worker_dir = install / "worker-plugin"
+    worker_dir.mkdir()
+    shutil.copy2(install / "examples/plugin-demo/build/solver.so", worker_dir / "solver.so")
+    worker_manifest = (
+        install / "examples/plugin-demo/build/plugin.yaml"
+    ).read_text(encoding="utf-8").replace("kind: native", "kind: worker")
+    (worker_dir / "plugin.yaml").write_text(worker_manifest, encoding="utf-8")
+    worker = runner.run(
+        [
+            "run",
+            "examples/plugin-demo/plugin-call.mq.md",
+            "--plugin",
+            str(worker_dir),
+            "--allow-plugin",
+            "demo.solver",
+        ]
+    ).stdout.strip()
+    if worker != "42":
+        fail(f"worker plugin example printed {worker!r}, expected 42")
+
+    # Foreign kernel: no core change for a new language tag.
+    kernel = runner.run(
+        [
+            "run",
+            "examples/kernel-mock/demo.mq.md",
+            "--kernel",
+            "examples/kernel-mock/kernel.json",
+            "--allow-foreign",
+        ]
+    ).stdout.strip()
+    if kernel != "42":
+        fail(f"foreign kernel example printed {kernel!r}, expected 42")
+
+    # Resource Provider v2 through the shipped worker helper.
+    provider = "examples/provider-demo/build/provider.json"
+    provider_run = runner.json(
+        [
+            "run",
+            "examples/provider-demo/demo.mq.md",
+            "--provider",
+            provider,
+            "--allow-provider",
+            "demo.sensor",
+        ]
+    )
+    if provider_run["run"]["status"] != "ok":
+        fail(f"provider run was not successful: {provider_run}")
+    reads = [
+        event["payload"]
+        for event in provider_run["events"]
+        if event["kind"] == "effect" and event["payload"]["operation"] == "resource.read"
+    ]
+    if not reads or reads[-1]["result_code"] != "ok":
+        fail(f"provider read did not succeed: {reads}")
+    if provider_run["events"][-1]["payload"]["value"] != {"type": "int", "decimal": "5"}:
+        fail("provider demo did not return its five-byte read count")
+    runner.run(
+        [
+            "run",
+            "examples/provider-demo/unauthorized.mq.md",
+            "--provider",
+            provider,
+        ],
+        expect=1,
+        contains="permission.denied",
+    )
+    worker_binary = install / "marqdo-provider-worker"
+    shutil.move(str(worker_binary), str(worker_binary.with_suffix(".hidden")))
+    try:
+        runner.run(
+            [
+                "run",
+                "examples/provider-demo/demo.mq.md",
+                "--provider",
+                provider,
+                "--allow-provider",
+                "demo.sensor",
+            ],
+            expect=1,
+            contains="ext.worker_unavailable",
+        )
+    finally:
+        shutil.move(str(worker_binary.with_suffix(".hidden")), str(worker_binary))
+
+    math_backend = runner.run(
+        [
+            "run",
+            "examples/math-backend/demo.mq.md",
+            "--plugin",
+            "examples/math-backend/build",
+            "--trust-native-plugin",
+            "--allow-plugin",
+            "math.backend",
+        ]
+    ).stdout.strip()
+    if math_backend != "42":
+        fail(f"math ABI backend printed {math_backend!r}, expected 42")
+    runner.run(
+        [
+            "run",
+            "examples/math-backend/demo.mq.md",
+            "--plugin",
+            "examples/math-backend/build",
+            "--trust-native-plugin",
+        ],
+        expect=1,
+        contains="permission.denied",
+    )
+
+
+def verify_strict_mode(runner: Runner) -> None:
+    platform = runner.json(["inspect", "examples/hello.mq.md", "--platform"])
+    strict = platform.get("platform", {}).get("strict", {})
+    if strict.get("state") == "available":
+        runner.run(["run", "examples/hello.mq.md", "--mode", "strict"])
+        print(f"smoke: strict available ({strict.get('mechanism')}) and exercised")
+    else:
+        refused = runner.run(
+            ["run", "examples/hello.mq.md", "--mode", "strict"],
+            expect=1,
+        )
+        if "strict" not in (refused.stdout + refused.stderr):
+            fail("unsupported strict mode did not fail closed with a strict diagnostic")
+        print(f"smoke: strict unsupported on this host; fail-closed refused: {strict}")
 
 
 if __name__ == "__main__":

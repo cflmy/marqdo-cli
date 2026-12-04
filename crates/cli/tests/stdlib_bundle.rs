@@ -1,4 +1,5 @@
 //! Bundled stdlib (`std:`) and frozen-CLI closure tests (CM-A10).
+#![cfg(feature = "stdlib-tests")]
 #[path = "support/stdlib.rs"]
 pub mod stdlib_support;
 

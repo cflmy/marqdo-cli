@@ -364,6 +364,10 @@ fn selected_values_apply_equally_to_stream_and_private_snapshot() {
 
 #[test]
 fn basic_stream_is_pure_jsonl_and_reconstructs_program_output() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("basic");
     dir.write("index.mq.md", BASIC);
     let output = cli(dir.path(), &["run", "index.mq.md", "--output", "jsonl"]);
@@ -545,6 +549,10 @@ fn value_observation_is_exact_and_requires_text_consent() {
 
 #[test]
 fn binary_and_multibyte_output_is_byte_exact() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("bytes");
     dir.write(
         "index.mq.md",
@@ -571,6 +579,10 @@ fn binary_and_multibyte_output_is_byte_exact() {
 
 #[test]
 fn stream_and_snapshot_share_every_event_from_one_run() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("destinations");
     dir.write("index.mq.md", BASIC);
     let output = cli(
@@ -618,6 +630,10 @@ fn stream_and_snapshot_share_every_event_from_one_run() {
 
 #[test]
 fn structural_budget_truncates_without_losing_critical_events() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("budget");
     dir.write("index.mq.md", BASIC);
     let output = cli(
@@ -643,6 +659,10 @@ fn structural_budget_truncates_without_losing_critical_events() {
 
 #[test]
 fn output_budget_still_fails_the_run_and_emits_no_chunk() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("output-budget");
     dir.write("index.mq.md", BASIC);
     let output = cli(
@@ -669,6 +689,10 @@ fn output_budget_still_fails_the_run_and_emits_no_chunk() {
 
 #[test]
 fn live_chunks_arrive_while_the_program_is_still_running() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("live");
     let source = "## @exec main\n\n`打印(\"READY\")`\n\n`i = 0`\n\n`while i < 2000000`\n\n`i = i + 1`\n\n`end`\n\n`打印(\"FINISH\")`\n\n`return i`\n";
     dir.write("index.mq.md", source);

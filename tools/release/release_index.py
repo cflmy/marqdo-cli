@@ -14,7 +14,7 @@ from package import sha256_file
 
 REPOSITORY = "cflmy/marqdo-cli"
 FORGE = "https://git.cflmy.cn"
-CI = "https://ci.cflmy.cn"
+CI = "https://github.com/cflmy/marqdo/actions"
 LIMIT = 1024 * 1024
 SHA = re.compile(r"[0-9a-f]{40}")
 COMPONENT_ID = re.compile(r"[a-z][a-z0-9-]*")

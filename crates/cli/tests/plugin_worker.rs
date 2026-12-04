@@ -135,6 +135,10 @@ fn run(dir: &Path) -> Output {
 
 #[test]
 fn worker_transport_runs_without_in_process_trust() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     if !have_cc() {
         eprintln!("skipping: cc is unavailable");
         return;
@@ -154,6 +158,10 @@ fn worker_transport_runs_without_in_process_trust() {
 
 #[test]
 fn worker_crash_is_isolated_from_the_host() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     if !have_cc() {
         eprintln!("skipping: cc is unavailable");
         return;
@@ -254,6 +262,10 @@ fn run_capability(dir: &Path, allow_read: bool) -> Output {
 
 #[test]
 fn worker_capability_bridge_reads_granted_file_and_denies_without_grant() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     if !have_cc() {
         eprintln!("skipping: cc is unavailable");
         return;

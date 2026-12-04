@@ -19,12 +19,16 @@ Three profiles apply (see
   [`STABLE_RELEASE_IMPLEMENTATION.md`](STABLE_RELEASE_IMPLEMENTATION.md)
   (historical roadmap input) and the public support matrix.
 
-The binary release pipeline uses the Gitea remote
-[`github.com/marqdo-cli`](https://github.com/cflmy/marqdo-cli) and
-Woodpecker [`ci.cflmy.cn`](https://ci.cflmy.cn). `.woodpecker/main.yml` runs on
-`push`/`pull_request`, so a tag push alone does not build release assets; build
-the archive from the tagged commit on Linux x86_64 and attach it to the Gitea
-release. Do not publish binaries built from a different checkout.
+Release builds and publication run only in **GitHub Actions**. Per
+[marqdo#126](https://github.com/cflmy/marqdo/issues), the CLI is a
+standalone release unit: it builds, tests, packages and publishes its own
+platform assets without any stdlib Bundle, other Marqdo component or root
+approval. Package with `tools/release/package.py --standalone`; the declared
+scope is the platforms actually built and smoke-tested for this asset, and a
+platform may be published without waiting for the others. A stdlib Bundle is
+only an optional input of the separate base-installation combination, never a
+CLI build or release prerequisite. Gitee mirrors the published bytes and is not
+a release precondition.
 
 ## 1. Beta preconditions (non-waivable)
 
@@ -37,11 +41,12 @@ requires re-running every gate. On that SHA:
    warnings`, `cargo test --workspace --locked` PASS.
 3. `cargo build --release --locked -p marqdo-cli -p marqdo-provider-worker`
    PASS; both binaries carry the same target triple and source SHA.
-4. The same-SHA Woodpecker Linux pipeline PASS (fmt, clippy, tests, Windows
-   cross-target compile gate, release build).
+4. The same-SHA GitHub Actions CLI pipeline PASS (fmt, clippy, tests, Windows
+   cross-target compile gate, release build); no other Marqdo repository is a
+   prerequisite.
 5. **Frozen-binary external conformance:** build the release binary first, then
    run the independent fixtures from
-   [`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-extension-conformance)
+   [`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-ext)
    against it and write
    `docs/evidence/extension/<40-hex-release-sha>/manifest.json` with
    `tools/ci/verify_extension_contracts.py`. The CLI binary hash must not move
@@ -311,7 +316,7 @@ kernels, resource providers and CLI tools, and that the negative paths
 fail closed. Generate the manifest with
 `tools/ci/verify_extension_contracts.py`; its `tested_sha` must equal the
 tagged commit and its CLI binary hash must be the shipped binary. See
-[`evidence/extension/README.md`](evidence/extension/README.md).
+`evidence/extension/README.md`.
 
 ## 9. Stable releases
 

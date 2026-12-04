@@ -7,6 +7,7 @@
 //! The Bundle is an explicit input (`MARQDO_TEST_STDLIB_BUNDLE`) verified
 //! against `tools/stdlib/bundle-pin.json`; there is no in-repo fallback.
 
+#![cfg(feature = "stdlib-tests")]
 #[path = "support/observation.rs"]
 pub mod observation;
 

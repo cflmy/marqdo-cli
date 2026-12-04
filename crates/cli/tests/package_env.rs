@@ -96,7 +96,7 @@ fn transitive_path_dependency_resolves_from_its_own_manifest() {
     );
     write(
         &root.join("index.mq.md"),
-        "---\nimport:\n  a: \"@a\"\n---\n\n## @exec main\n\n`打印(a.outer())`\n",
+        "---\nimport:\n  a: \"@a\"\n---\n\n## @exec main\n\n`return a.outer()`\n",
     );
     let lock = cli(root, &["lock"]);
     assert_eq!(
@@ -105,7 +105,7 @@ fn transitive_path_dependency_resolves_from_its_own_manifest() {
         "{}",
         String::from_utf8_lossy(&lock.stderr)
     );
-    let output = cli(root, &["run", "index.mq.md"]);
+    let output = cli(root, &["call", "index.mq.md", "main"]);
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -157,7 +157,7 @@ fn pinned_git_dependency_locks_syncs_and_runs() {
     );
     write(
         &root.join("index.mq.md"),
-        "---\nimport:\n  remote: \"@remote\"\n---\n\n## @exec main\n\n`打印(remote.hello())`\n",
+        "---\nimport:\n  remote: \"@remote\"\n---\n\n## @exec main\n\n`return remote.hello()`\n",
     );
 
     let lock = cli(&root, &["lock"]);
@@ -183,7 +183,7 @@ fn pinned_git_dependency_locks_syncs_and_runs() {
     );
     let env_json = std::fs::read_to_string(root.join(".marqdo/env/env.json")).unwrap();
     assert!(env_json.contains("dep:remote@0.3.0#"));
-    let run = cli(&root, &["run", "index.mq.md"]);
+    let run = cli(&root, &["call", "index.mq.md", "main"]);
     assert_eq!(
         run.status.code(),
         Some(0),
@@ -441,9 +441,10 @@ fn project_marqdo_range_applies_to_the_running_core() {
     write(&root.join("index.mq.md"), "## @exec main\n\n`return 1`\n");
 
     for (range, compatible) in [
-        (">=3.0.0-beta.1,<4.0.0".to_string(), true),
+        (">=3.1.0-beta.1,<4.0.0".to_string(), true),
+        (">=3.0.0-beta.1,<4.0.0".to_string(), false),
         (format!("={core}"), true),
-        (">=3.0.0,<4.0.0".to_string(), !core.contains('-')),
+        (">=3.1.0,<4.0.0".to_string(), !core.contains('-')),
         (">=0.1,<1".to_string(), false),
     ] {
         write(

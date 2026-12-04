@@ -158,7 +158,15 @@ fn ci_and_architecture_status_do_not_contradict_the_workflows() {
 
 #[test]
 fn evidence_files_are_sha_pinned() {
-    let evidence = repo_root().join("docs/evidence");
+    let root = repo_root();
+    let evidence = root.join("docs/evidence");
+    if root.join("SOURCE_MAP.json").is_file() {
+        assert!(
+            !evidence.exists(),
+            "projection contains the internal evidence ledger"
+        );
+        return;
+    }
     for entry in std::fs::read_dir(&evidence).expect("read evidence dir") {
         let path = entry.unwrap().path();
         if path.extension().and_then(|ext| ext.to_str()) != Some("md") {
@@ -209,11 +217,7 @@ fn has_hex_sha(text: &str) -> bool {
 #[test]
 fn ci_configuration_uses_only_current_protocols() {
     let root = repo_root();
-    for relative in [
-        ".woodpecker/main.yml",
-        ".github/workflows/ci.yml",
-        "docs/ci.md",
-    ] {
+    for relative in [".github/workflows/ci.yml", "docs/ci.md"] {
         let text = read(&root.join(relative));
         for retired in [
             "--event-stream",

@@ -258,6 +258,10 @@ fn unknown_plugin_export_is_a_static_symbol_error() {
 // CALL-06
 #[test]
 fn plugin_with_two_prefixes_binds_both_exports() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: the print alias needs an external stdlib Bundle (combination lane)");
+        return;
+    }
     if !have_cc() {
         eprintln!("skipping: cc is unavailable");
         return;
@@ -654,6 +658,10 @@ fn check_emit_and_run_share_the_same_static_binding_source() {
 // CALL-16
 #[test]
 fn print_alias_keeps_the_existing_output_bytes() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: the print alias needs an external stdlib Bundle (combination lane)");
+        return;
+    }
     let run = cli(&["run", "examples/hello.mq.md"], &repo());
     assert_eq!(run.status.code(), Some(0), "{}", stderr(&run));
     assert_eq!(stdout(&run), "你好，Marqdo\n");

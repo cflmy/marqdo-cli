@@ -144,6 +144,10 @@ fn cc_available() -> bool {
 
 #[test]
 fn init_creates_a_runnable_project() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("init");
     let output = cli(dir.path(), &["init", "proj"]);
     assert_exit(&output, 0, "init must succeed");
@@ -253,6 +257,10 @@ fn check_exit_codes_and_diagnostics() {
 
 #[test]
 fn run_json_embeds_program_stdout() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("run-json");
     dir.write(
         "print.mq.md",
@@ -290,6 +298,10 @@ fn run_refuses_documents_with_compile_errors() {
 
 #[test]
 fn call_executes_examples_with_typed_arguments() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let root = repo_root();
     let examples = root.join("examples");
     let factorial = examples.join("factorial.mq.md");
@@ -357,6 +369,10 @@ fn call_executes_examples_with_typed_arguments() {
 
 #[test]
 fn examples_run_end_to_end_including_foreign_when_available() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let root = repo_root();
     let multi = root
         .join("examples")
@@ -385,37 +401,35 @@ fn examples_run_end_to_end_including_foreign_when_available() {
     );
 }
 
-fn strict_is_available(root: &Path) -> bool {
-    let hello = root.join("examples").join("hello.mq.md");
-    let output = cli(
-        root,
-        &["inspect", hello.to_str().unwrap(), "--platform", "--json"],
-    );
-    if !output.status.success() {
-        return false;
-    }
+fn strict_is_available(root: &Path, document: &str) -> bool {
+    let output = cli(root, &["inspect", document, "--platform", "--json"]);
+    assert_exit(&output, 0, "strict platform capability probe");
     let value = json_stdout(&output);
     value["platform"]["strict"]["state"] == "available"
 }
 
 #[test]
 fn strict_mode_enforces_isolation_or_refuses_closed() {
-    let root = repo_root();
-    let hello = root.join("examples").join("hello.mq.md");
-    let output = cli(&root, &["run", hello.to_str().unwrap(), "--mode", "strict"]);
-    if strict_is_available(&root) {
+    let project = TempDir::new("strict-core");
+    let root = project.path();
+    project.write("main.mq.md", "## @exec main\n\n`return 42`\n");
+    let document = "main.mq.md";
+    let strict_available = strict_is_available(root, document);
+    let output = cli(root, &["run", document, "--mode", "strict"]);
+    if strict_available {
         if output.status.success() {
-            assert_eq!(stdout_text(&output), "你好，Marqdo\n");
+            assert!(stdout_text(&output).is_empty());
+            let json = cli(
+                root,
+                &["run", document, "--mode", "strict", "--output", "json"],
+            );
+            assert_exit(&json, 0, "strict core execution with a structured result");
+            let value = json_stdout(&json);
+            assert_eq!(observation::terminal(&value)["value"]["decimal"], "42");
             // External execution surfaces are rejected at the strict L1 boundary.
             let foreign = cli(
-                &root,
-                &[
-                    "run",
-                    hello.to_str().unwrap(),
-                    "--mode",
-                    "strict",
-                    "--allow-foreign",
-                ],
+                root,
+                &["run", document, "--mode", "strict", "--allow-foreign"],
             );
             assert_exit(&foreign, 2, "strict must reject foreign grants");
             assert!(stderr_text(&foreign).contains("strict mode currently supports"));
@@ -456,20 +470,13 @@ fn strict_mode_enforces_isolation_or_refuses_closed() {
         );
 
         let json = cli(
-            &root,
-            &[
-                "run",
-                hello.to_str().unwrap(),
-                "--mode",
-                "strict",
-                "--output",
-                "json",
-            ],
+            root,
+            &["run", document, "--mode", "strict", "--output", "json"],
         );
         if json.status.success() {
             let value = json_stdout(&json);
             assert_eq!(value["run"]["status"], "ok");
-            assert_eq!(observation::terminal(&value)["value"]["type"], "none");
+            assert_eq!(observation::terminal(&value)["value"]["decimal"], "42");
         } else {
             assert_exit(
                 &json,
@@ -499,15 +506,8 @@ fn strict_mode_enforces_isolation_or_refuses_closed() {
     assert!(stdout_text(&output).is_empty());
 
     let json = cli(
-        &root,
-        &[
-            "run",
-            hello.to_str().unwrap(),
-            "--mode",
-            "strict",
-            "--output",
-            "json",
-        ],
+        root,
+        &["run", document, "--mode", "strict", "--output", "json"],
     );
     assert_exit(&json, 1, "strict refusal keeps exit code 1 in JSON mode");
     let value = json_stdout(&json);
@@ -703,6 +703,10 @@ fn fmt_normalises_line_endings_and_trailing_newlines() {
 
 #[test]
 fn multi_module_imports_and_cycles() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("modules");
     dir.write(
         "geometry.mq.md",
@@ -861,6 +865,10 @@ fn build_plugin_copy_with(tag: &str, extra_flags: &[&str]) -> Option<(TempDir, P
 
 #[test]
 fn plugin_inspect_and_explicit_trusted_invocation() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let Some((_dir, plugin_dir)) = build_plugin_copy("plugin") else {
         return;
     };
@@ -1149,6 +1157,10 @@ fn plugin_abi_major_mismatch_is_rejected_before_execution() {
 #[cfg(unix)]
 #[test]
 fn check_never_spawns_a_foreign_kernel() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     use std::os::unix::fs::PermissionsExt;
 
     let dir = TempDir::new("check-no-exec");
@@ -1208,6 +1220,10 @@ fn check_never_spawns_a_foreign_kernel() {
 
 #[test]
 fn power_branch_loop_and_inert_code_end_to_end() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this case exercises a stdlib surface; run it in the combination lane with an external Bundle");
+        return;
+    }
     let dir = TempDir::new("power");
     dir.write(
         "branch.mq.md",

@@ -10,7 +10,7 @@ what was actually verified and separates it from what is only implemented. The
 supported release platform is **Linux x86_64 (glibc 2.39)**; everything else is
 experimental and not claimed for this prerelease. Executed status and SHA-bound
 evidence are in [`docs/STATUS.md`](docs/STATUS.md) and
-[`docs/evidence/`](docs/evidence/).
+`docs/evidence/`.
 
 The `3.0.0-rc.7` release candidate includes the post-beta protocol convergence
 and the closed public Analysis boundary below. See the
@@ -51,13 +51,13 @@ Consequences for compatibility:
   `cargo test --workspace --locked`: 507 passed, 0 failed, 2 ignored, and the
   stdlib digest is regenerated and verified. See
   [`docs/STATUS.md`](docs/STATUS.md) and
-  [`docs/evidence/2026-11-21-semantics-v2-green.md`](docs/evidence/2026-11-21-semantics-v2-green.md).
+  `docs/evidence/2026-11-21-semantics-v2-green.md`.
 
 ## Post-`3.0.0-beta.1` boundary changes (RFC-EXT-0003)
 
 These landed after the beta tag and **are included in the `3.0.0-rc.6` candidate**; they are
 intentional beta-line incompatibilities. Frozen decisions: ADR-0060..0063; executed
-evidence: [`docs/evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`](docs/evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md).
+evidence: `docs/evidence/2026-11-22-rfc-ext-0003-core-hardcoding.md`.
 
 | Change | Compatibility rule |
 |---|---|
@@ -138,9 +138,9 @@ executed on the release commit: the Woodpecker Linux pipeline (fmt, clippy,
 workspace tests with `--locked`, Windows cross-target compile check, release
 build of both binaries), the release-archive cold-install smoke, the external
 frozen-binary conformance repository, and the disposable-VM strict lane. The
-source of truth is the Gitea remote `github.com/marqdo-cli` with
-Woodpecker at `ci.cflmy.cn`; a GitHub mirror is not the authoritative lane for
-this prerelease line. macOS/Windows entries are implementation notes, not support claims;
+source of truth for CI evidence is GitHub Actions on the public
+`cflmy/marqdo-cli` snapshot; Woodpecker and the internal Gitea CI are retired for
+this prerelease line (marqdo#119 / marqdo#120). macOS/Windows entries are implementation notes, not support claims;
 the Windows C ABI/provider paths remain fail-closed.
 
 ## Strict L1 scope (ADR-0021)

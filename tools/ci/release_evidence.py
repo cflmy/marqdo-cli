@@ -16,7 +16,7 @@ Gate spec: `name=STATE:tested_sha:run_url` (url may contain colons).
 Usage:
 
     python3 tools/ci/release_evidence.py --target-sha "$SHA" --profile beta \
-        --gate linux=PASS:$SHA:https://ci.cflmy.cn/... \
+        --gate linux=PASS:$SHA:https://github.com/cflmy/marqdo/actions \
         --gate strict_vm=PASS:$SHA:docs/evidence/... \
         --gate extension=PASS:$SHA:docs/evidence/extension/$SHA/manifest.json \
         --gate clean_install=PASS:$SHA:docs/evidence/... \

@@ -141,6 +141,10 @@ fn engine_depends_on_the_neutral_host_contract_only() {
 
 #[test]
 fn stdlib_sources_live_in_the_ecosystem_not_in_this_repository() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this gate needs an external stdlib Bundle (combination lane)");
+        return;
+    }
     // Phase B (ADR-0070): the in-repo source tree is gone. The accepted Bundle
     // identity is the ecosystem pin; product tests consume an explicit, verified
     // Bundle (CI materializes it with tools/ci/fetch_ecosystem_bundle.py).
@@ -177,6 +181,10 @@ fn stdlib_sources_live_in_the_ecosystem_not_in_this_repository() {
 
 #[test]
 fn stdlib_imports_resolve_inside_the_bundle() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this gate needs an external stdlib Bundle (combination lane)");
+        return;
+    }
     let root = stdlib_support::bundle_dir();
     for entry in walk_markdown(&root) {
         let is_test = entry.starts_with(root.join("tests"));
@@ -514,6 +522,10 @@ const _: fn(marqdo_value::Value) = |value| match value {
 /// hard-coded runtime names. Recompute the canonical metadata digest.
 #[test]
 fn official_stdlib_public_aliases_are_verified_metadata() {
+    if stdlib_support::try_bundle_dir().is_none() {
+        eprintln!("SKIP: this gate needs an external stdlib Bundle (combination lane)");
+        return;
+    }
     let root = stdlib_support::bundle_dir();
     let manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(root.join("stdlib.json")).unwrap()).unwrap();
