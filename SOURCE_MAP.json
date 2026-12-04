@@ -3,7 +3,7 @@
     {
       "id": "cli",
       "path": "",
-      "projected_tree_digest": "sha256:53117f5e082278b65913c5a1c3222d5850da222738d1aba48e8ca1a151b67364",
+      "projected_tree_digest": "sha256:2b0e29a9daf29db70bda4b1d9d365bae4cb472dc539a632e3facde2a43cfe7ce",
       "repository": "cli",
       "source_sha": "823d62b25383eef06a8ff321a1ecfc4280dfbdfe",
       "source_tree_digest": "sha256:ee167c225a9a2606fbefa4f4b2aa0f0851d5777ad580cb91fe580baf45a7b22a",
@@ -24,13 +24,13 @@
       "path": ".github/workflows/release.yml"
     }
   ],
-  "projected_tree_digest": "sha256:53117f5e082278b65913c5a1c3222d5850da222738d1aba48e8ca1a151b67364",
+  "projected_tree_digest": "sha256:2b0e29a9daf29db70bda4b1d9d365bae4cb472dc539a632e3facde2a43cfe7ce",
   "projection_policy_digest": "sha256:54447e3d4a8ea3ccc88846f0ea05b3936f2b0845df4e39efeb4587d59aaaf115",
   "public_repository": "marqdo-cli",
   "schema": "marqdo.public-source-map",
   "schema_version": 1,
   "source": {
-    "root_sha": "7fcb2231980a21669aeabf3676d300ef7f5f6aa1"
+    "root_sha": "49599f05b78a28b1b42ea2b8edf3e55f1366ce15"
   },
   "transforms": [
     {
