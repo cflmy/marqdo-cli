@@ -3,10 +3,10 @@
     {
       "id": "cli",
       "path": "",
-      "projected_tree_digest": "sha256:5a69a7404861db55d4d87dd524752f3f784b580ff6016e6b12dd2b8553560561",
+      "projected_tree_digest": "sha256:721b88b01548c20e09c394ba25af6d10a442698389593486088cc20f84f81337",
       "repository": "cli",
-      "source_sha": "63562d8ff5b40334366761ff4d3644d0dd5b458d",
-      "source_tree_digest": "sha256:125cea285d2fbba98a43fa57f771e347a18f5ce29c07a69012294431c381aed7",
+      "source_sha": "84679ca7c72933947ff297ca29bc955cc30f3ec6",
+      "source_tree_digest": "sha256:27bfa6b6b28d4bd3ad63976194160bb8a994db1862466ca719d03e45e83932f2",
       "transform_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ],
@@ -24,13 +24,13 @@
       "path": ".github/workflows/release.yml"
     }
   ],
-  "projected_tree_digest": "sha256:5a69a7404861db55d4d87dd524752f3f784b580ff6016e6b12dd2b8553560561",
-  "projection_policy_digest": "sha256:8504168219967d31872114b321fe6e44d7043d666d1fea3c9e256d8e705841e3",
+  "projected_tree_digest": "sha256:721b88b01548c20e09c394ba25af6d10a442698389593486088cc20f84f81337",
+  "projection_policy_digest": "sha256:28ebe15dd554e45b224ddd4972a42daa97f2711c86c093efc59c9bc7dfbc2d52",
   "public_repository": "marqdo-cli",
   "schema": "marqdo.public-source-map",
   "schema_version": 1,
   "source": {
-    "root_sha": "98473f7e36b94e036dfd6b42504df4f5da5f339e"
+    "root_sha": "a3034d643b2074a67d88ffd7418090e19835f1f9"
   },
   "transforms": [
     {
@@ -41,9 +41,9 @@
     },
     {
       "path": "CHANGELOG.md",
-      "projected_digest": "sha256:73a16e033251422ef74a5cf9c5c4fe59eff56eb8380c369185e194f1d3d24f64",
+      "projected_digest": "sha256:37a9067d8049ccf3bce73d04c98e3bf395d70c91831c3501b2856cada230347c",
       "replacements": 1,
-      "source_digest": "sha256:70ced5f1bc670e49797d2fe9985d5de1373acf047ee8011a3f613350617d527e"
+      "source_digest": "sha256:471125ef02104f0de43e26dceab2ba20da37581edf65012bcf64d2472019f558"
     },
     {
       "path": "COMPATIBILITY.md",

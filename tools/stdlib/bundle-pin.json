@@ -2,13 +2,13 @@
   "schema": "marqdo.stdlib-bundle-pin",
   "schema_version": 1,
   "name": "marqdo-stdlib",
-  "version": "0.3.0",
+  "version": "3.1.0-beta.1",
   "source": {
     "kind": "ecosystem",
-    "repository": "cflmy/marqdo",
-    "commit": "857914a88d720fcb4a2bad8cee7ddec99e2ed420",
-    "producer": "scripts/build-stdlib.py",
-    "note": "Phase B (ADR-0070): the accepted Bundle is assembled by the ecosystem root commit that pins the component gitlinks. 0.3.0 adds the merged std-data strict JSON entry; root commit 857914a8 is the paired ecosystem input for the 3.0.0-rc.7 candidate and pins the same std component revisions as the release evidence."
+    "repository": "cflmy/marqdo-std",
+    "commit": "39226a99505a66950068fcee93be1536b39c95fb",
+    "producer": "scripts/public/build-bootstrap-bundle.py",
+    "note": "marqdo#119 section 4 / marqdo#120 Phase 3: the accepted Bundle is assembled from the public marqdo-std source projection, whose module content is pinned by this standard-library domain aggregate commit. 3.1.0-beta.1 is the frozen ecosystem version; the Bundle tree digest and alias digest are unchanged by the version bump and are the identity a CLI build verifies."
   },
   "tree_digest": "sha256:4e47b0ff4b1e17d252cc74f20837014298fed4831050d65ca0c69f9cbdac55e9",
   "aliases_digest": "sha256:5f513c0fdbb3c1e9829be3c9fa23a2d1e89cb8510073fb5eb1e8e2f5265a83bb"

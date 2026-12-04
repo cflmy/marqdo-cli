@@ -15,6 +15,24 @@ separately and do not follow the product version. Dates use ISO 8601.
 Older sections are release records: a retired option or spec they name is
 available at its tagged commit, not in the current tree.
 
+## 3.1.0-beta.1 (ecosystem candidate, 2026-12-04)
+
+First ecosystem Beta of the post-Gitea public distribution line (marqdo#119 /
+marqdo#120). The workspace version follows the frozen ecosystem version
+`3.1.0-beta.1`; the CLI remains a prerelease (`prerelease`, not stable/latest)
+and no separate CLI Release/tag is published for this cycle — CLI assets ship
+inside the single root ecosystem Release and its same-byte Gitee mirror.
+
+- The stdlib Bundle is an explicit build input assembled by the protected
+  root Bootstrap workflow from the public marqdo-std commit; the pinned Bundle
+  identity (`marqdo-stdlib` 3.1.0-beta.1) keeps the existing tree digest and
+  alias digest, so this release changes release identity only, not language
+  or Bundle semantics.
+- Public CI is the root governed GitHub Actions contract: component jobs
+  consume the approved runtime registry (`scripts/public/approved-runtimes.json`)
+  instead of downloading an implicit or internal artifact.
+- No language, protocol, package-format or ABI change is part of this section.
+
 ## 3.0.0-rc.7 (candidate, 2026-12-02)
 
 Release candidate for the first accepted public prerelease of the ecosystem

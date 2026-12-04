@@ -58,9 +58,9 @@ jobs:
       fail-fast: false
       matrix:
         platform: [ubuntu-24.04, windows-2022, macos-14]
-    uses: cflmy/marqdo/.github/workflows/platform-build.yml@216224741076e3d0aa1bbe250cc1a415c9fc125e
+    uses: cflmy/marqdo/.github/workflows/platform-build.yml@d8c38c72227a47dfacaa12eeaaee3ad1b46d7b85
     with:
-      root_ref: 216224741076e3d0aa1bbe250cc1a415c9fc125e
+      root_ref: d8c38c72227a47dfacaa12eeaaee3ad1b46d7b85
       repository_name: marqdo-cli
       component_id: cli
       component_path: ""
@@ -81,7 +81,7 @@ jobs:
   publish:
     needs: [validate, build]
     if: inputs.publish
-    uses: cflmy/marqdo/.github/workflows/release.yml@216224741076e3d0aa1bbe250cc1a415c9fc125e
+    uses: cflmy/marqdo/.github/workflows/release.yml@d8c38c72227a47dfacaa12eeaaee3ad1b46d7b85
     with:
       tag: ${{ needs.validate.outputs.tag }}
       version: ${{ needs.validate.outputs.version }}
