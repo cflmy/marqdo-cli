@@ -217,7 +217,7 @@ Migration for consumers:
   G4 is a maintainer-approved shared-node `WARN` for this named RC (three
   paired runs, no p50 threshold breach), with the environment and limits in the
   release notes. Release:
-  https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.3.
+  https://github.com/cflmy/marqdo-cli/releases
 
 ## 3.0.0-rc.2 (candidate)
 

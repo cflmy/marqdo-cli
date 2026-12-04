@@ -20,7 +20,7 @@ Three profiles apply (see
   (historical roadmap input) and the public support matrix.
 
 The binary release pipeline uses the Gitea remote
-[`git.cflmy.cn/cflmy/marqdo-cli`](https://git.cflmy.cn/cflmy/marqdo-cli) and
+[`git.cflmy.cn/cflmy/marqdo-cli`](https://github.com/cflmy/marqdo-cli) and
 Woodpecker [`ci.cflmy.cn`](https://ci.cflmy.cn). `.woodpecker/main.yml` runs on
 `push`/`pull_request`, so a tag push alone does not build release assets; build
 the archive from the tagged commit on Linux x86_64 and attach it to the Gitea
@@ -41,7 +41,7 @@ requires re-running every gate. On that SHA:
    cross-target compile gate, release build).
 5. **Frozen-binary external conformance:** build the release binary first, then
    run the independent fixtures from
-   [`marqdo-extension-conformance`](https://git.cflmy.cn/cflmy/marqdo-extension-conformance)
+   [`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-extension-conformance)
    against it and write
    `docs/evidence/extension/<40-hex-release-sha>/manifest.json` with
    `tools/ci/verify_extension_contracts.py`. The CLI binary hash must not move

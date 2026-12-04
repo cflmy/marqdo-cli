@@ -161,7 +161,7 @@ Your external repository must pass with an unchanged CLI binary:
   their documented diagnostics and no silent fallback.
 
 The reference suite is
-[`marqdo-extension-conformance`](https://git.cflmy.cn/cflmy/marqdo-extension-conformance);
+[`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-extension-conformance);
 the core's evidence generator is `tools/ci/verify_extension_contracts.py`.
 
 ## 6. Optional math ABI backend (post core math removal)

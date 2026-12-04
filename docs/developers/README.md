@@ -74,7 +74,7 @@ ADR.
 ## Baseline repository
 
 The current implementation and release entry point is
-[`git.cflmy.cn/cflmy/marqdo-cli`](https://git.cflmy.cn/cflmy/marqdo-cli). The
+[`git.cflmy.cn/cflmy/marqdo-cli`](https://github.com/cflmy/marqdo-cli). The
 earlier `cflmy/marqdo` repository is a different, incompatible language/product
 line; it is not a source of current protocol or syntax truth. See the parent
 repository README for the repository split.
@@ -97,5 +97,5 @@ It reads only installed identity and prints no host paths or credentials.
 
 Compute the binary SHA-256 before and after your suite; it must not move. The
 reference implementation of this gate is
-[`marqdo-extension-conformance`](https://git.cflmy.cn/cflmy/marqdo-extension-conformance)
+[`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-extension-conformance)
 and `tools/ci/verify_extension_contracts.py` in the core repository.

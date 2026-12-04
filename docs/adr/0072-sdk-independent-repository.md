@@ -5,7 +5,7 @@ Status: **Superseded by [ADR-0073](0073-sdk-stays-in-cli-workspace.md)**
 the CLI workspace; this document is kept as decision history only.
 
 Complements [ADR-0071](0071-engine-host-contract-boundary.md) and implements the
-SDK follow-up tracked by issue [#15](https://git.cflmy.cn/cflmy/marqdo-cli/issues/15)
+SDK follow-up tracked by issue [#15](https://github.com/cflmy/marqdo-cli/issues)
 after the contract decoupling of issue #13.
 
 ## Context
@@ -40,7 +40,7 @@ reopening conditions unchanged), and no empty candidate repository is created.
 | Item | Decision |
 |---|---|
 | SDK repository | Public `cflmy/marqdo-plugin-sdk` (`main`), own Cargo workspace and lock |
-| Contract input | `marqdo-plugin-abi` from `https://git.cflmy.cn/cflmy/marqdo-cli.git` at exact `rev = 2585915e16906dac75f8571bed02e7f6f868c6bc` (the merge commit that landed ADR-0071) |
+| Contract input | `marqdo-plugin-abi` from `https://github.com/cflmy/marqdo-cli/blob/main/.git` at exact `rev = 2585915e16906dac75f8571bed02e7f6f868c6bc` (the merge commit that landed ADR-0071) |
 | CLI dependency on SDK | **None**. CLI normal/build/test lanes do not fetch or build the SDK |
 | CLI workspace | `crates/marqdo-plugin-sdk` removed; the SDK is not a workspace member |
 | Submodule/gitlink | **Not used** for this split; the SDK leaf must not create a CLI↔SDK identity cycle |

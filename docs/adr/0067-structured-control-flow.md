@@ -6,7 +6,7 @@
 Status: Accepted for development. Release inclusion requires a maintainer
 decision and the applicable same-SHA release gates.
 
-Implements stage A of [RFC-CTRL-0005](https://git.cflmy.cn/cflmy/marqdo-cli/issues/7)
+Implements stage A of [RFC-CTRL-0005](https://github.com/cflmy/marqdo-cli/issues)
 as an amendment to [RFC-LANG-0002](../architecture/RFC-LANG-0002-unified-semantics.md)
 and the existing [mapping](../../spec/mapping.md) and
 [grammar](../../spec/expression.ebnf). Follow the frontend → IR → interpreter

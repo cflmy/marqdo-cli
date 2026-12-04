@@ -4,7 +4,7 @@ Status: Accepted for implementation on the pre-stable 3.0 line (2026-11-24).
 
 ## Context
 
-Issue [#8](https://git.cflmy.cn/cflmy/marqdo-cli/issues/8) identified two
+Issue [#8](https://github.com/cflmy/marqdo-cli/issues) identified two
 independent Analysis version selectors. A tool could install successfully
 even when it could not read the output for a given project. The runtime
 also projected the same execution into independently defined Trace and

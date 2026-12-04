@@ -5,8 +5,8 @@ one offline installation report used by user feedback, release evidence and
 diagnostic tooling. It is implemented by the CLI composition root
 (`crates/cli/src/environment.rs`); this document is the only normative
 specification for its shape. Release binding is defined by
-[marqdo-cli#20](https://git.cflmy.cn/cflmy/marqdo-cli/issues/20) and
-[marqdo-cli#26](https://git.cflmy.cn/cflmy/marqdo-cli/issues/26) §9.2.
+[marqdo-cli#20](https://github.com/cflmy/marqdo-cli/issues) and
+[marqdo-cli#26](https://github.com/cflmy/marqdo-cli/issues) §9.2.
 
 Schema name: `marqdo.environment`, current `schema_version: 1`.
 

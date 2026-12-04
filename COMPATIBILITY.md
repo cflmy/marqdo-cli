@@ -2,7 +2,7 @@
 
 Snapshot: product version **`3.0.0-rc.7`** (prerelease, release candidate,
 2026-12-02). Tag `v3.0.0-rc.7` on the tested release commit; release
-https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.7. The previous
+https://github.com/cflmy/marqdo-cli/releases The previous
 release is `3.0.0-rc.6` at source SHA
 `63776735e924ade279cdf59d5c733dc24bfdabbb`; its evidence remains in the rc.6
 release assets and CLI issue #22. This file records

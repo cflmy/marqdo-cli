@@ -28,10 +28,10 @@ release policy.
 > [`docs/migration/README.md`](docs/migration/README.md).
 
 > **Current release: `3.0.0-rc.7` prerelease** —
-> [release](https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.7),
+> [release](https://github.com/cflmy/marqdo-cli/releases),
 > source: the tagged release commit, Linux x86_64. The previous published
 > release was `3.0.0-rc.6` —
-> [release](https://git.cflmy.cn/cflmy/marqdo-cli/releases/tag/v3.0.0-rc.6),
+> [release](https://github.com/cflmy/marqdo-cli/releases),
 > source `63776735e924ade279cdf59d5c733dc24bfdabbb`. The supported prerelease
 > target is **Linux x86_64 (glibc 2.39)**; macOS and Windows are experimental
 > and not claimed, and the C ABI plugin/provider paths are Linux-only in this
@@ -51,7 +51,7 @@ release policy.
 > [`docs/MARQDO_3_0_PRERELEASE_PLAN.md`](docs/MARQDO_3_0_PRERELEASE_PLAN.md).
 
 CI: the source of truth is the Gitea remote
-[git.cflmy.cn/cflmy/marqdo-cli](https://git.cflmy.cn/cflmy/marqdo-cli) with
+[git.cflmy.cn/cflmy/marqdo-cli](https://github.com/cflmy/marqdo-cli) with
 Woodpecker at [ci.cflmy.cn](https://ci.cflmy.cn); [`.woodpecker/main.yml`](.woodpecker/main.yml)
 runs fmt, clippy, workspace tests with `--locked`, the dependency-direction and
 engine-independence gates, the plugin SDK consumption gate, the Windows
@@ -449,7 +449,7 @@ RFC-EXT-0001 defines five extension kinds. Each one is discovered only through
 an explicit manifest/flag, is versioned, and is authorized separately from
 being visible. A physically separate repository exercising all five against a
 frozen binary is `marqdo-extension-conformance`
-(`https://git.cflmy.cn/cflmy/marqdo-extension-conformance`).
+(`https://github.com/cflmy/marqdo-extension-conformance`).
 
 | Kind | Static discovery | Execution | Grant |
 |---|---|---|---|

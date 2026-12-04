@@ -1,0 +1,199 @@
+{
+  "components": [
+    {
+      "id": "cli",
+      "path": "",
+      "projected_tree_digest": "sha256:fa902422ad52f86b1ba05d2bf07fa040385ebe376da4eb4c3ea27def69bf26d2",
+      "repository": "cli",
+      "source_sha": "63562d8ff5b40334366761ff4d3644d0dd5b458d",
+      "source_tree_digest": "sha256:125cea285d2fbba98a43fa57f771e347a18f5ce29c07a69012294431c381aed7",
+      "transform_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "generated": [
+    {
+      "kind": "injected-license",
+      "path": "LICENSE"
+    },
+    {
+      "kind": "governed-workflow",
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "kind": "governed-workflow",
+      "path": ".github/workflows/release.yml"
+    }
+  ],
+  "projected_tree_digest": "sha256:fa902422ad52f86b1ba05d2bf07fa040385ebe376da4eb4c3ea27def69bf26d2",
+  "projection_policy_digest": "sha256:8504168219967d31872114b321fe6e44d7043d666d1fea3c9e256d8e705841e3",
+  "public_repository": "marqdo-cli",
+  "schema": "marqdo.public-source-map",
+  "schema_version": 1,
+  "source": {
+    "root_sha": "d430373b154393271ea3ad5e4908d78e5f6bb3e3"
+  },
+  "transforms": [
+    {
+      "path": "AGENTS.md",
+      "projected_digest": "sha256:b8ed35129062c7bf870cfa84f6a7c6d3107d124016afee9c00bc84700e70b26b",
+      "replacements": 1,
+      "source_digest": "sha256:bdace2046b6a613afbe3270b035a05d2638b27a4d7d265e6c22c15fabae1ec50"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "projected_digest": "sha256:73a16e033251422ef74a5cf9c5c4fe59eff56eb8380c369185e194f1d3d24f64",
+      "replacements": 1,
+      "source_digest": "sha256:70ced5f1bc670e49797d2fe9985d5de1373acf047ee8011a3f613350617d527e"
+    },
+    {
+      "path": "COMPATIBILITY.md",
+      "projected_digest": "sha256:9c1cd0446b055c2ace2c47ba4acf5ac57dd17412681b7d7ac3b7e9ad369ca749",
+      "replacements": 1,
+      "source_digest": "sha256:d8cf929a60455941281b402953e0f254c08a3b354fe73e582ee8e5df91c4aa76"
+    },
+    {
+      "path": "README.md",
+      "projected_digest": "sha256:6bafd819ecaf06fbf270b2e1b879ba92a43a18dc9b54900908251b016473b98c",
+      "replacements": 4,
+      "source_digest": "sha256:7963afcc08710f864d5dbca1905191cb9448bc22904311055a0cb4e21ab87855"
+    },
+    {
+      "path": "docs/MARQDO_3_0_PRERELEASE_PLAN.md",
+      "projected_digest": "sha256:2da93b242e33d2b4516ab51e6e8cb37659d8e9cf1864743d411e1e9184c15ca3",
+      "replacements": 1,
+      "source_digest": "sha256:197072703c5b81dc6e7dcfa69c71068a7f8584f0b5e05c8cd74b90f9228635cb"
+    },
+    {
+      "path": "docs/MARQDO_THIRD_PARTY_INTEGRATION_GUIDE.md",
+      "projected_digest": "sha256:43a03e82e07a4cf0368c5cbe69cf9487a775f0fb427ce696af1081e5710d5f03",
+      "replacements": 1,
+      "source_digest": "sha256:6c58e9d69e9802722886a795dcdf644ec7646f4f520ffe021c8bdc83a653fdf9"
+    },
+    {
+      "path": "docs/STATUS.md",
+      "projected_digest": "sha256:d61086ae922cb2206cb20dd7ec172274d5b4aceabc97c5d3165b980653274c56",
+      "replacements": 8,
+      "source_digest": "sha256:59ff5564ea624cc1c05169f8424ede5286edaa03cd539c124f99dc7e829202a8"
+    },
+    {
+      "path": "docs/adr/0064-stable-core-extension-boundary.md",
+      "projected_digest": "sha256:1fb5e6b864f99d9403ae7473c15aab1a75861b83af226f4219e9e295a674bdd3",
+      "replacements": 1,
+      "source_digest": "sha256:c6937943f0f75f1ed07a9d4e0757ded4ff8c9acdeafb5b65973050505354a201"
+    },
+    {
+      "path": "docs/adr/0067-structured-control-flow.md",
+      "projected_digest": "sha256:1cd5a082c305d46dcc0509f25bf709b57850bede4d50c45585b936ce403fa693",
+      "replacements": 1,
+      "source_digest": "sha256:c6f97d6ee0e2f9e0e36cb5deb5872baff332ba506c3de8366cada761c3639036"
+    },
+    {
+      "path": "docs/adr/0068-single-current-public-contracts.md",
+      "projected_digest": "sha256:c76a8583988c7927dc090aff38c0f852bfa9dea114bcd2a29d15894d92c7a1c7",
+      "replacements": 1,
+      "source_digest": "sha256:9c8507a8528578d7dd52aa1cf6dec0580e3847c9284a20e7f8c82c843974a951"
+    },
+    {
+      "path": "docs/adr/0069-public-analysis-boundary.md",
+      "projected_digest": "sha256:e6345e5fd91c1e79f9d5ba55154efcdd67aed9cbf4a7cb289d22afe84e0a9552",
+      "replacements": 1,
+      "source_digest": "sha256:ce72d467f3d2cb55756fdea47b59f1cccd4a1071037a6cf8bcfab3a92979be7a"
+    },
+    {
+      "path": "docs/adr/0070-explicit-stdlib-bundle-build-input.md",
+      "projected_digest": "sha256:d21b731652f6bb59f1326ad67930e1ef20ba4ec5f9334fc7e014962d8166362a",
+      "replacements": 1,
+      "source_digest": "sha256:db8883e44d66a6a0b1b60a1602974345a836e511b82b06d4ec0ced7ffbf45ed2"
+    },
+    {
+      "path": "docs/adr/0072-sdk-independent-repository.md",
+      "projected_digest": "sha256:c2c27c721e60e4af1dbb84fc1750459b106af31f8c4a8b0848bb09baf74d7b8c",
+      "replacements": 2,
+      "source_digest": "sha256:e73c9f1e34fda10ee2af26c6ab861698123243c9aa8cc90029a4d1843ef69266"
+    },
+    {
+      "path": "docs/adr/0074-document-runtime-read.md",
+      "projected_digest": "sha256:da1dcea6c6ec8b323527a57698688d80444653c7ef2c2bb928cb74cbdc4c9356",
+      "replacements": 1,
+      "source_digest": "sha256:1cba1dbc71e91405bed4b43336dba0caf36ce42776ac789e688e8438a20ff522"
+    },
+    {
+      "path": "docs/architecture/PROTOCOL_CONVERGENCE_POLICY.md",
+      "projected_digest": "sha256:969f874602bc69d4d98d817f4426d8ab136382e83e7f8e9fe3a060d13654e04f",
+      "replacements": 1,
+      "source_digest": "sha256:d4f4c8ce0ca028fb7b85118b739263bbe1ffa12d25673e3c68e84247b317d9cf"
+    },
+    {
+      "path": "docs/architecture/README.md",
+      "projected_digest": "sha256:8cb12f66b94213bb5935184f22800af124171cb82127fb6f648d9b3b8398221d",
+      "replacements": 1,
+      "source_digest": "sha256:0cefadc3a1740de1a55e1c219a33793caff68ae0c0c653a12c0a42434d49fdb8"
+    },
+    {
+      "path": "docs/ci.md",
+      "projected_digest": "sha256:312172f5e6b051979dc77c473aa6e6746cf5dae8bf55e606225fa61bd8156e0e",
+      "replacements": 2,
+      "source_digest": "sha256:a8c0aee0761734b74e9fe44cb4202dcce1399ece7f7179abb7ebb8b6fb6efc93"
+    },
+    {
+      "path": "docs/contributor-guide.md",
+      "projected_digest": "sha256:8dc02548afce87c4bbfe3470357099f1d93422715590255d1921ce9d384a46be",
+      "replacements": 1,
+      "source_digest": "sha256:3394e5c91d85eb78d8916ebe3ad5c678784f47dcb80ef901adfdf18c6b8f5c69"
+    },
+    {
+      "path": "docs/developers/README.md",
+      "projected_digest": "sha256:45c62cf2847133572a4b6fad29a8c2ec33427a61b1f4a7e0d3f4ad005e8c79bb",
+      "replacements": 2,
+      "source_digest": "sha256:85d0f4995a485f80f6728c5cb3b2d9fb76bd313e31b93870bd02a541ed72d8e2"
+    },
+    {
+      "path": "docs/developers/extensions.md",
+      "projected_digest": "sha256:71c291799361734695c2586e1effa6ff998764d876689fe571250516d480299c",
+      "replacements": 1,
+      "source_digest": "sha256:c7b376705c419e7caabeee321f52b0eed6f25e61085208a2379f5c7f2a88762a"
+    },
+    {
+      "path": "docs/development-credentials.md",
+      "projected_digest": "sha256:e22e964cda4fa6d9126ac70f3fd33d60ba52dc98a1106b07dc79b47104c39fdf",
+      "replacements": 1,
+      "source_digest": "sha256:796cf3db3868daacd49db34ff0975c7e1a2ebf18cc1243b315fa983dc4f1eaf8"
+    },
+    {
+      "path": "docs/history/STATUS-M0.5-snapshot.md",
+      "projected_digest": "sha256:72e7252ab3de2b75e72b20eef6b3b0fbd97af91eb703c20a4e7dbbe19c5aab61",
+      "replacements": 1,
+      "source_digest": "sha256:7d0c6306a92dc693100b692eb77b6f389c3a6cdb8a06a36f37ef3e3e69444845"
+    },
+    {
+      "path": "docs/releases/3.0.0-beta.1.md",
+      "projected_digest": "sha256:cbcd5fba110c95b7c740a377abec52c00c3bc1ed81dcce5e1a09d1475d10c3f9",
+      "replacements": 4,
+      "source_digest": "sha256:04316d514863144d18df2463f4fb64d48b21365ff4da2ee3116cfa02520f2294"
+    },
+    {
+      "path": "docs/releasing.md",
+      "projected_digest": "sha256:3ac9f09004018b4d15fc5d7d4ce62dc5d95464cb013b9d7565fa4067ba13af5c",
+      "replacements": 2,
+      "source_digest": "sha256:d751b6a97f0cc8484b2841201d177067b82c89fdf8e7cccf97709360e1d68cfa"
+    },
+    {
+      "path": "spec/environment.md",
+      "projected_digest": "sha256:ca4377b4d64f6c082572c6d4a1a1ac42fbf9679b25e2f807f5d614cb84eeb496",
+      "replacements": 2,
+      "source_digest": "sha256:b24094346a8d0e5c17b1a1399d4c5dcd6b65c70b3aeeb7fc2d3ce65d442f7b26"
+    },
+    {
+      "path": "tests/README.md",
+      "projected_digest": "sha256:56cd614ac0a57bd1a58a4769d1fc7d6004b7b401e7ab03eabcc02ae85814f41b",
+      "replacements": 1,
+      "source_digest": "sha256:712cfee9d70f29f4be4ffe7677d1ccc264fa5acea64d708849b6a4b910336ae1"
+    },
+    {
+      "path": "tools/ci/run_frozen_extensions.sh",
+      "projected_digest": "sha256:093219c7ccd151561375ddab3ca93bf96db12b1cc3a4990d919d89597912475a",
+      "replacements": 1,
+      "source_digest": "sha256:ec6636ef8882d23b2fed8a58f869cc9fad64ef97d073cdebcd7bfd4c2697e3ae"
+    }
+  ]
+}

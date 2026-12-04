@@ -4,7 +4,7 @@ Status: Accepted for implementation on the pre-stable 3.0 line (2026-11-25).
 
 ## Context
 
-Issue [#10](https://git.cflmy.cn/cflmy/marqdo-cli/issues/10) audited the
+Issue [#10](https://github.com/cflmy/marqdo-cli/issues) audited the
 public Analysis contract at `master@e6066e6`. The CLI already restricts
 View/Lint-style consumers to installed Tools, but the emitted
 `marqdo.analysis` document only exposed program IR. It omitted the Markdown

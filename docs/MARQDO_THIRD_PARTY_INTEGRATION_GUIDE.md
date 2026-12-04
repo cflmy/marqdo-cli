@@ -472,7 +472,7 @@ python3 tools/ci/verify_extension_contracts.py \
 ```
 
 参考独立仓库
-[`marqdo-extension-conformance`](https://git.cflmy.cn/cflmy/marqdo-extension-conformance)、
+[`marqdo-extension-conformance`](https://github.com/cflmy/marqdo-extension-conformance)、
 `docs/evidence/extension/schema.json`。若每新增一个函数都必须重编 CLI，该扩展
 不合格。
 

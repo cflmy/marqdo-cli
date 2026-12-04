@@ -2,7 +2,7 @@
 
 Status: **current contributor policy**. Owner: architecture review. Authority:
 [ADR-0068](../adr/0068-single-current-public-contracts.md), adopted for
-[issue #8](https://git.cflmy.cn/cflmy/marqdo-cli/issues/8) before the first
+[issue #8](https://github.com/cflmy/marqdo-cli/issues) before the first
 stable release. This page is the checklist that prevents the same failure from
 returning; it does not replace `spec/` or an ADR.
 

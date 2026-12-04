@@ -1,7 +1,7 @@
 # ADR-0064 — Stable core and extension boundary
 
 Status: Accepted for the post-beta development line. Input is [RFC-GPL-0004,
-issue #4](https://git.cflmy.cn/cflmy/marqdo-cli/issues/4).
+issue #4](https://github.com/cflmy/marqdo-cli/issues).
 
 ## Decision
 

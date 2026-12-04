@@ -234,8 +234,8 @@ The workspace is offline-cached. Use the workspace cache as documented in
 
 ```bash
 export PATH=/root/.cargo/bin:$PATH
-export CARGO_HOME=/root/work/marqdo-cli/.cache/cargo
-export CARGO_TARGET_DIR=/root/work/marqdo-cli/.cache/target
+export CARGO_HOME=$HOME/marqdo-cli/.cache/cargo
+export CARGO_TARGET_DIR=$HOME/marqdo-cli/.cache/target
 ```
 
 Commands:

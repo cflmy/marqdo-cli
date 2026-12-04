@@ -3,7 +3,7 @@
 Status: **Phase A accepted and implemented (2026-11-26); Phase B accepted and
 implemented on the 3.0 prerelease line (2026-11-27).**
 Relates to: issue
-[#11](https://git.cflmy.cn/cflmy/marqdo-cli/issues/11), ADR-0028 (bundled
+[#11](https://github.com/cflmy/marqdo-cli/issues), ADR-0028 (bundled
 stdlib and `std:` imports), ADR-0039 (deferred extraction), ADR-0058 (public
 aliases), ADR-0062 (resource ownership), ADR-0068 (single current public
 contracts).

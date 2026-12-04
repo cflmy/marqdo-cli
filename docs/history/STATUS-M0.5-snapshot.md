@@ -255,8 +255,8 @@ Reproduce the evidence:
 
 ```bash
 export PATH=/root/.cargo/bin:$PATH
-export CARGO_HOME=/root/work/marqdo-cli/.cache/cargo
-export CARGO_TARGET_DIR=/root/work/marqdo-cli/.cache/target
+export CARGO_HOME=$HOME/marqdo-cli/.cache/cargo
+export CARGO_TARGET_DIR=$HOME/marqdo-cli/.cache/target
 cargo test --workspace
 cargo test -p marqdo-cli
 cargo fmt --check

@@ -10,7 +10,7 @@ repository.
 `.secrets/dev.env` (ignored, mode 600) should define:
 
 ```dotenv
-MARQDO_GIT_REMOTE=https://git.cflmy.cn/cflmy/marqdo-cli.git
+MARQDO_GIT_REMOTE=https://github.com/cflmy/marqdo-cli/blob/main/.git
 MARQDO_GIT_USERNAME=<username>
 MARQDO_GIT_TOKEN=<git access token>
 MARQDO_WOODPECKER_URL=https://ci.cflmy.cn

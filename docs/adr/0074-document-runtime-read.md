@@ -1,7 +1,7 @@
 # ADR-0074 — Read-only loaded-document snapshot and two runtime document builtins
 
 Status: **Accepted** (2026-11-30).
-Related: [marqdo-cli#24](https://git.cflmy.cn/cflmy/marqdo-cli/issues/24),
+Related: [marqdo-cli#24](https://github.com/cflmy/marqdo-cli/issues),
 `marqdo-ext-ai#2` (AI-U1), [ADR-0064](0064-new-builtin-hostop-value-and-top-level-command-policy.md),
 [ADR-0069](0069-public-analysis-boundary.md), [ADR-0071](0071-engine-host-contract-boundary.md).
 

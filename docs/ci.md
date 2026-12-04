@@ -2,7 +2,7 @@
 
 ## Current setup
 
-- Git remote: `https://git.cflmy.cn/cflmy/marqdo-cli.git`
+- Git remote: `https://github.com/cflmy/marqdo-cli/blob/main/.git`
 - Woodpecker: `https://ci.cflmy.cn`
 - Pipeline definition: [`.woodpecker/main.yml`](../.woodpecker/main.yml)
 - Current hardening plan/RFC:
@@ -156,7 +156,7 @@ Required inputs:
   `marqdo-provider-worker` (the provider transport resolves only that sibling;
   no `PATH` fallback);
 * a clean checkout of the external fixture repository
-  `https://git.cflmy.cn/cflmy/marqdo-extension-conformance`.
+  `https://github.com/cflmy/marqdo-extension-conformance`.
 
 Generation and validation:
 
