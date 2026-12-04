@@ -74,7 +74,7 @@ ADR.
 ## Baseline repository
 
 The current implementation and release entry point is
-[`git.cflmy.cn/cflmy/marqdo-cli`](https://github.com/cflmy/marqdo-cli). The
+[`github.com/marqdo-cli`](https://github.com/cflmy/marqdo-cli). The
 earlier `cflmy/marqdo` repository is a different, incompatible language/product
 line; it is not a source of current protocol or syntax truth. See the parent
 repository README for the repository split.

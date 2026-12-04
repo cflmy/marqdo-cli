@@ -51,7 +51,7 @@ release policy.
 > [`docs/MARQDO_3_0_PRERELEASE_PLAN.md`](docs/MARQDO_3_0_PRERELEASE_PLAN.md).
 
 CI: the source of truth is the Gitea remote
-[git.cflmy.cn/cflmy/marqdo-cli](https://github.com/cflmy/marqdo-cli) with
+[github.com/marqdo-cli](https://github.com/cflmy/marqdo-cli) with
 Woodpecker at [ci.cflmy.cn](https://ci.cflmy.cn); [`.woodpecker/main.yml`](.woodpecker/main.yml)
 runs fmt, clippy, workspace tests with `--locked`, the dependency-direction and
 engine-independence gates, the plugin SDK consumption gate, the Windows

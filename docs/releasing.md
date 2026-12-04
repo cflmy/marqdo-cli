@@ -20,7 +20,7 @@ Three profiles apply (see
   (historical roadmap input) and the public support matrix.
 
 The binary release pipeline uses the Gitea remote
-[`git.cflmy.cn/cflmy/marqdo-cli`](https://github.com/cflmy/marqdo-cli) and
+[`github.com/marqdo-cli`](https://github.com/cflmy/marqdo-cli) and
 Woodpecker [`ci.cflmy.cn`](https://ci.cflmy.cn). `.woodpecker/main.yml` runs on
 `push`/`pull_request`, so a tag push alone does not build release assets; build
 the archive from the tagged commit on Linux x86_64 and attach it to the Gitea

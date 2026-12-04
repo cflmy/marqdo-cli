@@ -138,7 +138,7 @@ executed on the release commit: the Woodpecker Linux pipeline (fmt, clippy,
 workspace tests with `--locked`, Windows cross-target compile check, release
 build of both binaries), the release-archive cold-install smoke, the external
 frozen-binary conformance repository, and the disposable-VM strict lane. The
-source of truth is the Gitea remote `git.cflmy.cn/cflmy/marqdo-cli` with
+source of truth is the Gitea remote `github.com/marqdo-cli` with
 Woodpecker at `ci.cflmy.cn`; a GitHub mirror is not the authoritative lane for
 this prerelease line. macOS/Windows entries are implementation notes, not support claims;
 the Windows C ABI/provider paths remain fail-closed.
