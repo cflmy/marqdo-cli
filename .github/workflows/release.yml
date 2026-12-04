@@ -69,9 +69,9 @@ jobs:
           - platform: macos-15
             target: aarch64-apple-darwin
             suffix: tar.gz
-    uses: cflmy/marqdo/.github/workflows/platform-build.yml@ede51f220428d6a37d46c04680c436feffff553a
+    uses: cflmy/marqdo/.github/workflows/platform-build.yml@b154319e1964bbe776560eb792ad5e8c55c97c33
     with:
-      root_ref: ede51f220428d6a37d46c04680c436feffff553a
+      root_ref: b154319e1964bbe776560eb792ad5e8c55c97c33
       repository_name: marqdo-cli
       component_id: cli
       component_path: ""
@@ -97,7 +97,7 @@ jobs:
     if: inputs.publish
     permissions:
       contents: write
-    uses: cflmy/marqdo/.github/workflows/release.yml@ede51f220428d6a37d46c04680c436feffff553a
+    uses: cflmy/marqdo/.github/workflows/release.yml@b154319e1964bbe776560eb792ad5e8c55c97c33
     with:
       tag: ${{ needs.validate.outputs.tag }}
       version: ${{ needs.validate.outputs.version }}
