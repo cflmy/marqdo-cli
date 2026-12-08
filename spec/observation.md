@@ -24,10 +24,17 @@ Live and file destinations are rejected in strict mode.
 
 ## Event contract
 
-Each object has `schema: "marqdo.observation"`, `schema_version: 1`, an
+Each object has `schema: "marqdo.observation"`, `schema_version: 2`, an
 opaque `run_id`, zero-based contiguous `seq`, `kind` and `payload`. See
 the [event schema](schemas/observation-event.schema.json) for the exact
 fields. Reject other format identifiers, unknown kinds and invalid payloads.
+
+Generation 2 is the one-time switch from
+[ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md).
+It adds one stable extension carrier, `kind: "extension"`, and an optional
+bounded `extensions` object on any event. The core lifecycle and every existing
+kind keep exactly their previous semantics; unknown core kinds are still
+rejected.
 
 - `stream.opened` is first, with producer, capture policy and budget limits.
   The capture level is `base` (lifecycle only), `structural` (frame, branch,
@@ -55,6 +62,16 @@ fields. Reject other format identifiers, unknown kinds and invalid payloads.
   requires `--observe-text-values`. The same consent applies to file and
   stream. Only supported scalars are recorded. Memory, resources and plugin
   handles are never included.
+- `kind: "extension"` is the stable carrier for optional, named capability
+  data. Its `payload` is exactly `{}` and its `extensions` object has exactly
+  one entry. It is legal only after `run.started` and before the single
+  terminal event, takes a real contiguous `seq` and shares the run identity and
+  budgets. A capability may also attach an optional `extensions` object to a
+  core event where its contract allows that mount point. Unknown non-critical
+  extension data may be skipped after wrapper/budget validation; an unknown
+  critical extension stops authoritative interpretation, must not be reported
+  as completed success, and never triggers an automatic replay. Skipping an
+  unknown non-critical event never renumbers the sequence or invents calls.
 - `observation.truncated` reports the first exhausted observation budget.
   Structural and selected-value events may stop at that point. Lifecycle
   and committed byte chunks remain subject to their own execution and
@@ -62,6 +79,9 @@ fields. Reject other format identifiers, unknown kinds and invalid payloads.
 - Error locations in `run.failed` carry `module_id`, `relative_path`, `line` and
 `column`; a snapshot never embeds an absolute host path. `run.completed`
 contains the explicit return using [Value Wire](value-wire.md).
+  `run.failed.payload.error` carries the public diagnostic fields and the same
+  optional bounded `extensions` as every other diagnostic object, including
+  `marqdo.diagnostic.guidance` ([diagnostic contract](diagnostics.md)).
   A result containing a non-transferable handle has a null wire value and
   identifies its type. An explicit result, like a program print, can itself
   contain sensitive data. `run.failed` follows a started run and contains

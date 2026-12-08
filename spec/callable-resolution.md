@@ -122,6 +122,29 @@ Order of `--plugin` flags never decides which declaration wins.
 
 Messages are deterministic and identical between `check` and `run`.
 
+An author-facing `call.arity` diagnostic carries the facts needed to fix the
+call without guessing, independent of the human wording:
+
+* the source-facing call name (for example `求和` or `mymath.eval`);
+* the canonical callable identity (`marqdo:<FunctionId>` for a Markdown
+  function, or the exported plugin callable id);
+* the real parameter list in canonical order, including any declared type
+  annotations;
+* the signature source: declared by `params(...)`, inferred from free-variable
+  reads in the body, or declared by the selected plugin manifest;
+* for an inferred signature, a concrete `params(...)` suggestion built from the
+  inferred parameter names. An inferred signature keeps accepting valid named
+  calls; the suggestion never changes binding.
+
+Builtin calls use the same facts from the fixed builtin table instead of a
+`FunctionId`. Runtime argument binding reports the same parameter list in the
+structured runtime error message. Hint text is authoring guidance and is not a
+compatibility contract; the stable `call.arity` code and the source span are.
+
+An unbound call (`symbol.unknown`) names the owning `@exec` function as well, so
+a payload-level error and a call-level error are distinguishable in the same
+document.
+
 ### 3.2 ABI plugin exports
 
 * The static manifest signature is authoritative. Unknown, duplicate, missing
@@ -188,7 +211,7 @@ Analysis version bump.
 | Code | Stage | Trigger |
 |---|---|---|
 | `symbol.unknown` | prepare/bind | no target for the call; ambiguity; unknown imported function; undeclared plugin export |
-| `call.arity` | prepare/bind | bad argument name/number/duplication, invalid positional use |
+| `call.arity` | prepare/bind, runtime | bad argument name/number/duplication, invalid positional use; the diagnostic includes identity, parameter list and signature source |
 | `ext.import_namespace_conflict` | prepare | import alias collides with a builtin/plugin dotted namespace |
 | `ext.duplicate_callable` | prepare | duplicate complete export, builtin shadowing, conflicting package manifests |
 | `ext.plugin_binding_mismatch` | run init | loaded exports/signatures/owner/digest differ from static descriptors |

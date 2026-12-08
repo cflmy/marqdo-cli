@@ -190,5 +190,5 @@ core `resource_request` table (ADR-0062).
 third-party heading annotations are a **Proposed** metadata-only contract
 (ADR-0060, target `3.1.x`). This build still rejects an unknown leading `@foo`
 with `sem.invalid_mode_marker`; there is no annotation manifest,
-`annotation.unknown`, Analysis v3 or sidecar yet. Do not document annotations as
+`annotation.unknown`, Analysis 4 or sidecar yet. Do not document annotations as
 available until Step B ships: [`../../spec/heading-annotations-v1.md`](../../spec/heading-annotations-v1.md).

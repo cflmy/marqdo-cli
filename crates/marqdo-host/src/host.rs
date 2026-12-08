@@ -216,7 +216,7 @@ impl StdHost {
                         None,
                         "loading an in-process native plugin requires explicit trust",
                     );
-                    error.effect_trace.push(
+                    error.push_effect(
                         "hint: use `kind: worker` for crash isolation, or pass --trust-native-plugin for in-process native code"
                             .to_string(),
                     );
@@ -1100,11 +1100,28 @@ pub fn expect_text(
 
 /// Arity error helper.
 pub fn arity(span: Option<Span>, name: &str, expected: usize, actual: usize) -> RuntimeError {
-    RuntimeError::new(
+    use marqdo_value::guidance::{Applicability, Guidance, RetrySafety, Suggestion};
+    let mut error = RuntimeError::new(
         ErrorCategory::Arity,
         span,
         format!("`{name}` expects {expected} argument(s), got {actual}"),
-    )
+    );
+    error = error.with_guidance(
+        Guidance::new(format!(
+            "the real signature of `{name}` accepts {expected} argument(s), but the call supplied {actual}"
+        ))
+        .with_facts(
+            serde_json::json!({"arguments": expected}),
+            serde_json::json!({"arguments": actual}),
+        )
+        .with_retry(RetrySafety::Conditional)
+        .with_suggestion(Suggestion::Inspect {
+            applicability: Applicability::Exact,
+            message: "inspect the real function signature and bind the declared parameters".to_string(),
+            argv: None,
+        }),
+    );
+    error
 }
 
 /// Project one exact byte span as `{start, end}`.

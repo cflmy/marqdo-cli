@@ -1,17 +1,28 @@
-# Marqdo 3.0.0-rc.7 — known limitations
+# Marqdo 3.1.1-beta.1 — known limitations
 
 This file ships in the release archive as `KNOWN_LIMITATIONS.md`. It is part of
-the release record: it defines the platform and feature scope for the release candidate.
+the release record: it defines the platform and feature scope for this Beta.
 Items marked **unsupported** must fail closed, not be silently emulated.
+
+Status vocabulary: **supported** (native build/smoke and release support scope),
+**build-verified** (native build and installed-archive smoke passed, no product
+support claim), **experimental** (disposable artifact, no verification claim),
+**unsupported** (deliberately not claimed, fail closed), **not-applicable** (no
+artifact for that target).
 
 ## Platform support
 
-| Platform | RC scope | Notes |
-|---|---|---|
-| Linux x86_64 (glibc 2.39 baseline) | **Supported release platform** | The archived `marqdo` and `marqdo-provider-worker` binaries target `x86_64-unknown-linux-gnu` and are the only binaries this release claims. |
-| Linux aarch64 | Not built | No release artifact; source may build. |
-| macOS (arm64/x86_64) | Experimental, not claimed | Core CLI may work, but no macOS provider worker, no native plugin ABI claim and no macOS release artifact. |
-| Windows x86_64 | Experimental, not claimed | Core CLI may compile/run; the plugin/provider C ABI and provider worker are not claimed. |
+| Platform | Target triple | Scope | Notes |
+|---|---|---|---|
+| Linux x86_64 (glibc 2.39 baseline) | `x86_64-unknown-linux-gnu` | **supported** | The archived `marqdo` and `marqdo-provider-worker` binaries are built and installed-archive-smoke-tested on a native runner; this is the supported release platform. |
+| Windows x86_64 | `x86_64-pc-windows-msvc` | **build-verified** | Native build and installed-archive smoke passed on `windows-2022`. No product support claim; the plugin/provider C ABI, provider worker and Windows Worker ABI remain **unsupported** and fail closed. |
+| macOS arm64 | `aarch64-apple-darwin` | **build-verified** | Native build and installed-archive smoke passed on `macos-15`. The macOS provider worker transport, native plugin ABI and product support are **not claimed**. |
+| macOS x86_64 | — | **not-applicable** | Not built; no release artifact. |
+| Linux aarch64 | — | **not-applicable** | Not built; source may build. |
+
+The three native archives carry the same public source SHA and per-asset
+`.sha256`; the ecosystem release records the same digests. A native
+build/smoke PASS is not a full support claim.
 
 `pure` and `project` are **language execution modes**, not OS sandboxes.
 `project` may access resources only through explicit grants, but it runs as the
@@ -60,15 +71,17 @@ Even when available:
 
 ## Compatibility and versioning
 
-* `3.0.0-rc.7` is a **prerelease**. The changelog lists changes from the beta.
+* `3.1.1-beta.1` is a public **Beta** (`prerelease`). The changelog lists changes from the previous tag.
 * The product version is independent of protocol versions: Analysis,
   Observation, CLI Tool, Plugin ABI v1, Foreign wire v1, Provider manifest v2
   and lock v4 keep their own identifiers.
-* The official bundled stdlib keeps its independent package version `0.3.0`.
-  A plugin `.mq.md` package version such as `0.1.0` is also independent.
+* The stdlib Bundle is an independent release with its own package version
+  (`marqdo-stdlib` `3.1.0-beta.1` for this cycle); it is installed next to the
+  CLI or supplied with `MARQDO_STDLIB_DIR`. A plugin `.mq.md` package version
+  such as `0.1.0` is also independent.
 * `project.marqdo` in `marqdo.yaml` is enforced in this release. SemVer
   prerelease rules apply: `>=3.0.0,<4.0.0` does **not** accept a prerelease core. Packages and Tools can use a prerelease range such as
-  `>=3.1.0-beta.1,<4.0.0`.
+  `>=3.1.1-beta.1,<4.0.0`.
 * Old `cflmy/marqdo` source syntax, package format and plugin ABI v2 are not
   compatible. There is no `--legacy` or downgrade path; migration is a separate
   documented workflow.

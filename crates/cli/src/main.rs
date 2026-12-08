@@ -6,6 +6,7 @@
 
 mod analysis;
 mod args;
+mod capabilities;
 mod commands;
 mod document_refs;
 mod document_snapshot;
@@ -19,6 +20,7 @@ mod project_prepare;
 mod provider_manifest;
 mod stdlib;
 mod tool;
+mod usage;
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -455,7 +457,13 @@ fn main() {
 }
 
 fn dispatch() -> i32 {
-    let cli = Cli::parse();
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => {
+            let argv: Vec<OsString> = std::env::args_os().collect();
+            return usage::report(error, &argv);
+        }
+    };
     match cli.command {
         Command::Init(args) => commands::init(args.dir.as_deref()),
         Command::Check(args) => commands::check(

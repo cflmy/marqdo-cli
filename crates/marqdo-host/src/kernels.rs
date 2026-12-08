@@ -56,12 +56,25 @@ pub(crate) fn foreign(
             let result = marqdo_foreign::call_with_registry(&request, &host.kernel_registry)
                 .map_err(|error| foreign_error(error, span))?;
             if result.status != marqdo_foreign::RunStatus::Success {
+                // A non-zero exit is a controlled failure, not a protocol
+                // error: keep the exit code and the kernel's stderr so the
+                // failure is actionable in text and Observation output.
+                let exit_code = result
+                    .exit_code
+                    .map(|code| code.to_string())
+                    .unwrap_or_else(|| "signal/timeout".to_string());
+                let stderr = result.stderr.trim();
+                let detail = if stderr.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {stderr}")
+                };
                 return Err(RuntimeError::new(
                     ErrorCategory::ForeignFailure,
                     span,
                     format!(
-                        "foreign call failed (status {:?}): {}",
-                        result.status, result.stderr
+                        "foreign call failed (status {}, exit_code {exit_code}){detail}",
+                        result.status.as_str()
                     ),
                 ));
             }

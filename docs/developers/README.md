@@ -6,8 +6,11 @@ Rust structures, `marqdo-ir` internals, `inspect --ir`, relative paths into the
 core checkout, or host memory layout. Adding a new domain function must not
 require a core commit.
 
-Product version for these docs: **`3.0.0-rc.7`** (Linux x86_64 candidate).
-Current protocol contracts: Analysis, Observation, CLI Tool, Plugin ABI v1,
+Product version for these docs: **`3.1.1-beta.1`** (current release candidate;
+the last published public Beta is `3.1.0-beta.1`). Linux x86_64 is the declared
+supported platform; Windows x86_64/macOS arm64 archives are build-verified only
+when a release publishes them. Current protocol contracts: Analysis 4,
+Observation 2, CLI Tool 2, Environment report 2, Plugin ABI v1,
 Foreign wire v1, Provider manifest v2, lock v4 and markdown profile
 `marqdo.md.v1`. Product, protocol and package versions are independent; see
 [compatibility.md](compatibility.md).

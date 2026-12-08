@@ -1,6 +1,6 @@
 # Unknown-name CLI tool example
 
-This directory is a complete CLI Tool (revision 1) package. Nothing named
+This directory is a complete CLI Tool (generation 2) package. Nothing named
 `benchmark` exists in the Marqdo CLI source; after installation the unknown
 top-level command is dispatched by the registry.
 

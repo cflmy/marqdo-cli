@@ -9,8 +9,15 @@ control flow. Lists, block quotes and emphasis are document presentation only.
 The official implementation is a Rust workspace; Python/Node are optional
 foreign kernels, never the compiler target.
 
-This repository is the new, independent Marqdo toolchain, now at product
-version **`3.0.0-rc.7`** in this checkout. It is **not** a compatibility rewrite of
+This repository is the new, independent Marqdo toolchain. The workspace product
+version **`3.1.1-beta.1`** is what this checkout declares as the next release
+candidate; the last **published** release is the public Beta `3.1.0-beta.1`
+(tag `v3.1.0-beta.1`, public source
+`5c3a327f94d5d69f8fe5ea69bd62d8e5551a18e1`). The candidate carries the one-time
+protocol generation switch (Analysis 4 / Observation 2 / CLI Tool 2 /
+Environment 2) and the actionable-diagnostics capability; it must still earn
+its own tag/source SHA/assets and GitHub Actions gates. It is **not** a
+compatibility rewrite of
 `cflmy/marqdo`; the old syntax, package format and plugin ABI v2 are not
 claimed to work here. See [docs/developers/](docs/developers/README.md) for the
 third-party entry point and `docs/MARQDO_3_0_PRERELEASE_PLAN.md` for the beta
@@ -27,24 +34,25 @@ release policy.
 > [`docs/STATUS.md`](docs/STATUS.md) and
 > [`docs/migration/README.md`](docs/migration/README.md).
 
-> **Current release: `3.0.0-rc.7` prerelease** —
-> [release](https://github.com/cflmy/marqdo-cli/releases),
-> source: the tagged release commit, Linux x86_64. The previous published
-> release was `3.0.0-rc.6` —
-> [release](https://github.com/cflmy/marqdo-cli/releases),
-> source `63776735e924ade279cdf59d5c733dc24bfdabbb`. The supported prerelease
-> target is **Linux x86_64 (glibc 2.39)**; macOS and Windows are experimental
-> and not claimed, and the C ABI plugin/provider paths are Linux-only in this
-> prerelease line. The language
+> **Last published release: `3.1.0-beta.1` public Beta** —
+> this checkout is post-release `master`; do not republish it as `beta.1`.
+> [component release](https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.0-beta.1),
+> [ecosystem release](https://github.com/cflmy/marqdo/releases/tag/v3.1.0-beta.1),
+> public source commit `5c3a327f94d5d69f8fe5ea69bd62d8e5551a18e1`. The previous
+> published release was `3.0.0-rc.7` at source
+> `63562d8ff5b40334366761ff4d3644d0dd5b458d`. Three native standalone archives
+> are published: Linux x86_64 (**supported**), Windows x86_64 and macOS arm64
+> (**build-verified**: native build + installed-archive smoke, no product
+> support claim; C ABI plugin/provider paths remain Linux-only). The language
 > (RFC-LANG-0002), lock v4, Analysis, Observation, CLI Tool, Plugin ABI v1
 > (native + worker), pinned Foreign providers and Resource Provider v2 are
 > implemented and covered by tests. **`strict` OS isolation is Linux-only and
 > probe-gated**; unsupported hosts must fail closed, and strict L2
-> (Worker/Foreign/Provider) is not implemented. This RC records `strict:
-> unsupported` with same-SHA fail-closed evidence; a disposable-VM PASS is
-> required for stable/LTS, not for the RC. The broker and worker
-> transports are not sandboxes. The RC release decision, support matrix and
-> remaining gaps are recorded in [`docs/STATUS.md`](docs/STATUS.md),
+> (Worker/Foreign/Provider) is not implemented. The Beta records `strict:
+> unsupported` with fail-closed behavior; a disposable-VM PASS plus fixed-node
+> performance and frozen conformance are required for stable/LTS. The broker
+> and worker transports are not sandboxes. The release record, support matrix
+> and remaining gaps are in [`docs/STATUS.md`](docs/STATUS.md),
 > [`COMPATIBILITY.md`](COMPATIBILITY.md),
 > [`docs/developers/release-limits.md`](docs/developers/release-limits.md) and
 > [`docs/releasing.md`](docs/releasing.md). The authoritative release policy is
@@ -269,6 +277,14 @@ rules are [`RFC-LANG-0002`](docs/architecture/RFC-LANG-0002-unified-semantics.md
   target-triple + sha256 artifact verification, native and isolated worker
   transports, brokered `fs.read`, and explicitly trusted in-process calls
   (`--plugin --trust-native-plugin --allow-plugin`). A C ABI is not a sandbox.
+* **Diagnostics** — [diagnostics.md](spec/diagnostics.md) is the one shared
+  diagnostic/guidance projection: stable codes, real recovery facts, early
+  usage-failure boundary, text/machine consistency and budgets
+  ([ADR-0076](docs/adr/0076-actionable-diagnostic-contract.md)).
+* **Protocol evolution** — [protocol-evolution.md](spec/protocol-evolution.md)
+  is the single rule for stable core generations, open named extensions,
+  capability identities, budgets and compatibility; [ADR-0075](docs/adr/0075-protocol-evolution-stable-core-open-extensions.md)
+  records the one-time generation switch.
 * **Public protocols** — [Analysis](spec/analysis.md) projects static facts.
   [Observation](spec/observation.md) delivers the same run as live JSONL or
   a JSON snapshot. [CLI Tool](spec/cli-tool.md) installs independently built

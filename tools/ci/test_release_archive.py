@@ -140,8 +140,8 @@ class ReleaseArchiveContractTest(unittest.TestCase):
         self.assertIn('"math-backend"', source.replace("math_backend", "math-backend"))
 
     def test_archive_declares_only_current_analysis_revision(self) -> None:
-        self.smoke.verify_analysis_metadata({"analysis": 3})
-        for malformed in ({"analysis": 2}, {"analysis": 3, "analysis_versions": [3]}, {}):
+        self.smoke.verify_analysis_metadata({"analysis": 4, "observation": 2, "tool": 2, "environment": 2})
+        for malformed in ({"analysis": 3}, {"analysis": 4, "analysis_versions": [4]}, {}):
             with self.subTest(protocols=malformed), contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit):
                     self.smoke.verify_analysis_metadata(malformed)

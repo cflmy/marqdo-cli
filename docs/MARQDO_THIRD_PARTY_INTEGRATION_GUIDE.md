@@ -3,7 +3,7 @@
 > **历史文档（beta 时代记录）。** 本文于 `3.0.0-beta.1` 上验证并随其发布。
 > beta 时代的 Analysis v2、Trace v2、Tool Protocol v1 与
 > `run/call --trace-file` 等接口已被 [ADR-0068](adr/0068-single-current-public-contracts.md)
-> 原地替换：当前契约是 Analysis v3、Observation v1、CLI Tool revision 1。
+> 原地替换：当前契约是 Analysis 4、Observation 2、CLI Tool generation 2；能力增长不改变代际，见 `spec/protocol-evolution.md`。
 > 请以 `spec/`（[analysis](spec/analysis.md)、[observation](spec/observation.md)、
 > [cli-tool](spec/cli-tool.md)）和
 > [`developers/README.md`](developers/README.md) 为当前入口；本文仅作 beta
@@ -82,7 +82,7 @@ cd marqdo-3.0.0-beta.1-x86_64-unknown-linux-gnu
 
 Beta 期必须显式包含预发布号。`">=3.0.0,<4.0.0"` **不会**匹配
 `3.0.0-beta.1`（SemVer 规则）；请写
-`">=3.1.0-beta.1,<4.0.0"`。`tool.json` 的 `compatibility.marqdo` 与
+`">=3.1.1-beta.1,<4.0.0"`。`tool.json` 的 `compatibility.marqdo` 与
 `marqdo.yaml` 的 `project.marqdo` 都按此规则**强制执行**，不匹配分别报
 `requires marqdo …` / `package.marqdo_incompatible`，不会静默忽略。
 
@@ -116,7 +116,7 @@ marqdo-quantum/
 project:
   name: quantum
   version: 0.1.0
-  marqdo: ">=3.1.0-beta.1,<4.0.0"
+  marqdo: ">=3.1.1-beta.1,<4.0.0"
 dependencies: {}
 ```
 
@@ -141,7 +141,7 @@ dependencies: {}
 project:
   name: quantum-consumer
   version: 0.1.0
-  marqdo: ">=3.1.0-beta.1,<4.0.0"
+  marqdo: ">=3.1.1-beta.1,<4.0.0"
 dependencies:
   quantum:
     git: https://github.com/your-org/marqdo-quantum.git
@@ -217,7 +217,7 @@ marqdo-view/
   "command": "view",
   "entrypoint": "bin/marqdo-view",
   "compatibility": {
-    "marqdo": ">=3.1.0-beta.1,<4.0.0",
+    "marqdo": ">=3.1.1-beta.1,<4.0.0",
     "analysis": [2],
     "trace": [2]
   }
@@ -424,7 +424,7 @@ canonicalize 到普通文件；`digest` 必填并在每次 spawn 前校验；`bu
 project:
   name: my-research
   version: 0.1.0
-  marqdo: ">=3.1.0-beta.1,<4.0.0"
+  marqdo: ">=3.1.1-beta.1,<4.0.0"
 dependencies:
   quantum:
     git: https://github.com/your-org/marqdo-quantum.git

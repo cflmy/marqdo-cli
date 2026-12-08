@@ -3,6 +3,9 @@
 use marqdo_span::Span;
 use serde::{Deserialize, Serialize};
 
+use crate::extension::Extensions;
+use crate::guidance::{Guidance, GUIDANCE_CAPABILITY};
+
 /// Stable diagnostic codes. CI may depend on these strings; they must not be
 /// renamed without an ADR because they are part of the CLI contract.
 pub mod codes {
@@ -100,6 +103,18 @@ pub mod codes {
     pub const RUNTIME_TYPE: &str = "runtime.type";
     /// A runtime index or key error.
     pub const RUNTIME_INDEX: &str = "runtime.index";
+    /// The CLI could not recognize the requested top-level command.
+    pub const CLI_UNKNOWN_COMMAND: &str = "cli.unknown_command";
+    /// The CLI received an option that the selected command does not define.
+    pub const CLI_UNKNOWN_OPTION: &str = "cli.unknown_option";
+    /// A required CLI argument was not supplied.
+    pub const CLI_MISSING_ARGUMENT: &str = "cli.missing_argument";
+    /// A CLI argument value is syntactically invalid for its declared type.
+    pub const CLI_INVALID_ARGUMENT: &str = "cli.invalid_argument";
+    /// `call` received a single argument that joins FILE and FUNCTION.
+    pub const CLI_CALL_INVALID_TARGET: &str = "cli.call.invalid_target";
+    /// Generic CLI usage failure with a machine-readable explanation.
+    pub const CLI_USAGE: &str = "cli.usage";
     /// Invalid project manifest.
     pub const PROJECT_MANIFEST: &str = "project.manifest";
     /// Invalid project lockfile.
@@ -180,8 +195,11 @@ pub struct Related {
 /// A structured, machine readable diagnostic.
 ///
 /// The JSON shape is part of the CLI contract:
-/// `{ code, severity, span, message, related, hints }`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// `{ code, severity, span, message, related, hints, extensions }`.
+/// `hints` remain a short human text projection; structured guidance is the
+/// non-critical `marqdo.diagnostic.guidance` extension and both must be derived
+/// from the same facts. Extensions are omitted when empty.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Diagnostic {
     /// Stable code from [`codes`].
     pub code: String,
@@ -198,6 +216,9 @@ pub struct Diagnostic {
     /// Suggested fixes or authoring hints.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hints: Vec<String>,
+    /// Named, bounded capability payloads attached to this diagnostic.
+    #[serde(default, skip_serializing_if = "Extensions::is_empty")]
+    pub extensions: Extensions,
 }
 
 impl Diagnostic {
@@ -210,6 +231,7 @@ impl Diagnostic {
             message: message.into(),
             related: Vec::new(),
             hints: Vec::new(),
+            extensions: Extensions::new(),
         }
     }
 
@@ -245,6 +267,43 @@ impl Diagnostic {
         self.with_related(Some(span), message)
     }
 
+    /// Attach structured guidance as the official non-critical extension.
+    ///
+    /// Typed guidance is built from real facts by the responsible layer. A
+    /// payload that violates the guidance budget is never silently rewritten:
+    /// debug builds assert, and release builds keep the correct core
+    /// diagnostic without the structured payload. Machine-output boundaries
+    /// validate the final artifact again.
+    pub fn with_guidance(mut self, guidance: Guidance) -> Self {
+        if let Ok(entry) = guidance.to_extension() {
+            if self
+                .extensions
+                .insert_replace(GUIDANCE_CAPABILITY, entry)
+                .is_ok()
+            {
+                return self;
+            }
+        }
+        debug_assert!(
+            false,
+            "guidance violates the {GUIDANCE_CAPABILITY} contract"
+        );
+        self
+    }
+
+    /// Read the structured guidance attached to this diagnostic, if any.
+    pub fn guidance(&self) -> Option<Guidance> {
+        Guidance::from_extensions(&self.extensions).ok().flatten()
+    }
+
+    /// Whether this diagnostic carries a non-critical extension with `critical: true`,
+    /// which would contradict its authoritative contract.
+    pub fn has_invalid_critical_extension(&self, known_non_critical: &[&str]) -> bool {
+        self.extensions
+            .iter()
+            .any(|(id, entry)| entry.critical && known_non_critical.contains(&id.as_str()))
+    }
+
     /// Whether this diagnostic is fatal.
     pub fn is_error(&self) -> bool {
         self.severity == Severity::Error
@@ -271,5 +330,34 @@ mod tests {
         let json = serde_json::to_value(&minimal).unwrap();
         assert!(json.get("span").is_none());
         assert!(json.get("related").is_none());
+        assert!(json.get("extensions").is_none());
+    }
+
+    #[test]
+    fn guidance_is_attached_as_a_non_critical_extension() {
+        use crate::guidance::{Applicability, Guidance, RetrySafety, Suggestion};
+        let guidance = Guidance::new("`call` needs FILE and FUNCTION separately")
+            .with_retry(RetrySafety::Conditional)
+            .with_suggestion(Suggestion::Inspect {
+                applicability: Applicability::Exact,
+                message: "inspect the real signature".into(),
+                argv: Some(vec![
+                    "marqdo".into(),
+                    "inspect".into(),
+                    "demo.mq.md".into(),
+                    "--signature".into(),
+                ]),
+            });
+        let diagnostic = Diagnostic::error(codes::CLI_CALL_INVALID_TARGET, None, "bad call")
+            .with_guidance(guidance.clone());
+        let json = serde_json::to_value(&diagnostic).unwrap();
+        let entry = &json["extensions"][GUIDANCE_CAPABILITY];
+        assert_eq!(entry["critical"], false);
+        assert_eq!(entry["data"]["retry"], "conditional");
+        assert_eq!(
+            entry["data"]["suggestions"][0]["argv"][0],
+            serde_json::json!("marqdo")
+        );
+        assert_eq!(diagnostic.guidance(), Some(guidance));
     }
 }

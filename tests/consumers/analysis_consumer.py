@@ -15,7 +15,25 @@ import re
 import sys
 
 SCHEMA = "marqdo.analysis"
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
+CAPABILITY_ID = re.compile(r"^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+$")
+MAX_EXTENSIONS = 64
+MAX_EXTENSION_DATA_BYTES = 256 * 1024
+MAX_EXTENSION_TOTAL_BYTES = 1024 * 1024
+MAX_EXTENSION_DEPTH = 32
+GUIDANCE = "marqdo.diagnostic.guidance"
+GUIDANCE_KEYS = {"reason", "expected", "actual", "suggestions", "retry", "references"}
+APPLICABILITY = {"exact", "likely", "ambiguous", "unknown"}
+RETRY = {"safe", "conditional", "unsafe", "unknown"}
+SUGGESTION_KINDS = {
+    "inspect",
+    "replace_invocation",
+    "choose_candidate",
+    "edit_source",
+    "resolve_dependency",
+    "request_authorization",
+    "report",
+}
 STATES = {
     "resolved",
     "not_loaded",
@@ -288,10 +306,16 @@ def validate(analysis):
             if resource["content_digest"] != hashlib.sha256(payload).hexdigest():
                 fail(rpath, "content_digest does not match the AST payload")
 
+    check_extensions(analysis.get("extensions"), "$.extensions", set())
     diagnostics = analysis.get("diagnostics")
     if not isinstance(diagnostics, list):
         fail("$.diagnostics", "must be an array")
     for diagnostic in diagnostics:
+        check_extensions(
+            diagnostic.get("extensions"),
+            "$.diagnostics.extensions",
+            {GUIDANCE},
+        )
         if diagnostic.get("module") not in by_id:
             fail("$.diagnostics", "names a missing module")
         if diagnostic.get("severity") == "error":
@@ -326,6 +350,92 @@ def in_ancestor_chain(unit, target, unit_by_id):
         parent = current.get("parent_id")
         current = unit_by_id.get(parent) if parent else None
     return False
+
+
+def json_depth(value):
+    stack = [(value, 0)]
+    maximum = 0
+    while stack:
+        value, depth = stack.pop()
+        maximum = max(maximum, depth)
+        if maximum > MAX_EXTENSION_DEPTH:
+            return maximum
+        if isinstance(value, dict):
+            stack.extend((item, depth + 1) for item in value.values())
+        elif isinstance(value, list):
+            stack.extend((item, depth + 1) for item in value)
+    return maximum
+
+
+def check_guidance(data, path):
+    if not isinstance(data, dict):
+        fail(path, "guidance data must be an object")
+    if not set(data).issubset(GUIDANCE_KEYS):
+        fail(path, "guidance has unknown members")
+    if "reason" in data and not isinstance(data["reason"], str):
+        fail(path, "guidance reason must be text")
+    if data.get("retry", "unknown") not in RETRY:
+        fail(path, "guidance retry safety is invalid")
+    suggestions = data.get("suggestions", [])
+    if not isinstance(suggestions, list) or len(suggestions) > 3:
+        fail(path, "guidance suggestions must be at most three")
+    for suggestion in suggestions:
+        if not isinstance(suggestion, dict) or suggestion.get("kind") not in SUGGESTION_KINDS:
+            fail(path, "guidance suggestion kind is invalid")
+        if suggestion.get("applicability") not in APPLICABILITY:
+            fail(path, "guidance applicability is invalid")
+        if not isinstance(suggestion.get("message"), str):
+            fail(path, "guidance suggestion message must be text")
+        argv = suggestion.get("argv")
+        if argv is not None and (
+            not isinstance(argv, list) or not argv or not all(isinstance(item, str) for item in argv)
+        ):
+            fail(path, "guidance argv must be a non-empty string array")
+        if len(suggestion.get("candidates", [])) > 5:
+            fail(path, "guidance lists too many candidates")
+    references = data.get("references", [])
+    if not isinstance(references, list):
+        fail(path, "guidance references must be an array")
+
+
+def check_extensions(extensions, path, known_non_critical):
+    """Validate the one extension wrapper, its budgets and known capabilities.
+
+    `known_non_critical` is the set of capability ids this consumer understands
+    and that are non-critical by contract. An unknown `critical: true` entry is
+    rejected: a baseline consumer must not report success for an operation it
+    cannot understand. Unknown non-critical data is skippable data.
+    """
+    if extensions is None:
+        return
+    if not isinstance(extensions, dict):
+        fail(path, "extensions must be an object")
+    if len(extensions) > MAX_EXTENSIONS:
+        fail(path, "too many extensions")
+    total = 0
+    for capability, entry in extensions.items():
+        if not isinstance(capability, str) or not CAPABILITY_ID.fullmatch(capability):
+            fail(path, f"invalid capability id {capability!r}")
+        if len(capability.encode("utf-8")) > 128:
+            fail(path, "capability id is too long")
+        if not isinstance(entry, dict) or set(entry) != {"critical", "data"}:
+            fail(path, "extension entry must be exactly {critical, data}")
+        if type(entry["critical"]) is not bool:
+            fail(path, "extension critical must be a JSON boolean")
+        encoded = json.dumps(entry["data"], ensure_ascii=False, separators=(",", ":")).encode()
+        if len(encoded) > MAX_EXTENSION_DATA_BYTES:
+            fail(path, f"extension {capability} data is too large")
+        if json_depth(entry["data"]) > MAX_EXTENSION_DEPTH:
+            fail(path, f"extension {capability} data is too deep")
+        total += len(encoded)
+        if capability == GUIDANCE:
+            if entry["critical"]:
+                fail(path, "diagnostic guidance is non-critical by contract")
+            check_guidance(entry["data"], path)
+        elif capability not in known_non_critical and entry["critical"]:
+            fail(path, f"unknown critical capability {capability}")
+    if total > MAX_EXTENSION_TOTAL_BYTES:
+        fail(path, "extension data exceeds the total budget")
 
 
 def validate_ast(node, encoded, path, ast_index=None):

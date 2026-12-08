@@ -127,13 +127,13 @@ fn assert_envelope(events: &[Value]) {
     let first = &events[0];
     assert_eq!(first["kind"], "stream.opened");
     assert_eq!(first["schema"], "marqdo.observation");
-    assert_eq!(first["schema_version"], 1);
+    assert_eq!(first["schema_version"], 2);
     assert_eq!(first["seq"], 0);
     let run_id = first["run_id"].as_str().unwrap().to_string();
     for (index, event) in events.iter().enumerate() {
         assert_eq!(event["seq"].as_u64().unwrap(), index as u64);
         assert_eq!(event["run_id"], run_id);
-        assert_eq!(event["schema_version"], 1);
+        assert_eq!(event["schema_version"], 2);
         assert!(event["payload"].is_object());
     }
     let terminals: Vec<&str> = events
@@ -602,7 +602,7 @@ fn stream_and_snapshot_share_every_event_from_one_run() {
     let snapshot: Value =
         serde_json::from_slice(&fs::read(dir.path().join("run.json")).unwrap()).unwrap();
     assert_eq!(snapshot["schema"], "marqdo.observation");
-    assert_eq!(snapshot["schema_version"], 1);
+    assert_eq!(snapshot["schema_version"], 2);
     assert_eq!(snapshot["run"]["id"], events[0]["run_id"]);
     assert_eq!(snapshot["run"]["source"], events[1]["payload"]["source"]);
     assert_eq!(snapshot["events"], serde_json::json!(events));
@@ -838,7 +838,7 @@ fn loop_transfers_are_ordered_structural_events_with_source_spans() {
     assert!(checked.status.success(), "{checked:?}");
     let analysis_bytes = fs::read(dir.path().join("analysis.json")).unwrap();
     let analysis: Value = serde_json::from_slice(&analysis_bytes).unwrap();
-    assert_eq!(analysis["schema_version"], 3);
+    assert_eq!(analysis["schema_version"], 4);
     let module = &analysis["modules"][0];
     let branch = &module["functions"][0]["body"][1]["body"][1];
     let output = cli(
@@ -860,7 +860,7 @@ fn loop_transfers_are_ordered_structural_events_with_source_spans() {
     assert_eq!(events.last().unwrap()["kind"], "run.completed");
     let trace: Value =
         serde_json::from_slice(&fs::read(dir.path().join("trace.json")).unwrap()).unwrap();
-    assert_eq!(trace["schema_version"], 1);
+    assert_eq!(trace["schema_version"], 2);
     assert_eq!(
         trace["run"]["source"]["analysis_digest"],
         format!("sha256:{:x}", Sha256::digest(analysis_bytes))

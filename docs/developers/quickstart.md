@@ -1,15 +1,17 @@
 # Quickstart: install and run
 
-Product: `3.0.0-rc.7` (Linux x86_64 candidate). Install a **release archive**, not
-a source checkout, when you only consume Marqdo.
+Release candidate: `3.1.1-beta.1` (public Beta; Linux x86_64 supported, Windows x86_64 and
+macOS arm64 build-verified archives). Install a **release archive**, not a
+source checkout, when you only consume Marqdo. The current development tree may
+be ahead of that release; the next release will bump the version.
 
 ## 1. Install the archive
 
 ```bash
-sha256sum -c marqdo-3.0.0-rc.7-x86_64-unknown-linux-gnu.tar.gz.sha256
-tar -xzf marqdo-3.0.0-rc.7-x86_64-unknown-linux-gnu.tar.gz
-cd marqdo-3.0.0-rc.7-x86_64-unknown-linux-gnu
-./marqdo --version            # marqdo 3.0.0-rc.7
+sha256sum -c marqdo-3.1.1-beta.1-x86_64-unknown-linux-gnu.tar.gz.sha256
+tar -xzf marqdo-3.1.1-beta.1-x86_64-unknown-linux-gnu.tar.gz
+cd marqdo-3.1.1-beta.1-x86_64-unknown-linux-gnu
+./marqdo --version            # marqdo 3.1.1-beta.1
 ./marqdo --help
 ```
 
@@ -34,7 +36,7 @@ marqdo call index.mq.md main
 ```
 
 `init` writes `marqdo.yaml` (with the enforced
-`marqdo: ">=3.1.0-beta.1,<4.0.0"` range), an RFC-LANG-0002 `index.mq.md` and a
+`marqdo: ">=3.1.1-beta.1,<4.0.0"` range), an RFC-LANG-0002 `index.mq.md` and a
 `.gitignore`; it does not create a lock, env or git repository.
 
 ```markdown
@@ -48,16 +50,24 @@ marqdo call index.mq.md main
 ```
 
 `run` executes the entry function (`main` by default) and prints program output;
-`call` prints the returned value. Use `--output json` for machine-readable
-results (`{"command":"run","success":true,...}`), including embedded program
-stdout and diagnostics.
+`call` prints the returned value. `call` takes two positional arguments,
+`FILE FUNCTION` (for example `marqdo call index.mq.md main --arg 文本="你好"`);
+a single `FILE#FUNCTION` argument is a consumer-side adapter spelling, not a CLI
+form. Use `--output json` for machine-readable results
+(`{"command":"run","success":true,...}`), including embedded program stdout and
+diagnostics; an argument-name/arity error reports the canonical function, its
+real parameter list and where the signature came from.
 
 ## 3. Language in one screen
 
 - An H2 marked `@exec` is a callable function; `@knowledge` sections are inert
   documentation. Unmarked headings inherit the nearest ancestor mode.
 - `**strong**`, `*emph*` and inline `` `code` `` are interchangeable carriers of
-  one statement each.
+  one statement each. Inside an `@exec` heading they are **executable payload**;
+  narrative sentences stay prose, and a display formula must be a `$$...$$`
+  math block (or live under `@knowledge`). Writing a formula as inline code is
+  a binding error, and the diagnostic points at the owning function and the
+  inert structures.
 - A branch has an `if`, any number of `else if` arms and an optional
   final `else`, followed by one `end`. Each condition is evaluated in order.
 - A `while` loop ends at `end`. Inside its body, `break` exits the nearest

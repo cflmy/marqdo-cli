@@ -29,7 +29,11 @@ pub use model::*;
 /// Schema name and version.
 pub const SCHEMA: &str = "marqdo.analysis";
 /// Current public revision.
-pub const SCHEMA_VERSION: u32 = 3;
+///
+/// Generation 4 is the one-time switch required by ADR-0075: the stable core
+/// gained the bounded, identity-named `extensions` mount points. Additive
+/// capabilities never change this number again.
+pub const SCHEMA_VERSION: u32 = 4;
 /// Markdown profile recorded by the producer.
 pub const MARKDOWN_PROFILE: &str = "marqdo.md.v1";
 
@@ -118,6 +122,7 @@ pub fn build(prepared: &PreparedProgram) -> Result<Analysis, String> {
         },
         modules,
         diagnostics: diagnostics_json(&loaded.diagnostics),
+        extensions: marqdo_value::Extensions::new(),
     };
     validate(&analysis)?;
     Ok(analysis)
@@ -517,6 +522,7 @@ fn diagnostics_json(diagnostics: &[FileDiagnostic]) -> Vec<DiagnosticRecord> {
                 code: item.diagnostic.code.clone(),
                 message: item.diagnostic.message.clone(),
                 hints: item.diagnostic.hints.clone(),
+                extensions: item.diagnostic.extensions.clone(),
             }
         })
         .collect()
@@ -890,6 +896,10 @@ fn validate(analysis: &Analysis) -> Result<(), String> {
     {
         return Err("analysis producer identity mismatch".to_string());
     }
+    analysis
+        .extensions
+        .validate()
+        .map_err(|error| format!("analysis extensions: {error}"))?;
     if !analysis.project.lock_digest.is_empty()
         && !analysis.project.lock_digest.starts_with("sha256:")
     {
@@ -1233,6 +1243,21 @@ fn validate(analysis: &Analysis) -> Result<(), String> {
                 "successful Analysis contains error diagnostic `{}`",
                 diagnostic.code
             ));
+        }
+        diagnostic
+            .extensions
+            .validate()
+            .map_err(|error| format!("diagnostic {} extensions: {error}", diagnostic.code))?;
+        if let Some(entry) = diagnostic.extensions.get(marqdo_value::GUIDANCE_CAPABILITY) {
+            if entry.critical {
+                return Err(format!(
+                    "diagnostic {} marks `{}` critical; the capability contract is non-critical",
+                    diagnostic.code,
+                    marqdo_value::GUIDANCE_CAPABILITY
+                ));
+            }
+            marqdo_value::Guidance::from_extensions(&diagnostic.extensions)
+                .map_err(|error| format!("diagnostic {} guidance: {error}", diagnostic.code))?;
         }
     }
     Ok(())

@@ -869,9 +869,20 @@ impl Capabilities {
 }
 
 fn denied(span: Option<Span>, message: impl Into<String>, hint: impl Into<String>) -> RuntimeError {
+    use marqdo_value::guidance::{Applicability, Guidance, RetrySafety, Suggestion};
+    let hint: String = hint.into();
     let mut error = RuntimeError::new(ErrorCategory::PermissionDenied, span, message);
-    error.effect_trace.push(format!("hint: {}", hint.into()));
-    error
+    error.push_effect(format!("hint: {hint}"));
+    let guidance = Guidance::new(format!(
+        "the operation requires a capability the current invocation was not granted: {hint}"
+    ))
+    .with_retry(RetrySafety::Unknown)
+    .with_suggestion(Suggestion::RequestAuthorization {
+        applicability: Applicability::Exact,
+        message: "request the named capability through the supported authorization path                   (the documented --allow-* option); guidance never grants it and do not                   disable isolation to retry"
+            .to_string(),
+    });
+    error.with_guidance(guidance)
 }
 
 #[cfg(test)]

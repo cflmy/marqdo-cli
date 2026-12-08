@@ -3,10 +3,10 @@
     {
       "id": "cli",
       "path": "",
-      "projected_tree_digest": "sha256:21ad9c68f4504ffc452ae1f23ed98668530de98fd969e4d557ba44edd4c0e441",
+      "projected_tree_digest": "sha256:ea97cd309797db5250e4e386a8f6248269a97c7efd3e909b6e47019538cf2b90",
       "repository": "cli",
-      "source_sha": "823d62b25383eef06a8ff321a1ecfc4280dfbdfe",
-      "source_tree_digest": "sha256:ee167c225a9a2606fbefa4f4b2aa0f0851d5777ad580cb91fe580baf45a7b22a",
+      "source_sha": "80f1abae124acef962e4c5708d144665936c72eb",
+      "source_tree_digest": "sha256:2f63316ea82064201e876594bb6aa30897c52707ccf18faf2acd6cc0731a5080",
       "transform_digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ],
@@ -24,13 +24,13 @@
       "path": ".github/workflows/release.yml"
     }
   ],
-  "projected_tree_digest": "sha256:21ad9c68f4504ffc452ae1f23ed98668530de98fd969e4d557ba44edd4c0e441",
-  "projection_policy_digest": "sha256:54447e3d4a8ea3ccc88846f0ea05b3936f2b0845df4e39efeb4587d59aaaf115",
+  "projected_tree_digest": "sha256:ea97cd309797db5250e4e386a8f6248269a97c7efd3e909b6e47019538cf2b90",
+  "projection_policy_digest": "sha256:ecc8cb290ba975e07a5864f341dafdc6a352f6bf2e120a63b6e1d2c1b16360ca",
   "public_repository": "marqdo-cli",
   "schema": "marqdo.public-source-map",
   "schema_version": 1,
   "source": {
-    "root_sha": "3ede48db80ed42d9f5dbfb523e3e39828533a376"
+    "root_sha": "7a6bf53b787116e2133a47160c2f15c7a75f4c4e"
   },
   "transforms": [
     {
@@ -41,21 +41,27 @@
     },
     {
       "path": "CHANGELOG.md",
-      "projected_digest": "sha256:c93bdf411f8e1c3f1b5999f745ea0dc9daa6e0dadb0c85048c4e6894a4ad5eed",
+      "projected_digest": "sha256:d8d3009ecd0ffc01270936874021914e7bfeb603265ca29c5bbaf4a30bcf20b6",
       "replacements": 6,
-      "source_digest": "sha256:471125ef02104f0de43e26dceab2ba20da37581edf65012bcf64d2472019f558"
+      "source_digest": "sha256:516b942db1581aa7fe59f9ab6fab8d189b7e2562db26595681c256399ba1aef6"
     },
     {
       "path": "COMPATIBILITY.md",
-      "projected_digest": "sha256:f5346447995522cff729e6c5d70cf5e719bfa00d22c4a7c8358ddba78b9b35a2",
-      "replacements": 4,
-      "source_digest": "sha256:6a97fec4ddb89feec70599c5d789b31ea7211d18776445bd218d245da34cb4fe"
+      "projected_digest": "sha256:02fff76cc72dd23b3880c22f6f3a10a0aff5d75f6f7784034a174e0b1095f223",
+      "replacements": 2,
+      "source_digest": "sha256:cd5afcca4b2235e90f2a61f6733a1c47b7fbd8486c66657a0500e7786b14e881"
     },
     {
       "path": "README.md",
-      "projected_digest": "sha256:277c0c32a98e7665b8e83ec337f166bf0e2fa8a2f5fbd12657e22fa4c58f28e8",
-      "replacements": 3,
-      "source_digest": "sha256:76ee7952843568455ccfb9e4abd61f7e2afec0254d03288af2a48b6f1fa9c5d4"
+      "projected_digest": "sha256:86320861351cfe0259abc9dc4124a735b786593b2a4beef6cf147bc0885cf629",
+      "replacements": 1,
+      "source_digest": "sha256:9217b54e95c40227d5228eb8a489bf09392b594480db642423e9ff473c59979e"
+    },
+    {
+      "path": "crates/cli/tests/actionable_diagnostics.rs",
+      "projected_digest": "sha256:b9c117abc15ccda044334bd82a81a27c4e86c6aa2e57853c7eb60e2bc03fdec5",
+      "replacements": 1,
+      "source_digest": "sha256:87c1250cc322ecd86194a7919a451500a8c80952aae431ba212b3feb1db10ae6"
     },
     {
       "path": "docs/MARQDO_3_0_PRERELEASE_PLAN.md",
@@ -65,15 +71,15 @@
     },
     {
       "path": "docs/MARQDO_THIRD_PARTY_INTEGRATION_GUIDE.md",
-      "projected_digest": "sha256:02d1cc7e2c683e46c38682be9221323fb297a642af6a8fd465aae958228587be",
+      "projected_digest": "sha256:b7b9171cea22cacb3ce22f215013e170e647707b216b1a45c7021297c900577a",
       "replacements": 1,
-      "source_digest": "sha256:7c48921f7ffe02f1e5715512a2b0c072f6c48d9d265fe0eca40fedd2aedd8d6c"
+      "source_digest": "sha256:81b716b1d141ec5e7fcc9424fd1ac363945a28e5040dd12c02f67c4856c83584"
     },
     {
       "path": "docs/STATUS.md",
-      "projected_digest": "sha256:2c39776998bba6f39ae4608f454facf541e7d76a022492b4cb4bbb582c9b637b",
-      "replacements": 71,
-      "source_digest": "sha256:59ff5564ea624cc1c05169f8424ede5286edaa03cd539c124f99dc7e829202a8"
+      "projected_digest": "sha256:b5e9c9338647300e1b83f49d45032d253d587bb1fa281f28e7dbb14ab10eaccf",
+      "replacements": 76,
+      "source_digest": "sha256:c8f44b6fa370e9a4b1e3c8f32734bf9d9a202d52baf69936add72ac52508c188"
     },
     {
       "path": "docs/adr/0064-stable-core-extension-boundary.md",
@@ -118,16 +124,28 @@
       "source_digest": "sha256:1cba1dbc71e91405bed4b43336dba0caf36ce42776ac789e688e8438a20ff522"
     },
     {
+      "path": "docs/adr/0075-protocol-evolution-stable-core-open-extensions.md",
+      "projected_digest": "sha256:0bcca77ccf969cdc572760625ac1e22870e0f1a6279923aa9001a5b9054fcaf1",
+      "replacements": 2,
+      "source_digest": "sha256:f068023afaab0284e06b72791e3d07e8d860363857963d44657ac965631606e1"
+    },
+    {
+      "path": "docs/adr/0076-actionable-diagnostic-contract.md",
+      "projected_digest": "sha256:503e9cb197ca764f0e24a55087a7be1d941a8628f2dab513326de59359716a9b",
+      "replacements": 1,
+      "source_digest": "sha256:c1abdbe61127d532796cf380e5a091dd2b66ecb3a5742434b0db8423cf56bdea"
+    },
+    {
       "path": "docs/architecture/CURRENT.md",
-      "projected_digest": "sha256:cf5ad82abcbcc1d2aefdc7c45fe214db86b2274705a8444a9b6185337082f96e",
+      "projected_digest": "sha256:db5b592ab1bdb4a19c1b2456fb643640a5e3ddb6f899efc331588e1b70e51bf0",
       "replacements": 3,
-      "source_digest": "sha256:a62b810808c6a6768ecc0f3e6c8476924d29d6c646f181e4b2021247edd237c5"
+      "source_digest": "sha256:fac3c7ff355a2b868587364567c32bc56f0659c8bff0cfb745962d6bff8f3853"
     },
     {
       "path": "docs/architecture/PROTOCOL_CONVERGENCE_POLICY.md",
-      "projected_digest": "sha256:969f874602bc69d4d98d817f4426d8ab136382e83e7f8e9fe3a060d13654e04f",
+      "projected_digest": "sha256:3ecc6715eb7e859d0ab88006f9856b6e132876b1d1ef2be45015d63c99c0661d",
       "replacements": 1,
-      "source_digest": "sha256:d4f4c8ce0ca028fb7b85118b739263bbe1ffa12d25673e3c68e84247b317d9cf"
+      "source_digest": "sha256:7970b0a34abbbd499e2066c773a927a9c8b48c5ec8b51d50efc7fee0a1d68a40"
     },
     {
       "path": "docs/architecture/README.md",
@@ -155,15 +173,15 @@
     },
     {
       "path": "docs/developers/README.md",
-      "projected_digest": "sha256:c89672c2478ed7fe08a945215e5f8f37ed883147f02b2dd882b118f05f4e6e7e",
+      "projected_digest": "sha256:4795e6d5413e679e39ded8dac6ce8cf3e6cc83ad3670b349eda6d040f67d986e",
       "replacements": 3,
-      "source_digest": "sha256:85d0f4995a485f80f6728c5cb3b2d9fb76bd313e31b93870bd02a541ed72d8e2"
+      "source_digest": "sha256:51d030395c91c11ae91afc3a44020c4c1942da0f377b03afd44ceb4c16cb6fa6"
     },
     {
       "path": "docs/developers/extensions.md",
-      "projected_digest": "sha256:2a38d0d389de44867174992ec7eb2c8cfb6e200b81f57395e687a837cf5fdf14",
+      "projected_digest": "sha256:d558878789decd5c7063dafab1853bb46d0d81bb3c9e262a98c02a62884436af",
       "replacements": 1,
-      "source_digest": "sha256:c7b376705c419e7caabeee321f52b0eed6f25e61085208a2379f5c7f2a88762a"
+      "source_digest": "sha256:12700d9b0dcb0d10f60363a34c4d18c07efc5e09846a7cc0bf9cf37eca52383f"
     },
     {
       "path": "docs/history/STATUS-M0.5-snapshot.md",
@@ -191,9 +209,9 @@
     },
     {
       "path": "docs/releasing.md",
-      "projected_digest": "sha256:fea6022e52b50b910540a37e4a8bb1fd71a18dccc6088bf9a9e41a5f8a06b9e5",
-      "replacements": 2,
-      "source_digest": "sha256:66f2a10f13f9d7e8dc2ad50bb0b57fc63eda08af678a761669f867c8a1af2445"
+      "projected_digest": "sha256:bea4a964aa38b068f92d9b1175bc4e53e05c8830aedfc3d1adfa8bfc0cc1f36d",
+      "replacements": 1,
+      "source_digest": "sha256:bf9eadec85af9c5829d2292a1f089bb4f0ebaa69b5e98567ebabba1492d772d3"
     },
     {
       "path": "docs/security-gate.md",
@@ -203,9 +221,15 @@
     },
     {
       "path": "spec/environment.md",
-      "projected_digest": "sha256:ca4377b4d64f6c082572c6d4a1a1ac42fbf9679b25e2f807f5d614cb84eeb496",
+      "projected_digest": "sha256:c5869a5839d14cb35c0c9a8bd80e9327ef83a174abc04fc6078158a9f65f39c2",
       "replacements": 2,
-      "source_digest": "sha256:b24094346a8d0e5c17b1a1399d4c5dcd6b65c70b3aeeb7fc2d3ce65d442f7b26"
+      "source_digest": "sha256:4fff72083e990317c164aa017804d4dc35c18287debcc751ab203225fee2fb35"
+    },
+    {
+      "path": "spec/protocol-evolution.md",
+      "projected_digest": "sha256:b6dcb5fdd5b8b46f1b2a31ecbc0a1e9e718b34b0a66ea872ed2b82c2f675b532",
+      "replacements": 2,
+      "source_digest": "sha256:3a815ab5b0c0a9b872e07cc694b5b9054cd687a25a136c5d5b59603fa667e48f"
     },
     {
       "path": "tests/README.md",

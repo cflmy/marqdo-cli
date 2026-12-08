@@ -11,6 +11,7 @@
 //! `not_loaded` (unverified), never `missing`.
 
 use marqdo_span::Span;
+use marqdo_value::guidance::{Applicability, Candidate, Guidance, RetrySafety, Suggestion};
 use marqdo_value::{codes, Diagnostic};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -352,6 +353,28 @@ fn reference_issues(
                 Diagnostic::warning(code, Some(reference.span), message)
             };
             diagnostic = diagnostic.with_hint(hint);
+            if reference.state == ReferenceState::Ambiguous {
+                let candidates = reference
+                    .candidates
+                    .iter()
+                    .take(5)
+                    .map(|candidate| Candidate::new(candidate.to_string()))
+                    .collect::<Vec<_>>();
+                let guidance = Guidance::new(format!(
+                    "reference `{}` matches {} exact headings; choosing a target                      automatically could bind the wrong document",
+                    reference.url,
+                    reference.candidates.len()
+                ))
+                .with_retry(RetrySafety::Conditional)
+                .with_suggestion(Suggestion::ChooseCandidate {
+                    applicability: Applicability::Ambiguous,
+                    message: "use the full exact anchor/anchor identity, or rename one of the                               headings; no candidate was chosen for you"
+                        .to_string(),
+                    candidates,
+                })
+                .with_reference("reference resolution", "spec/analysis.md#5-reference-resolution");
+                diagnostic = diagnostic.with_guidance(guidance);
+            }
             issues.push(ReferenceIssue {
                 module: reference.source.clone(),
                 diagnostic,

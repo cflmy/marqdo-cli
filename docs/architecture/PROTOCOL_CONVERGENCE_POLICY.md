@@ -1,5 +1,12 @@
 # Protocol convergence policy (pre-stable)
 
+> Growth inside one generation is governed by
+> [protocol-evolution.md](../../spec/protocol-evolution.md) and
+> [ADR-0075](../adr/0075-protocol-evolution-stable-core-open-extensions.md).
+> This policy still governs the one-current-contract-per-boundary rule: an added
+> capability does not create a second live path, and a generation changes only
+> through the ADR procedure.
+
 Status: **current contributor policy**. Owner: architecture review. Authority:
 [ADR-0068](../adr/0068-single-current-public-contracts.md), adopted for
 [issue #8](https://github.com/cflmy/marqdo-cli/issues) before the first

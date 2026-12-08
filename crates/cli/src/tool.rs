@@ -16,8 +16,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 const SCHEMA: &str = "marqdo.cli-tool";
-pub(crate) const PROTOCOL_VERSION: u32 = 1;
-const RECORD_VERSION: u32 = 2;
+pub(crate) const PROTOCOL_VERSION: u32 = 2;
+const RECORD_VERSION: u32 = 3;
 const MAX_BUNDLE_FILES: usize = 4096;
 const MAX_BUNDLE_BYTES: u64 = 256 * 1024 * 1024;
 
@@ -40,26 +40,27 @@ struct ToolManifest {
     requires: Requirements,
 }
 
+/// One Tool requirement for one public protocol.
+///
+/// `generation` names the incompatible core contract; `features` names only the
+/// independently consumable capabilities the tool actually uses. Missing
+/// capability features are optional by definition; a missing required feature
+/// rejects installation before any command runs.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProtocolRequirement {
+    generation: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    features: Vec<String>,
+}
+
+/// Tool protocol requirements (`requires` in `tool.json`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Requirements {
     api_revision: u32,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "read_requirement"
-    )]
-    analysis: Option<u32>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "read_requirement"
-    )]
-    observation: Option<u32>,
-}
-
-fn read_requirement<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Option<u32>, D::Error> {
-    u32::deserialize(reader).map(Some)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    protocols: BTreeMap<String, ProtocolRequirement>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -242,28 +243,72 @@ fn validate_manifest(manifest: &ToolManifest) -> Result<(), String> {
 }
 
 fn validate_requirements(requires: &Requirements) -> Result<(), String> {
-    for (name, requested, current) in [
-        ("api_revision", Some(requires.api_revision), API_REVISION),
-        (
-            "analysis",
-            requires.analysis,
-            crate::analysis::SCHEMA_VERSION,
-        ),
-        (
-            "observation",
-            requires.observation,
-            crate::observation::SCHEMA_VERSION,
-        ),
-    ] {
-        if let Some(requested) = requested {
-            if requested != current {
+    if requires.api_revision != API_REVISION {
+        return Err(format!(
+            "tool.protocol_incompatible: tool requires api_revision {}, this CLI provides {API_REVISION}; rebuild the tool for the current Tool Protocol",
+            requires.api_revision
+        ));
+    }
+    for (protocol, requirement) in &requires.protocols {
+        let Some(current) = crate::capabilities::protocol_generation(protocol) else {
+            return Err(format!(
+                "tool.protocol_unsupported: tool requires unknown protocol `{protocol}`; this CLI reports {}. Remove the requirement or rebuild the tool against a reported protocol",
+                crate::capabilities::REQUIRABLE_PROTOCOLS.join(", ")
+            ));
+        };
+        if requirement.generation != current {
+            return Err(format!(
+                "tool.protocol_incompatible: tool requires `{protocol}` generation {}, this CLI provides generation {current}; upgrade the marqdo CLI or rebuild the tool for the current generation",
+                requirement.generation
+            ));
+        }
+        let known = crate::capabilities::protocol_features(protocol).unwrap_or(&[]);
+        let mut previous: Option<&str> = None;
+        for feature in &requirement.features {
+            if let Some(previous) = previous {
+                if previous >= feature.as_str() {
+                    return Err(format!(
+                        "tool.manifest: `{protocol}` required features must be unique and sorted; found `{previous}` before `{feature}`"
+                    ));
+                }
+            }
+            previous = Some(feature.as_str());
+            if !known.contains(&feature.as_str()) {
+                let provided = if known.is_empty() {
+                    "none".to_string()
+                } else {
+                    known.join(", ")
+                };
                 return Err(format!(
-                    "tool.protocol_incompatible: tool requires {name} {requested}, this core provides {current}"
+                    "tool.capability_missing: tool requires `{feature}` from `{protocol}`, which this CLI does not provide; provided capabilities: {provided}"
                 ));
             }
         }
     }
     Ok(())
+}
+
+/// Bounded similarity check for a mistyped command candidate.
+fn similar_command(requested: &str, candidate: &str) -> bool {
+    if requested == candidate {
+        return false;
+    }
+    let left: Vec<char> = requested.chars().collect();
+    let right: Vec<char> = candidate.chars().collect();
+    let mut previous: Vec<usize> = (0..=right.len()).collect();
+    for (row, left_char) in left.iter().enumerate() {
+        let mut current = vec![row + 1];
+        for (column, right_char) in right.iter().enumerate() {
+            let cost = usize::from(left_char != right_char);
+            current.push(
+                (previous[column + 1] + 1)
+                    .min(current[column] + 1)
+                    .min(previous[column] + cost),
+            );
+        }
+        previous = current;
+    }
+    previous[right.len()] <= 2
 }
 
 fn is_valid_command(command: &str) -> bool {
@@ -540,9 +585,49 @@ pub fn dispatch(args: &[OsString]) -> i32 {
             return 1;
         }
         Err(_) => {
-            eprintln!(
-                "error: unknown command `{command}`; install a tool with `marqdo tool install <tool.json>`"
-            );
+            let candidates: Vec<marqdo_value::guidance::Candidate> = BUILTIN_COMMANDS
+                .iter()
+                .filter(|builtin| similar_command(command.as_ref(), builtin))
+                .take(5)
+                .map(|builtin| {
+                    marqdo_value::guidance::Candidate::new(format!("marqdo {builtin}"))
+                        .with_detail("built-in command")
+                })
+                .collect();
+            let mut guidance = marqdo_value::guidance::Guidance::new(format!(
+                "`{command}` is not a built-in command and no installed tool registers it; \
+                 the CLI did not guess a near name"
+            ))
+            .with_retry(marqdo_value::guidance::RetrySafety::Conditional)
+            .with_suggestion(marqdo_value::guidance::Suggestion::Inspect {
+                applicability: marqdo_value::guidance::Applicability::Exact,
+                message: "read the current command list".to_string(),
+                argv: Some(vec!["marqdo".to_string(), "--help".to_string()]),
+            })
+            .with_suggestion(marqdo_value::guidance::Suggestion::ResolveDependency {
+                applicability: marqdo_value::guidance::Applicability::Likely,
+                message: "if this command belongs to a component, install its Tool bundle \
+                          with `marqdo tool install <tool.json>`, then list installed tools \
+                          with `marqdo tool list`; installation is not an authorization"
+                    .to_string(),
+            });
+            if !candidates.is_empty() {
+                guidance =
+                    guidance.with_suggestion(marqdo_value::guidance::Suggestion::ChooseCandidate {
+                        applicability: marqdo_value::guidance::Applicability::Likely,
+                        message: "these real built-in commands are similar to the requested \
+                                  name"
+                            .to_string(),
+                        candidates,
+                    });
+            }
+            let diagnostic = marqdo_value::Diagnostic::error(
+                marqdo_value::codes::CLI_UNKNOWN_COMMAND,
+                None,
+                format!("unknown command `{command}`"),
+            )
+            .with_guidance(guidance);
+            eprint!("{}", crate::output::render_standalone(&diagnostic));
             return 2;
         }
     };

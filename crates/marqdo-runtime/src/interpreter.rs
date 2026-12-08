@@ -264,6 +264,8 @@ impl<'a> Interpreter<'a> {
         args: Vec<EvaluatedArg>,
         call_span: Option<Span>,
     ) -> Result<BoundArgs, RuntimeError> {
+        let parameters = describe_parameters(&function.params);
+        let inferred = function.signature != marqdo_ir::SignatureKind::Explicit;
         let mut provided: BTreeMap<String, Value> = BTreeMap::new();
         let mut positional = 0usize;
         for arg in args {
@@ -273,7 +275,10 @@ impl<'a> Interpreter<'a> {
                         return Err(RuntimeError::new(
                             ErrorCategory::Arity,
                             Some(arg.span),
-                            format!("`{}` has no parameter named `{name}`", function.id.name),
+                            format!(
+                                "`{}` has no parameter named `{name}`; parameters are {parameters}",
+                                function.id.name
+                            ),
                         ));
                     }
                     if provided.insert(name.clone(), arg.value).is_some() {
@@ -285,12 +290,14 @@ impl<'a> Interpreter<'a> {
                     }
                 }
                 None => {
-                    if function.signature != marqdo_ir::SignatureKind::Explicit {
+                    if inferred {
                         return Err(RuntimeError::new(
                             ErrorCategory::Arity,
                             Some(arg.span),
                             format!(
-                                "`{}` has an inferred signature and only accepts named arguments",
+                                "`{}` has an inferred signature and only accepts named arguments; \
+                                 parameters are {parameters}; declare `params({parameters})` for \
+                                 positional calls",
                                 function.id.name
                             ),
                         ));
@@ -300,7 +307,7 @@ impl<'a> Interpreter<'a> {
                             ErrorCategory::Arity,
                             Some(arg.span),
                             format!(
-                                "`{}` accepts at most {} positional argument(s)",
+                                "`{}` accepts at most {} positional argument(s); parameters are {parameters}",
                                 function.id.name,
                                 function.params.len()
                             ),
@@ -332,7 +339,7 @@ impl<'a> Interpreter<'a> {
                             ErrorCategory::Arity,
                             call_span,
                             format!(
-                                "`{}` is missing required argument `{}`",
+                                "`{}` is missing required argument `{}`; parameters are {parameters}",
                                 function.id.name, param.name
                             ),
                         ));
@@ -1030,12 +1037,44 @@ impl<'a> Interpreter<'a> {
     }
 }
 
+/// Render one Markdown function parameter list for an arity diagnostic.
+fn describe_parameters(params: &[marqdo_ir::Param]) -> String {
+    if params.is_empty() {
+        return "none".to_string();
+    }
+    params
+        .iter()
+        .map(|param| match &param.type_annotation {
+            Some(annotation) => format!("{}: {annotation}", param.name),
+            None => param.name.clone(),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Render one builtin parameter list for an arity diagnostic.
+fn describe_builtin_parameters(builtin: &'static builtins::Builtin) -> String {
+    builtin
+        .params
+        .iter()
+        .map(|param| {
+            if param.required {
+                param.name.to_string()
+            } else {
+                format!("{}?", param.name)
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// Bind already-evaluated arguments to a builtin parameter list.
 fn bind_builtin_args(
     builtin: &'static builtins::Builtin,
     args: Vec<EvaluatedArg>,
     span: Option<Span>,
 ) -> Result<BTreeMap<String, Value>, RuntimeError> {
+    let parameters = describe_builtin_parameters(builtin);
     let mut provided = BTreeMap::new();
     let mut positional = 0usize;
     for arg in args {
@@ -1045,7 +1084,10 @@ fn bind_builtin_args(
                     return Err(RuntimeError::new(
                         ErrorCategory::Arity,
                         Some(arg.span),
-                        format!("`{}` has no parameter named `{name}`", builtin.name),
+                        format!(
+                            "`{}` has no parameter named `{name}`; parameters are {parameters}",
+                            builtin.name
+                        ),
                     ));
                 }
                 provided.insert(name.clone(), arg.value);
@@ -1056,7 +1098,7 @@ fn bind_builtin_args(
                         ErrorCategory::Arity,
                         Some(arg.span),
                         format!(
-                            "`{}` accepts at most {} argument(s)",
+                            "`{}` accepts at most {} argument(s); parameters are {parameters}",
                             builtin.name,
                             builtin.params.len()
                         ),
@@ -1073,7 +1115,7 @@ fn bind_builtin_args(
                 ErrorCategory::Arity,
                 span,
                 format!(
-                    "`{}` is missing required argument `{}`",
+                    "`{}` is missing required argument `{}`; parameters are {parameters}",
                     builtin.name, param.name
                 ),
             ));

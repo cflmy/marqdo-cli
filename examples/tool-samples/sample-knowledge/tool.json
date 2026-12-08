@@ -1,12 +1,19 @@
 {
   "schema": "marqdo.cli-tool",
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "demo.sample-knowledge",
   "version": "0.1.0",
   "command": "sample-knowledge",
   "entrypoint": "bin/sample-knowledge",
   "requires": {
     "api_revision": 1,
-    "analysis": 3
+    "protocols": {
+      "marqdo.analysis": {
+        "generation": 4,
+        "features": [
+          "marqdo.analysis.document_ast"
+        ]
+      }
+    }
   }
 }

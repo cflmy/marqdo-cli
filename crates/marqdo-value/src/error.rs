@@ -2,6 +2,8 @@
 
 use crate::codes;
 use crate::diagnostic::Diagnostic;
+use crate::extension::Extensions;
+use crate::guidance::{Applicability, Guidance, RetrySafety, Suggestion, GUIDANCE_CAPABILITY};
 use marqdo_span::Span;
 
 /// Category of a runtime failure. Each category maps to a stable diagnostic
@@ -122,7 +124,7 @@ pub struct CallFrame {
 }
 
 /// A structured runtime failure.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RuntimeError {
     /// Failure category.
     pub category: ErrorCategory,
@@ -144,8 +146,18 @@ pub struct RuntimeError {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cause: Option<Box<RuntimeError>>,
     /// Effect trace recorded by the host, when available.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub effect_trace: Vec<String>,
+    ///
+    /// Boxed so the public error stays cheap to move through `Result`; use
+    /// [`RuntimeError::push_effect`] and [`RuntimeError::effect_trace`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect_trace: Option<Box<Vec<String>>>,
+    /// Named, bounded capability payloads attached to this error.
+    ///
+    /// The public projection ([`RuntimeError::to_diagnostic`]) copies them, so
+    /// the same facts drive text, machine output and Observation. Internal
+    /// errors may carry guidance; consumers see only what the projection emits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extensions: Option<Box<Extensions>>,
 }
 
 impl RuntimeError {
@@ -159,7 +171,8 @@ impl RuntimeError {
             message: message.into().into_boxed_str(),
             frames: Vec::new(),
             cause: None,
-            effect_trace: Vec::new(),
+            effect_trace: None,
+            extensions: None,
         }
     }
 
@@ -194,6 +207,53 @@ impl RuntimeError {
         });
     }
 
+    /// Record one host effect fact.
+    pub fn push_effect(&mut self, effect: impl Into<String>) {
+        self.effect_trace
+            .get_or_insert_with(|| Box::new(Vec::new()))
+            .push(effect.into());
+    }
+
+    /// Recorded host effect facts, empty when none were recorded.
+    pub fn effect_trace(&self) -> &[String] {
+        self.effect_trace
+            .as_deref()
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    /// Attach structured guidance as the official non-critical extension.
+    ///
+    /// The projection copies it onto the public diagnostic; the core failure
+    /// identity and state are unchanged. Invalid producer-side guidance never
+    /// rewrites the failure: debug builds assert and release builds keep the
+    /// correct error without the optional payload.
+    pub fn with_guidance(mut self, guidance: Guidance) -> Self {
+        if let Ok(entry) = guidance.to_extension() {
+            let extensions = self
+                .extensions
+                .get_or_insert_with(|| Box::new(Extensions::new()));
+            if extensions
+                .insert_replace(GUIDANCE_CAPABILITY, entry)
+                .is_ok()
+            {
+                return self;
+            }
+        }
+        debug_assert!(
+            false,
+            "guidance violates the {GUIDANCE_CAPABILITY} contract"
+        );
+        self
+    }
+
+    /// Read the structured guidance attached to this error, if any.
+    pub fn guidance(&self) -> Option<Guidance> {
+        Guidance::from_extensions(self.extensions.as_deref()?)
+            .ok()
+            .flatten()
+    }
+
     /// Add a cause.
     pub fn with_cause(mut self, cause: RuntimeError) -> Self {
         self.cause = Some(Box::new(cause));
@@ -206,6 +266,12 @@ impl RuntimeError {
     }
 
     /// Render as a user facing diagnostic.
+    ///
+    /// The public projection keeps the stable code, source location, call
+    /// frames and cause chain. When the producing layer attached structured
+    /// guidance it is copied unchanged; otherwise this method derives the
+    /// conservative category guidance below. Either way the diagnostic stays a
+    /// failure: guidance never turns it into success.
     pub fn to_diagnostic(&self) -> Diagnostic {
         let mut diag = Diagnostic::error(self.code(), self.span, self.message.clone());
         for frame in &self.frames {
@@ -214,7 +280,89 @@ impl RuntimeError {
         if let Some(cause) = &self.cause {
             diag = diag.with_related(cause.span, format!("caused by: {}", cause.message));
         }
+        if let Some(extensions) = &self.extensions {
+            diag.extensions = (**extensions).clone();
+        } else if let Some(guidance) = self.category_guidance() {
+            diag = diag.with_guidance(guidance);
+        }
         diag
+    }
+
+    /// Conservative recovery guidance the runtime layer can prove from the
+    /// category and message alone. Domain layers should attach more specific
+    /// guidance when they know real signatures, candidates or effect state.
+    fn category_guidance(&self) -> Option<Guidance> {
+        use ErrorCategory::*;
+        let reason = self.message.to_string();
+        let guidance = match self.category {
+            Arity => Guidance::new(reason)
+                .with_retry(RetrySafety::Conditional)
+                .with_suggestion(Suggestion::Inspect {
+                    applicability: Applicability::Likely,
+ message: "query the real signature with `marqdo inspect FILE --signature` and pass exactly the declared parameters"
+                        .to_string(),
+                    argv: None,
+                }),
+            Type | UnknownField | IndexOutOfBounds | DivisionByZero => {
+                Guidance::new(reason)
+                    .with_retry(RetrySafety::Conditional)
+                    .with_suggestion(Suggestion::Inspect {
+                        applicability: Applicability::Likely,
+ message: "check the operation's input and type with a supported `marqdo inspect`/`check` query before re-running"
+                            .to_string(),
+                        argv: None,
+                    })
+            }
+            UnknownSymbol | Uninitialized | NotCallable | RefAmbiguous => {
+                Guidance::new(reason)
+                    .with_retry(RetrySafety::Conditional)
+                    .with_suggestion(Suggestion::Inspect {
+                        applicability: Applicability::Likely,
+ message: "query the real visible definitions or signature; do not guess a name"
+                            .to_string(),
+                        argv: None,
+                    })
+            }
+            PermissionDenied => Guidance::new(reason)
+                .with_retry(RetrySafety::Unknown)
+                .with_suggestion(Suggestion::RequestAuthorization {
+                    applicability: Applicability::Exact,
+ message: "the operation was denied; request only the named capability through the supported grant path, or use a no-privilege alternative. Do not disable isolation to retry."
+                        .to_string(),
+                }),
+            ResourceExhausted => Guidance::new(reason)
+                .with_retry(RetrySafety::Unsafe)
+                .with_suggestion(Suggestion::Report {
+                    applicability: Applicability::Likely,
+ message: "reduce the workload or adjust the specific documented budget through its supported option; do not disable the limit or assume the operation had no effects."
+                        .to_string(),
+                }),
+            KernelUnavailable | PluginAbi | PluginFailure | ForeignFailure => {
+                Guidance::new(reason)
+                    .with_retry(RetrySafety::Unknown)
+                    .with_suggestion(Suggestion::ResolveDependency {
+                        applicability: Applicability::Likely,
+ message: "verify the installed component identity/ABI and the actual platform; do not relax integrity, ABI or platform checks to retry"
+                            .to_string(),
+                    })
+            }
+            Observation | HostError => Guidance::new(reason)
+                .with_retry(RetrySafety::Unsafe)
+                .with_suggestion(Suggestion::Report {
+                    applicability: Applicability::Unknown,
+ message: "the execution outcome or side effects may be unknown; inspect the real state before any retry and report the failure with the product version and stderr."
+                        .to_string(),
+                }),
+            Internal | MathUnsupported | ResourceUnsupported | ResourceFault
+            | ResourceClosed | MemoryFault => Guidance::new(reason)
+                .with_retry(RetrySafety::Unknown)
+                .with_suggestion(Suggestion::Report {
+                    applicability: Applicability::Unknown,
+ message: "stop safely and report this failure with the product version, platform and a minimal reproduction; do not retry blindly."
+                        .to_string(),
+                }),
+        };
+        Some(guidance)
     }
 }
 

@@ -311,7 +311,7 @@ fn environment_report_contract_is_documented_once() {
     let spec = read(&root.join("spec/environment.md"));
     for needle in [
         "marqdo.environment",
-        "schema_version: 1",
+        "schema_version: 2",
         "inspect --environment",
         "MARQDO_BUILD_SOURCE_SHA",
         "env.stdlib_digest_mismatch",
@@ -429,5 +429,93 @@ fn runtime_document_access_contract_is_documented_once() {
     assert!(
         developers.contains("document-access.md"),
         "docs/developers/README.md does not point at the runtime document access spec"
+    );
+}
+
+/// The shipped release record must name the workspace version, so an archive
+/// cannot carry a stale support matrix (marqdo-cli#26).
+#[test]
+fn release_records_name_the_current_workspace_version() {
+    let root = repo_root();
+    let version = env!("CARGO_PKG_VERSION");
+    let compatibility = read(&root.join("COMPATIBILITY.md"));
+    assert!(
+        compatibility.contains(&format!("Snapshot: product version **`{version}`**")),
+        "COMPATIBILITY.md does not name the workspace version {version}"
+    );
+    assert!(
+        !compatibility.contains("Snapshot: product version **`3.0.0-rc.7`**"),
+        "COMPATIBILITY.md still carries a stale snapshot version"
+    );
+
+    let limits = read(&root.join("docs/developers/release-limits.md"));
+    assert!(
+        limits.contains(&format!("# Marqdo {version} — known limitations")),
+        "docs/developers/release-limits.md does not name the workspace version {version}"
+    );
+
+    let readme = read(&root.join("README.md"));
+    assert!(
+        readme.contains(&format!("version **`{version}`**")),
+        "README.md does not name the workspace version {version}"
+    );
+
+    let developers = read(&root.join("docs/developers/README.md"));
+    assert!(
+        developers.contains(&format!("**`{version}`**")),
+        "docs/developers/README.md does not name the workspace version {version}"
+    );
+
+    let status = read(&root.join("docs/STATUS.md"));
+    assert!(
+        status.contains(&format!("product version **`{version}`**")),
+        "docs/STATUS.md does not name the workspace version {version}"
+    );
+}
+
+/// The release platform matrix must use the declared status vocabulary and the
+/// real target triples, and must not regress to the retired Linux-only claims.
+#[test]
+fn release_platform_matrix_uses_the_declared_status_vocabulary() {
+    let compatibility = read(&repo_root().join("COMPATIBILITY.md"));
+    let matrix = compatibility
+        .split("## Release platform matrix")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .expect("COMPATIBILITY.md has no Release platform matrix section");
+    for status in [
+        "supported",
+        "build-verified",
+        "not-applicable",
+        "unsupported",
+    ] {
+        assert!(
+            matrix.contains(status),
+            "release platform matrix does not use the `{status}` status"
+        );
+    }
+    for target in [
+        "x86_64-unknown-linux-gnu",
+        "x86_64-pc-windows-msvc",
+        "aarch64-apple-darwin",
+    ] {
+        assert!(
+            matrix.contains(target),
+            "release platform matrix does not name the published target {target}"
+        );
+    }
+    for retired in [
+        "only the Linux x86_64 archive is",
+        "macOS/Windows native artifacts are not",
+        "the Windows lane is a Linux-hosted compile gate only",
+    ] {
+        assert!(
+            !compatibility.contains(retired),
+            "COMPATIBILITY.md still carries the retired claim `{retired}`"
+        );
+    }
+    assert!(
+        matrix.contains("not a full support claim") || matrix.contains("no product support claim"),
+        "a native build/smoke PASS must not be presented as full support"
     );
 }

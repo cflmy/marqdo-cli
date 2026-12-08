@@ -20,27 +20,35 @@ marqdo-view/
   examples/
 ```
 
-`tool.json` for the `3.0.0-rc.7` candidate:
+`tool.json` for the `3.1.1-beta.1` candidate:
 
 ```json
 {
   "schema": "marqdo.cli-tool",
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "marqdo-view",
   "version": "0.1.0",
   "command": "view",
   "entrypoint": "bin/marqdo-view",
-  "requires": {"api_revision": 1, "analysis": 3, "observation": 1}
+  "requires": {
+    "api_revision": 1,
+    "protocols": {
+      "marqdo.analysis": {"generation": 4, "features": ["marqdo.analysis.document_ast"]},
+      "marqdo.observation": {"generation": 2, "features": ["marqdo.observation.lifecycle"]}
+    }
+  }
 }
 ```
 
 - `version` is the **tool's** SemVer. It identifies the artifact; it does not
   promise compatibility with retired core protocols.
-- `requires.api_revision` is required and must equal the current core revision.
-- `requires.analysis` and `requires.observation` are optional. Declare one only
-  when the tool consumes that contract, and declare it as a **single exact
-  integer**; arrays, ranges and "highest shared version" negotiation do not
-  exist.
+- `requires.api_revision` is required and must equal the current dispatch generation (1).
+- `requires.protocols` is optional. Declare an entry only when the tool
+  consumes that contract: the current protocol `generation` plus the exact,
+  sorted capability `features` the tool needs. Arrays, ranges, "highest shared
+  version" negotiation and retired integer fields do not exist. A missing
+  generation or capability rejects installation before dispatch with the real
+  identity and an upgrade path.
 - A mismatched requirement fails install and dispatch with
   `tool.protocol_incompatible`; there is no negotiation and no fallback.
 - `command` must match `^[a-z][a-z0-9-]*$` and must not collide with a built-in
@@ -103,7 +111,7 @@ the event stream on stdout and an atomic JSON snapshot in one invocation:
 
 Consume the stdout line stream as NDJSON; do not pass another `--output` in the
 same invocation. Every event carries `schema: "marqdo.observation"` and
-`schema_version: 1`; read `stream.opened` for the capture policy and reject any
+`schema_version: 2`; read `stream.opened` for the capture policy and reject any
 other format identifier. The JSON snapshot wraps the same events, so a consumer
 must not treat it as a second protocol or renumber them. A tool server may
 convert the stream to its own SSE/websocket transport; the CLI never implements

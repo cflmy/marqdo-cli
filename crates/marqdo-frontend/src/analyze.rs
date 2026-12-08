@@ -144,7 +144,15 @@ fn analyze_source_inner(
             diagnostics.extend(sig.diagnostics.clone());
             params = sig.params.clone();
         }
-        let inference = infer::infer(&mapped.stmts, explicit, &import_names);
+        let inference = infer::infer_in_function(
+            &mapped.stmts,
+            explicit,
+            &import_names,
+            Some(&infer::ExecContext {
+                function: &scope.id.name,
+                heading_span: scope.heading_span,
+            }),
+        );
         diagnostics.extend(inference.diagnostics);
         if kind == SignatureKind::Inferred && !inference.params.is_empty() {
             diagnostics.push(Diagnostic::warning(

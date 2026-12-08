@@ -5,6 +5,7 @@
 //! serializes this model once; the file writer and the Observation digest use
 //! the same bytes.
 
+use marqdo_value::Extensions;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -41,6 +42,11 @@ pub struct Analysis {
     pub modules: Vec<ModuleAnalysis>,
     /// Deterministic diagnostics.
     pub diagnostics: Vec<DiagnosticRecord>,
+    /// Named, bounded capability payloads for the Analysis document itself.
+    /// Absent and empty have the same meaning; this is not the static
+    /// `project.extensions` identity list.
+    #[serde(skip_serializing_if = "Extensions::is_empty")]
+    pub extensions: Extensions,
 }
 
 /// Producer identity.
@@ -337,4 +343,7 @@ pub struct DiagnosticRecord {
     pub message: String,
     /// Hints.
     pub hints: Vec<String>,
+    /// Named, bounded capability payloads attached to this diagnostic.
+    #[serde(skip_serializing_if = "Extensions::is_empty")]
+    pub extensions: Extensions,
 }

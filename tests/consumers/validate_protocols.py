@@ -35,12 +35,18 @@ def load_schema(name):
 
 
 EVENT_SCHEMA_ID = "https://marqdo.dev/schemas/observation-event.schema.json"
+EXTENSION_SCHEMA_ID = "https://marqdo.dev/schemas/extension.schema.json"
 
 
 def validator(schema):
     event = load_schema("observation-event.schema.json")
+    extension = load_schema("extension.schema.json")
     if Registry is not None:
-        registry = Registry().with_resource(EVENT_SCHEMA_ID, Resource.from_contents(event))
+        registry = (
+            Registry()
+            .with_resource(EVENT_SCHEMA_ID, Resource.from_contents(event))
+            .with_resource(EXTENSION_SCHEMA_ID, Resource.from_contents(extension))
+        )
         return Draft202012Validator(schema, registry=registry)
     # jsonschema < 4.18 (Debian bookworm's python3-jsonschema).
     from jsonschema import RefResolver
@@ -48,6 +54,8 @@ def validator(schema):
     store = {
         EVENT_SCHEMA_ID: event,
         "observation-event.schema.json": event,
+        EXTENSION_SCHEMA_ID: extension,
+            "extension.schema.json": extension,
     }
     resolver = RefResolver.from_schema(schema, store=store)
     return Draft202012Validator(schema, resolver=resolver)
@@ -73,12 +81,56 @@ def semantic_error(document):
     return None
 
 
+CURRENT_PROTOCOLS = {
+    "marqdo.analysis": 4,
+    "marqdo.observation": 2,
+    "marqdo.diagnostic": 1,
+}
+
+
+def tool_semantic_error(tool):
+    """Validate Tool requirements the JSON Schema cannot express."""
+    requires = tool.get("requires") or {}
+    protocols = requires.get("protocols") or {}
+    for protocol, requirement in protocols.items():
+        current = CURRENT_PROTOCOLS.get(protocol)
+        if current is None:
+            return f"unknown protocol `{protocol}`"
+        if requirement.get("generation") != current:
+            return f"generation mismatch for `{protocol}`"
+        features = requirement.get("features") or []
+        if features != sorted(set(features)):
+            return f"features for `{protocol}` are not unique and sorted"
+    return None
+
+
+def require_tool_rejected(document, label):
+    schema_errors = list(validator(load_schema("cli-tool.schema.json")).iter_errors(document))
+    error = tool_semantic_error(document)
+    if not schema_errors and error is None:
+        raise SystemExit(f"{label}: expected schema or tool validation to fail")
+
+
 def require_rejected(schema_name, document, label):
     """A mutation must be rejected by the schema or the semantic validator."""
     schema_errors = list(validator(load_schema(schema_name)).iter_errors(document))
     error = semantic_error(document)
     if not schema_errors and error is None:
         raise SystemExit(f"{label}: expected schema or semantic validation to fail")
+
+
+def strict_loads(text, label):
+    """Parse JSON rejecting duplicate object keys instead of last-value-wins."""
+
+    def no_duplicates(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"{label}: duplicate JSON key {key!r}")
+            result[key] = value
+        return result
+
+    return json.loads(text, object_pairs_hook=no_duplicates)
 
 
 def drop(document, path):
@@ -94,9 +146,12 @@ def main():
             "usage: validate_protocols.py ANALYSIS.json OBSERVATION.json TOOL.json"
         )
     analysis_path, observation_path, tool_path = map(pathlib.Path, sys.argv[1:])
-    analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
-    observation = json.loads(observation_path.read_text(encoding="utf-8"))
-    tool = json.loads(tool_path.read_text(encoding="utf-8"))
+    try:
+        analysis = strict_loads(analysis_path.read_text(encoding="utf-8"), "analysis")
+        observation = strict_loads(observation_path.read_text(encoding="utf-8"), "observation")
+        tool = strict_loads(tool_path.read_text(encoding="utf-8"), "tool")
+    except ValueError as error:
+        raise SystemExit(str(error))
 
     analysis_schema = "analysis.schema.json"
     require_valid(analysis_schema, analysis, "analysis")
@@ -134,8 +189,61 @@ def main():
 
     # Negative mutations: structure, version and traversal must fail closed.
     bad = copy.deepcopy(analysis)
-    bad["schema_version"] = 2
-    require_invalid(analysis_schema, bad, "analysis unsupported version")
+    bad["schema_version"] = 3
+    require_invalid(analysis_schema, bad, "analysis pre-switch generation")
+
+    # Extension wrapper positive/negative matrix (issue #161 §10 and #13).
+    good = copy.deepcopy(analysis)
+    good["extensions"] = {
+        "com.example.probe": {"critical": False, "data": {"sample": [1, 2]}}
+    }
+    require_valid(analysis_schema, good, "analysis unknown non-critical extension")
+    error = semantic_error(good)
+    if error is not None:
+        raise SystemExit(f"analysis: unknown non-critical extension rejected: {error}")
+
+    bad = copy.deepcopy(good)
+    bad["extensions"]["com.example.probe"]["critical"] = True
+    require_rejected(analysis_schema, bad, "analysis unknown critical extension")
+
+    bad = copy.deepcopy(good)
+    bad["extensions"] = {"Not A Capability": {"critical": False, "data": None}}
+    require_invalid(analysis_schema, bad, "analysis invalid capability identity")
+
+    bad = copy.deepcopy(good)
+    bad["extensions"]["com.example.probe"]["extra"] = 1
+    require_invalid(analysis_schema, bad, "analysis extension wrapper extra member")
+
+    bad = copy.deepcopy(good)
+    bad["extensions"] = {
+        f"com.example.cap-{index}": {"critical": False, "data": index}
+        for index in range(65)
+    }
+    require_rejected(analysis_schema, bad, "analysis too many extensions")
+
+    bad = copy.deepcopy(good)
+    bad["extensions"]["com.example.probe"]["data"] = "x" * (256 * 1024 + 1)
+    require_rejected(analysis_schema, bad, "analysis oversized extension data")
+
+    bad = copy.deepcopy(good)
+    deep = None
+    for _ in range(40):
+        deep = [deep]
+    bad["extensions"]["com.example.probe"]["data"] = deep
+    require_rejected(analysis_schema, bad, "analysis over-deep extension data")
+
+    # A duplicate capability identity is rejected while decoding, before any
+    # map can silently keep the last value.
+    duplicate = json.dumps(analysis)
+    duplicate = duplicate[:-1] + (
+        ',"extensions":{"marqdo.diagnostic.guidance":{"critical":false,"data":{}},'
+        '"marqdo.diagnostic.guidance":{"critical":false,"data":{}}}}'
+    )
+    try:
+        strict_loads(duplicate, "analysis duplicate")
+        raise SystemExit("analysis duplicate extension identity was accepted")
+    except ValueError:
+        pass
 
     bad = copy.deepcopy(analysis)
     bad.pop("modules", None)
@@ -220,6 +328,27 @@ def main():
     )
     require_rejected(analysis_schema, bad, "analysis successful output with an error")
 
+    # Extension events: the stable carrier accepts one bounded entry and only
+    # after run.started; malformed carriers fail closed.
+    extension_event = copy.deepcopy(observation["events"][-1])
+    extension_event["kind"] = "extension"
+    extension_event["payload"] = {}
+    extension_event["extensions"] = {
+        "com.example.probe": {"critical": False, "data": {"elapsed_ns": 1}}
+    }
+    good_observation = copy.deepcopy(observation)
+    good_observation["events"].insert(len(good_observation["events"]) - 1, extension_event)
+    require_valid("observation-file.schema.json", good_observation, "observation extension event")
+
+    bad = copy.deepcopy(good_observation)
+    bad["events"][-2]["extensions"]["com.example.probe"]["critical"] = True
+    require_valid("observation-file.schema.json", bad, "observation critical extension shape")
+    bad = copy.deepcopy(good_observation)
+    bad["events"][-2]["payload"] = {"not": "empty"}
+    require_invalid(
+        "observation-file.schema.json", bad, "observation extension event non-empty payload"
+    )
+
     bad = copy.deepcopy(observation)
     bad["events"][0]["seq"] = "zero"
     require_invalid("observation-file.schema.json", bad, "observation event sequence type")
@@ -227,6 +356,52 @@ def main():
     bad = copy.deepcopy(observation)
     bad["events"][0]["schema"] = "marqdo.execution-events"
     require_invalid("observation-file.schema.json", bad, "retired event format")
+    # Tool requirements: generation plus canonical capability features.
+    good_tool = copy.deepcopy(tool)
+    good_tool["requires"] = {
+        "api_revision": 1,
+        "protocols": {
+            "marqdo.analysis": {
+                "generation": 4,
+                "features": ["marqdo.analysis.document_ast", "marqdo.diagnostic.guidance"],
+            }
+        },
+    }
+    require_valid("cli-tool.schema.json", good_tool, "tool current requirements")
+
+    bad = copy.deepcopy(good_tool)
+    bad["requires"]["analysis"] = 3
+    require_invalid("cli-tool.schema.json", bad, "tool retired integer requirement")
+
+    bad = copy.deepcopy(good_tool)
+    bad["requires"]["protocols"]["marqdo.analysis"]["generation"] = 3
+    require_tool_rejected(bad, "tool stale generation")
+
+    bad = copy.deepcopy(good_tool)
+    bad["requires"]["protocols"]["marqdo.unknown"] = {"generation": 1}
+    require_tool_rejected(bad, "tool unknown protocol")
+
+    bad = copy.deepcopy(good_tool)
+    bad["requires"]["protocols"]["marqdo.analysis"]["features"] = [
+        "marqdo.analysis.not_a_real_capability"
+    ]
+    # The consumer cannot know the CLI's feature list; installation does. The
+    # schema still keeps the identity shape closed.
+    require_valid("cli-tool.schema.json", bad, "tool unknown capability shape")
+
+    bad = copy.deepcopy(good_tool)
+    bad["requires"]["protocols"]["marqdo.analysis"]["features"] = [
+        "marqdo.diagnostic.guidance",
+        "marqdo.analysis.document_ast",
+    ]
+    require_tool_rejected(bad, "tool unsorted capability features")
+    bad = copy.deepcopy(good_tool)
+    bad["requires"]["protocols"]["marqdo.analysis"]["features"] = [
+        "marqdo.analysis.document_ast",
+        "marqdo.analysis.document_ast",
+    ]
+    require_invalid("cli-tool.schema.json", bad, "tool duplicate capability features")
+
     bad = copy.deepcopy(tool)
     bad["requires"]["analysis"] = [3]
     require_invalid("cli-tool.schema.json", bad, "tool version requirement array")
@@ -238,6 +413,14 @@ def main():
     bad = copy.deepcopy(tool)
     bad["version"] = "not semver"
     require_invalid("cli-tool.schema.json", bad, "tool invalid version")
+
+    # Duplicate keys are rejected at every object depth by the boundary
+    # decoder, not only on the extension map itself.
+    try:
+        strict_loads('{"data":{"a":1,"a":2}}', "nested duplicate")
+        raise SystemExit("nested duplicate JSON keys were accepted")
+    except ValueError:
+        pass
 
     print(
         "validated analysis/observation/tool artifacts "

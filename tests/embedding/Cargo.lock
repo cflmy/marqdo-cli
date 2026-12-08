@@ -172,7 +172,7 @@ dependencies = [
 
 [[package]]
 name = "marqdo-expression"
-version = "3.1.0-beta.1"
+version = "3.1.1-beta.1"
 dependencies = [
  "marqdo-span",
  "num-bigint",
@@ -182,13 +182,14 @@ dependencies = [
 
 [[package]]
 name = "marqdo-frontend"
-version = "3.1.0-beta.1"
+version = "3.1.1-beta.1"
 dependencies = [
  "marqdo-expression",
  "marqdo-ir",
  "marqdo-markdown",
  "marqdo-span",
  "marqdo-value",
+ "serde_json",
  "sha2",
  "unicode-ident",
  "unicode-normalization",
@@ -196,7 +197,7 @@ dependencies = [
 
 [[package]]
 name = "marqdo-host-contract"
-version = "3.1.0-beta.1"
+version = "3.1.1-beta.1"
 dependencies = [
  "marqdo-span",
  "marqdo-value",
@@ -204,7 +205,7 @@ dependencies = [
 
 [[package]]
 name = "marqdo-ir"
-version = "3.1.0-beta.1"
+version = "3.1.1-beta.1"
 dependencies = [
  "marqdo-expression",
  "marqdo-span",
@@ -213,7 +214,7 @@ dependencies = [
 
 [[package]]
 name = "marqdo-markdown"
-version = "3.1.0-beta.1"
+version = "3.1.1-beta.1"
 dependencies = [
  "comrak",
  "marqdo-span",
@@ -224,7 +225,7 @@ dependencies = [
 
 [[package]]
 name = "marqdo-runtime"
-version = "3.1.0-beta.1"
+version = "3.1.1-beta.1"
 dependencies = [
  "marqdo-expression",
  "marqdo-host-contract",
@@ -239,14 +240,14 @@ dependencies = [
 
 [[package]]
 name = "marqdo-span"
-version = "3.1.0-beta.1"
+version = "3.1.1-beta.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "marqdo-value"
-version = "3.1.0-beta.1"
+version = "3.1.1-beta.1"
 dependencies = [
  "marqdo-span",
  "num-bigint",

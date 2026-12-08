@@ -223,8 +223,22 @@ def verify_binary_identity(
         report = json.loads(result.stdout)
     except json.JSONDecodeError as error:
         fail(f"the staged environment report is not JSON: {error}\n{result.stdout}")
-    if report.get("schema") != "marqdo.environment" or report.get("schema_version") != 1:
-        fail("the staged environment report is not marqdo.environment v1")
+    if report.get("schema") != "marqdo.environment" or report.get("schema_version") != 2:
+        fail("the staged environment report is not marqdo.environment generation 2")
+    protocols = report.get("protocols", {})
+    expected_generations = {
+        "marqdo.analysis": 4,
+        "marqdo.observation": 2,
+        "marqdo.cli-tool": 2,
+        "marqdo.diagnostic": 1,
+    }
+    for protocol, generation in expected_generations.items():
+        entry = protocols.get(protocol)
+        if not isinstance(entry, dict) or entry.get("generation") != generation:
+            fail(
+                f"the staged environment report does not provide `{protocol}` "
+                f"generation {generation}"
+            )
     if report.get("producer", {}).get("version") != version:
         fail("the staged marqdo binary version does not match RELEASE_INFO.json")
     embedded = report.get("producer", {}).get("source", {}).get("sha")
@@ -327,9 +341,11 @@ def stage(
         "binaries": binary_records,
         "stdlib": stdlib_info,
         "protocols": {
-            "analysis": 3,
-            "observation": 1,
-            "tool": 1,
+            "analysis": 4,
+            "observation": 2,
+            "tool": 2,
+            "environment": 2,
+            "diagnostic": 1,
             "plugin_abi": "1.x",
             "foreign_wire": 1,
             "provider_manifest": 2,

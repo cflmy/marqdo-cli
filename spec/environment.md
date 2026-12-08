@@ -8,7 +8,12 @@ specification for its shape. Release binding is defined by
 [marqdo-cli#20](https://github.com/cflmy/marqdo-cli/issues) and
 [marqdo-cli#26](https://github.com/cflmy/marqdo-cli/issues) §9.2.
 
-Schema name: `marqdo.environment`, current `schema_version: 1`.
+Schema name: `marqdo.environment`, current `schema_version: 2`.
+Generation 2 is the one-time switch from
+[ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md):
+`protocols` entries become `{generation, features}` capability objects. It is
+the single offline capability read for the whole issue-defined model — it
+replaces product-version guessing and a second probe command.
 
 ## 1. Invariants
 
@@ -36,7 +41,7 @@ not a provider session: no library is loaded and no framed request is sent.
 ```json
 {
   "schema": "marqdo.environment",
-  "schema_version": 1,
+  "schema_version": 2,
   "producer": {
     "name": "marqdo",
     "version": "3.0.0-rc.7",
@@ -69,9 +74,34 @@ not a provider session: no library is loaded and no framed request is sent.
   },
   "protocols": {
     "markdown_profile": "marqdo.md.v1",
-    "analysis": 3,
-    "observation": 1,
-    "cli_tool": {"version": 1, "api_revision": 1},
+    "marqdo.analysis": {
+      "generation": 4,
+      "features": [
+        "marqdo.analysis.call_bindings",
+        "marqdo.analysis.document_ast",
+        "marqdo.analysis.extensions",
+        "marqdo.analysis.function_signature",
+        "marqdo.diagnostic.guidance"
+      ]
+    },
+    "marqdo.observation": {
+      "generation": 2,
+      "features": [
+        "marqdo.diagnostic.guidance",
+        "marqdo.observation.extension_events",
+        "marqdo.observation.lifecycle",
+        "marqdo.observation.value_selection"
+      ]
+    },
+    "marqdo.cli-tool": {
+      "generation": 2,
+      "api_revision": 1,
+      "features": ["marqdo.tool.requires_capabilities"]
+    },
+    "marqdo.diagnostic": {
+      "generation": 1,
+      "features": ["marqdo.diagnostic.guidance"]
+    },
     "plugin_abi": {"version": "1.0", "major": 1, "minor": 0},
     "provider_manifest": 2,
     "package_lock": 4
@@ -138,13 +168,24 @@ An explicit `MARQDO_STDLIB_DIR` is authoritative: a bad value reports
 errors never project the underlying path: they map to `env.stdlib_unreadable`,
 `env.stdlib_invalid` or `env.stdlib_digest_mismatch`.
 
-### 2.5 Protocol versions
+### 2.5 Capability report
 
-`protocols` repeats the current revisions of the contracts documented in
-[`../COMPATIBILITY.md`](../COMPATIBILITY.md): markdown profile, Analysis,
-Observation, CLI Tool revision/API revision, Plugin ABI, Resource Provider
-manifest and lock. These are the revisions this binary is built to, not a
-negotiation result for a project.
+`protocols` is the offline capability report required by
+[protocol evolution](protocol-evolution.md) §7. Each protocol identity maps to
+`{generation, features}`; the CLI Tool entry also carries `api_revision`. A
+`generation` identifies an incompatible core contract and changes only through
+an approved core ADR. `features` lists independently consumable capability
+identities this build provides, in canonical lexicographic order. The list is
+derived from the protocol owners (`crates/cli/src/capabilities.rs`), not
+maintained as a second table.
+
+Identity and ABI facts that are not capability-growth axes stay as they are:
+`markdown_profile`, `plugin_abi`, `provider_manifest` and `package_lock`. The
+report describes this build and installation; it is not an authorization, not a
+platform-support claim and not a negotiation result for a project. Consumers
+cache it only against the exact artifact/environment identity and invalidate on
+change. Tool manifests are validated against the same report (see
+[cli-tool.md](cli-tool.md)).
 
 ### 2.6 Diagnostics
 
@@ -159,13 +200,15 @@ path-free:
 | `env.worker_info_unavailable` | An adjacent worker exists but did not report a current build identity. |
 
 A verified installation reports an empty list. New codes are additive within
-`schema_version: 1`; renaming or removing a code is a schema change.
+this generation; renaming or removing a code is a schema change. An unknown
+code is displayed as a generic installation diagnostic and is never assumed to
+mean success.
 
 ## 3. Consumer usage
 
 ```sh
 marqdo inspect --environment --json | jq -r '.producer.version, .platform.os,
-  .bundle.status, .bundle.tree_digest'
+  .bundle.status, .protocols["marqdo.analysis"].generation'
 ```
 
 Human-readable output (no `--json`) prints the same facts as stable

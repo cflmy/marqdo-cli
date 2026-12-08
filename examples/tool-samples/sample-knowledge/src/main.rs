@@ -44,7 +44,7 @@ fn main() {
         std::process::exit(1);
     }
     let version = number_field(&json, "schema_version").unwrap_or_default();
-    if version != 3 {
+    if version != 4 {
         eprintln!("sample-knowledge: unsupported Analysis version {version}");
         std::process::exit(1);
     }

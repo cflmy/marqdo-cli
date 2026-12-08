@@ -1,6 +1,6 @@
 {
   "schema": "marqdo.cli-tool",
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "demo.benchmark",
   "version": "0.1.0",
   "command": "benchmark",

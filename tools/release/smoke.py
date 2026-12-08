@@ -169,7 +169,10 @@ class Runner:
             fail(f"`marqdo {' '.join([*args, *flags])}` is not JSON: {error}\n{result.stdout}")
 
 
-ANALYSIS_VERSION = 3
+ANALYSIS_VERSION = 4
+OBSERVATION_VERSION = 2
+CLI_TOOL_VERSION = 2
+ENVIRONMENT_VERSION = 2
 ANALYSIS_CASES = {
     "simple": ("examples/multi-module/index.mq.md", ()),
     "control": ("examples/control-flow.mq.md", ("--require-transfers",)),
@@ -186,8 +189,17 @@ def verify_environment_report(
     recorded commit and ships the recorded Bundle, not a build-machine tree.
     """
     report = runner.json(["inspect", "--environment"])
-    if report.get("schema") != "marqdo.environment" or report.get("schema_version") != 1:
-        fail("inspect --environment is not marqdo.environment v1")
+    if report.get("schema") != "marqdo.environment" or report.get("schema_version") != ENVIRONMENT_VERSION:
+        fail("inspect --environment is not the current marqdo.environment generation")
+    protocols = report.get("protocols", {})
+    for protocol, generation in (
+        ("marqdo.analysis", ANALYSIS_VERSION),
+        ("marqdo.observation", OBSERVATION_VERSION),
+        ("marqdo.cli-tool", CLI_TOOL_VERSION),
+    ):
+        entry = protocols.get(protocol)
+        if not isinstance(entry, dict) or entry.get("generation") != generation:
+            fail(f"inspect --environment does not provide `{protocol}` generation {generation}")
     producer = report.get("producer", {})
     if producer.get("version") != version:
         fail("inspect --environment producer version does not match RELEASE_INFO.json")
@@ -227,7 +239,13 @@ def verify_environment_report(
 
 def verify_analysis_metadata(protocols: dict) -> None:
     if protocols.get("analysis") != ANALYSIS_VERSION or "analysis_versions" in protocols:
-        fail("RELEASE_INFO.json must identify only the current Analysis revision")
+        fail("RELEASE_INFO.json must identify only the current Analysis generation")
+    if protocols.get("observation") != OBSERVATION_VERSION:
+        fail("RELEASE_INFO.json must identify the current Observation generation")
+    if protocols.get("tool") != CLI_TOOL_VERSION:
+        fail("RELEASE_INFO.json must identify the current CLI Tool generation")
+    if protocols.get("environment") != ENVIRONMENT_VERSION:
+        fail("RELEASE_INFO.json must identify the current environment report generation")
 
 
 def run_consumer(install: Path, consumer: str, *paths: Path) -> None:

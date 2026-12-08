@@ -70,7 +70,7 @@ fn environment_report_is_stable_and_project_independent() {
     );
     let report = json(&output);
     assert_eq!(report["schema"], "marqdo.environment");
-    assert_eq!(report["schema_version"], 1);
+    assert_eq!(report["schema_version"], 2);
     assert_eq!(report["producer"]["name"], "marqdo");
     assert_eq!(report["producer"]["version"], env!("CARGO_PKG_VERSION"));
     let source_sha = &report["producer"]["source"]["sha"];
@@ -85,11 +85,32 @@ fn environment_report_is_stable_and_project_independent() {
     assert!(report["platform"]["os"].is_string());
     assert!(report["platform"]["arch"].is_string());
     assert!(report["platform"]["strict"].is_object());
-    assert_eq!(report["protocols"]["analysis"], 3);
-    assert_eq!(report["protocols"]["observation"], 1);
-    assert_eq!(report["protocols"]["cli_tool"]["api_revision"], 1);
+    assert_eq!(report["protocols"]["marqdo.analysis"]["generation"], 4);
+    assert_eq!(report["protocols"]["marqdo.observation"]["generation"], 2);
+    assert_eq!(report["protocols"]["marqdo.cli-tool"]["generation"], 2);
+    assert_eq!(report["protocols"]["marqdo.cli-tool"]["api_revision"], 1);
+    assert_eq!(report["protocols"]["marqdo.diagnostic"]["generation"], 1);
     assert_eq!(report["protocols"]["package_lock"], 4);
     assert_eq!(report["protocols"]["markdown_profile"], "marqdo.md.v1");
+    // Capability lists are canonical (sorted, unique) and are real identities.
+    for protocol in ["marqdo.analysis", "marqdo.observation", "marqdo.diagnostic"] {
+        let features: Vec<String> = report["protocols"][protocol]["features"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{protocol} has no features"))
+            .iter()
+            .map(|feature| feature.as_str().unwrap().to_string())
+            .collect();
+        assert!(!features.is_empty(), "{protocol}");
+        let mut sorted = features.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(sorted, features, "{protocol}");
+    }
+    assert!(report["protocols"]["marqdo.analysis"]["features"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|feature| feature == "marqdo.analysis.extensions"));
     assert!(report["worker"]["status"].is_string());
     assert!(report["bundle"]["status"].is_string());
     assert!(report["diagnostics"].is_array());

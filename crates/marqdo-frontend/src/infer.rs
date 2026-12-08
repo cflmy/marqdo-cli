@@ -15,9 +15,23 @@ use std::collections::{BTreeMap, BTreeSet};
 use marqdo_expression::{Arg, Expr, Ident, RecordEntry};
 use marqdo_ir::{BranchArm, PlaceTarget, Stmt};
 use marqdo_span::Span;
+use marqdo_value::guidance::{Applicability, Candidate, Guidance, RetrySafety, Suggestion};
 use marqdo_value::{codes, Diagnostic};
 
 use crate::signature::Signature;
+
+/// Source context of one Exec function.
+///
+/// It is only diagnostic context: it lets an unbound-read diagnostic say which
+/// executable function owns the payload and which Markdown structures are inert
+/// there. It never changes binding, inference or execution.
+#[derive(Debug, Clone, Copy)]
+pub struct ExecContext<'a> {
+    /// Source-facing canonical function name (namespace-qualified when needed).
+    pub function: &'a str,
+    /// Span of the `@exec` heading that declares the function.
+    pub heading_span: Span,
+}
 
 /// Result of the inference analysis for one function.
 #[derive(Debug, Clone, Default)]
@@ -85,6 +99,8 @@ struct Analyzer<'a> {
     /// Names that are parameters/locals/builtins/imports and therefore never
     /// reported as unknown; used for explicit signatures.
     known: Option<&'a BTreeSet<String>>,
+    /// Owning Exec function for diagnostics, when known.
+    context: Option<ExecContext<'a>>,
     reads: BTreeMap<String, Span>,
     diagnostics: Vec<Diagnostic>,
     ambiguous_reads: BTreeMap<String, Span>,
@@ -92,9 +108,10 @@ struct Analyzer<'a> {
 }
 
 impl<'a> Analyzer<'a> {
-    fn new(known: Option<&'a BTreeSet<String>>) -> Self {
+    fn new(known: Option<&'a BTreeSet<String>>, context: Option<ExecContext<'a>>) -> Self {
         Self {
             known,
+            context,
             reads: BTreeMap::new(),
             diagnostics: Vec::new(),
             ambiguous_reads: BTreeMap::new(),
@@ -116,14 +133,69 @@ impl<'a> Analyzer<'a> {
             }
             if !self.unknown_reported.contains(name) {
                 self.unknown_reported.insert(name.to_string());
-                self.diagnostics.push(
-                    Diagnostic::error(
-                        codes::SYMBOL_UNKNOWN,
-                        Some(span),
-                        format!("unknown variable `{name}`"),
-                    )
-                    .with_hint("declare it in the explicit signature or assign it first"),
-                );
+                let candidates = match self.known {
+                    Some(known) => similar_names(name, known),
+                    None => Vec::new(),
+                };
+                let message = match self.context {
+                    Some(context) => {
+                        format!(
+                            "unknown variable `{name}` in @exec function `{}`",
+                            context.function
+                        )
+                    }
+                    None => format!("unknown variable `{name}`"),
+                };
+                let mut diagnostic = Diagnostic::error(codes::SYMBOL_UNKNOWN, Some(span), message);
+                diagnostic = match self.context {
+                    Some(context) => diagnostic
+                        .with_hint(
+                            "inside an `@exec` heading, inline `Code`, `**Strong**` and \
+                             `*Emph*` are executable payload; narrative prose and \
+                             `$$...$$` math blocks are inert",
+                        )
+                        .with_hint(
+                            "declare it in `params(...)`, assign it before this read, or move \
+                             a display formula to a `$$...$$` math block or an `@knowledge` \
+                             section",
+                        )
+                        .with_related(
+                            Some(context.heading_span),
+                            "executable function that owns this payload",
+                        ),
+                    None => diagnostic
+                        .with_hint("declare it in the explicit signature or assign it first"),
+                };
+                let mut guidance = Guidance::new(format!(
+                    "`{name}` is not bound in any reachable scope at this point; the frontend knows the real visible names, it did not guess one"
+                ))
+                .with_facts(
+                    serde_json::json!({"expected": "a bound variable or parameter"}),
+                    serde_json::json!({"actual": name}),
+                )
+                .with_retry(RetrySafety::Conditional);
+                if candidates.is_empty() {
+                    guidance = guidance.with_suggestion(Suggestion::Inspect {
+                        applicability: Applicability::Unknown,
+                        message: "declare the name in `params(...)`, assign it on every                                   reachable path before this read, or query the document's                                   units with `marqdo inspect FILE --units`"
+                            .to_string(),
+                        argv: None,
+                    });
+                } else {
+                    let applicability = if candidates.len() == 1 {
+                        Applicability::Likely
+                    } else {
+                        Applicability::Ambiguous
+                    };
+                    guidance = guidance.with_suggestion(Suggestion::ChooseCandidate {
+                        applicability,
+                        message: "these names are actually bound and visible; choose one or declare the intended name"
+                            .to_string(),
+                        candidates,
+                    });
+                }
+                diagnostic = diagnostic.with_guidance(guidance);
+                self.diagnostics.push(diagnostic);
             }
             return;
         }
@@ -287,6 +359,20 @@ pub fn infer(
     signature: Option<&Signature>,
     imports: &BTreeSet<String>,
 ) -> Inference {
+    infer_in_function(stmts, signature, imports, None)
+}
+
+/// Like [`infer`], with the owning Exec function available to diagnostics.
+///
+/// The composition root passes the function context so an unbound read can be
+/// explained without guessing from the text: the diagnostic names the `@exec`
+/// function and states which Markdown structures are inert payload context.
+pub fn infer_in_function(
+    stmts: &[Stmt],
+    signature: Option<&Signature>,
+    imports: &BTreeSet<String>,
+    context: Option<&ExecContext<'_>>,
+) -> Inference {
     let known = signature.map(|signature| {
         let mut names: BTreeSet<String> = signature
             .params
@@ -301,7 +387,7 @@ pub fn infer(
         );
         names
     });
-    let mut analyzer = Analyzer::new(known.as_ref());
+    let mut analyzer = Analyzer::new(known.as_ref(), context.copied());
     let initial = signature.map_or_else(State::default, |signature| {
         let bound: BTreeSet<_> = signature
             .params
@@ -347,6 +433,51 @@ pub fn infer(
         params,
         diagnostics: analyzer.diagnostics,
     }
+}
+
+/// Names actually bound in the analysed scope that plausibly match `name`.
+///
+/// These are real candidate identities, not fuzzy bindings: the caller may
+/// choose one, but the frontend never substitutes it for the written name.
+fn similar_names(name: &str, known: &BTreeSet<String>) -> Vec<Candidate> {
+    let mut candidates: Vec<&String> = known
+        .iter()
+        .filter(|candidate| candidate.as_str() != name)
+        .filter(|candidate| {
+            let lowercase = candidate.to_lowercase();
+            let target = name.to_lowercase();
+            lowercase == target
+                || lowercase.starts_with(&target)
+                || target.starts_with(&lowercase)
+                || edit_distance(&lowercase, &target) <= 2
+        })
+        .collect();
+    candidates.sort();
+    candidates
+        .into_iter()
+        .take(5)
+        .map(|candidate| Candidate::new(candidate.clone()))
+        .collect()
+}
+
+/// Levenshtein distance, bounded to short identifiers.
+fn edit_distance(left: &str, right: &str) -> usize {
+    let left: Vec<char> = left.chars().collect();
+    let right: Vec<char> = right.chars().collect();
+    let mut previous: Vec<usize> = (0..=right.len()).collect();
+    for (row, left_char) in left.iter().enumerate() {
+        let mut current = vec![row + 1];
+        for (column, right_char) in right.iter().enumerate() {
+            let cost = usize::from(left_char != right_char);
+            current.push(
+                (previous[column + 1] + 1)
+                    .min(current[column] + 1)
+                    .min(previous[column] + cost),
+            );
+        }
+        previous = current;
+    }
+    previous[right.len()]
 }
 
 #[cfg(test)]
@@ -484,5 +615,57 @@ mod tests {
             .diagnostics
             .iter()
             .any(|d| d.code == codes::SYMBOL_UNKNOWN && d.message.contains("typo")));
+    }
+
+    #[test]
+    fn unbound_read_in_exec_context_names_the_function_and_inert_structures() {
+        let signature = Signature {
+            params: vec![marqdo_ir::Param {
+                name: "r".into(),
+                span: Span::new(0, 0),
+                type_annotation: None,
+                default: None,
+            }],
+            span: Span::new(0, 0),
+            diagnostics: Vec::new(),
+        };
+        let stmts = vec![ret("pi * r * r")];
+        let context = ExecContext {
+            function: "演示.圆面积",
+            heading_span: Span::new(0, 12),
+        };
+        let inference =
+            infer_in_function(&stmts, Some(&signature), &BTreeSet::new(), Some(&context));
+        let diagnostic = inference
+            .diagnostics
+            .iter()
+            .find(|d| d.code == codes::SYMBOL_UNKNOWN)
+            .expect("an unbound read is reported");
+        assert!(
+            diagnostic.message.contains("`演示.圆面积`"),
+            "{}",
+            diagnostic.message
+        );
+        assert!(
+            diagnostic.hints.iter().any(|hint| hint.contains("`@exec`")),
+            "{:?}",
+            diagnostic.hints
+        );
+        assert!(
+            diagnostic
+                .hints
+                .iter()
+                .any(|hint| hint.contains("`$$...$$`")),
+            "{:?}",
+            diagnostic.hints
+        );
+        assert_eq!(
+            diagnostic
+                .related
+                .iter()
+                .filter_map(|related| related.span)
+                .collect::<Vec<_>>(),
+            vec![Span::new(0, 12)]
+        );
     }
 }

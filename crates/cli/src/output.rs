@@ -13,6 +13,112 @@ fn severity_name(diagnostic: &marqdo_value::Diagnostic) -> &'static str {
     }
 }
 
+/// Text budget for guidance in one rendered diagnostic (issue #160 §5.4).
+pub const MAX_GUIDANCE_TEXT_BYTES: usize = 2 * 1024;
+
+/// Render the structured guidance of one diagnostic as the shortest useful
+/// text projection. The same facts already exist as machine data; this never
+/// invents a repair and truncates with an explicit marker.
+pub fn push_guidance(diagnostic: &marqdo_value::Diagnostic, out: &mut String) {
+    let Some(guidance) = diagnostic.guidance() else {
+        return;
+    };
+    let mut rendered = String::new();
+    if let Some(reason) = &guidance.reason {
+        rendered.push_str(&format!("  reason: {reason}\n"));
+    }
+    if let Some(expected) = &guidance.expected {
+        rendered.push_str(&format!("  expected: {}\n", compact_json(expected)));
+    }
+    if let Some(actual) = &guidance.actual {
+        rendered.push_str(&format!("  actual: {}\n", compact_json(actual)));
+    }
+    for suggestion in guidance.suggestions.iter().take(3) {
+        rendered.push_str(&format!("  next: {}\n", suggestion.message()));
+        if let Some(argv) = suggestion.argv() {
+            rendered.push_str(&format!("  command: {}\n", shell_words(argv)));
+        }
+        for candidate in suggestion.candidates().iter().take(5) {
+            let signature = candidate
+                .signature
+                .as_deref()
+                .map(|signature| format!(" ({signature})"))
+                .unwrap_or_default();
+            rendered.push_str(&format!("  candidate: {}{signature}\n", candidate.id));
+        }
+    }
+    if guidance.retry != marqdo_value::RetrySafety::Unknown {
+        rendered.push_str(&format!("  retry: {}\n", guidance.retry.as_str()));
+    }
+    for reference in guidance.references.iter().take(2) {
+        rendered.push_str(&format!(
+            "  help: {} ({})\n",
+            reference.target, reference.title
+        ));
+    }
+    if rendered.len() > MAX_GUIDANCE_TEXT_BYTES {
+        let mut boundary = MAX_GUIDANCE_TEXT_BYTES;
+        while !rendered.is_char_boundary(boundary) {
+            boundary -= 1;
+        }
+        rendered.truncate(boundary);
+        rendered
+            .push_str("  note: guidance truncated; use the machine output for the full facts\n");
+    }
+    out.push_str(&rendered);
+}
+
+fn compact_json(value: &serde_json::Value) -> String {
+    let mut text = serde_json::to_string(value).unwrap_or_else(|_| "<unencodable>".to_string());
+    if text.len() > 240 {
+        let mut boundary = 240;
+        while boundary > 0 && !text.is_char_boundary(boundary) {
+            boundary -= 1;
+        }
+        text.truncate(boundary);
+        text.push_str("...");
+    }
+    text
+}
+
+/// POSIX-style readable command line for a process-argument array. It is a
+/// display projection only: guidance argv is not a shell program.
+fn shell_words(argv: &[String]) -> String {
+    argv.iter()
+        .map(|argument| {
+            if argument.is_empty()
+                || !argument
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || "-_./:=@+".contains(ch))
+            {
+                format!("'{}'", argument.replace('\'', "'\\''"))
+            } else {
+                argument.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Render one diagnostic that has no file location yet (for example a CLI
+/// usage failure before a project is opened).
+pub fn render_standalone(diagnostic: &marqdo_value::Diagnostic) -> String {
+    let mut out = format!(
+        "{}[{}]: {}\n",
+        severity_name(diagnostic),
+        diagnostic.code,
+        diagnostic.message
+    );
+    for related in &diagnostic.related {
+        out.push_str(&format!("  note: {}\n", related.message));
+    }
+    for hint in &diagnostic.hints {
+        out.push_str(&format!("  hint: {hint}\n"));
+    }
+    push_guidance(diagnostic, &mut out);
+    out
+}
+
 /// Render diagnostics as human readable text (stderr).
 pub fn render_text(diagnostics: &[FileDiagnostic]) -> String {
     let mut out = String::new();
@@ -53,6 +159,7 @@ pub fn render_text(diagnostics: &[FileDiagnostic]) -> String {
         for hint in &diagnostic.hints {
             out.push_str(&format!("  hint: {hint}\n"));
         }
+        push_guidance(diagnostic, &mut out);
     }
     out
 }
@@ -64,7 +171,7 @@ pub fn diagnostic_json(item: &FileDiagnostic) -> Json {
         .line_col()
         .map(|(line, column)| (Json::from(line), Json::from(column)))
         .unwrap_or((Json::Null, Json::Null));
-    json!({
+    let mut value = json!({
         "file": item.path.display().to_string(),
         "module": item.module_id.to_string(),
         "line": line,
@@ -73,7 +180,11 @@ pub fn diagnostic_json(item: &FileDiagnostic) -> Json {
         "code": diagnostic.code,
         "message": diagnostic.message,
         "hints": diagnostic.hints,
-    })
+    });
+    if !diagnostic.extensions.is_empty() {
+        value["extensions"] = serde_json::to_value(&diagnostic.extensions).unwrap_or_default();
+    }
+    value
 }
 
 /// Serialize diagnostics.
@@ -95,4 +206,16 @@ pub fn error_count(diagnostics: &[FileDiagnostic]) -> usize {
         .iter()
         .filter(|item| item.diagnostic.is_error())
         .count()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn compact_json_truncates_on_a_utf8_boundary() {
+        let long = serde_json::json!({"причина": "ошибка".repeat(80)});
+        let compact = super::compact_json(&long);
+        assert!(compact.ends_with("..."));
+        assert!(compact.len() <= 243, "{}", compact.len());
+        assert!(std::str::from_utf8(compact.as_bytes()).is_ok());
+    }
 }

@@ -35,6 +35,7 @@ use marqdo_ir::{
     Function, FunctionId, Module, ModuleId, PlaceTarget, Program, SignatureKind, Stmt,
 };
 use marqdo_span::Span;
+use marqdo_value::guidance::{Applicability, Guidance, RetrySafety, Suggestion};
 use marqdo_value::{codes, Diagnostic};
 
 /// Build the callable signature table for one module (diagnostics helper).
@@ -61,6 +62,27 @@ pub struct BoundProgram {
     pub bindings: CallBindingTable,
     /// Call-resolution diagnostics, sorted later by the caller.
     pub diagnostics: Vec<(ModuleId, Diagnostic)>,
+}
+
+/// Where the static parameter list of a resolved callable came from.
+///
+/// This is diagnostic context only: it explains a `call.arity` failure without
+/// changing argument checking or the binding table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SignatureSource {
+    /// Declared by a `params(...)` payload on the Markdown function.
+    Declared,
+    /// Inferred from free-variable reads in the Markdown function body.
+    Inferred,
+    /// Declared by the selected plugin manifest.
+    PluginManifest,
+}
+
+/// Static facts about one resolved call used to explain an arity diagnostic.
+struct CallSignature<'a> {
+    signature: &'a marqdo_ir::callable::CallableSignature,
+    canonical: Option<&'a str>,
+    source: SignatureSource,
 }
 
 /// Validate every call in a single module (standalone frontend entry).
@@ -315,8 +337,14 @@ impl<'a> Binder<'a> {
                 }
                 if let Some(target) = self.registry.alias_target(name).cloned() {
                     if let Some(descriptor) = self.registry.builtin(name) {
+                        let canonical = target.to_string();
+                        let source = self.signature_source_for(&target);
                         self.validate_signature(
-                            &descriptor.signature,
+                            CallSignature {
+                                signature: &descriptor.signature,
+                                canonical: Some(&canonical),
+                                source,
+                            },
                             args,
                             name,
                             span,
@@ -327,14 +355,7 @@ impl<'a> Binder<'a> {
                     return;
                 }
                 if let Some(builtin) = builtins::find(name) {
-                    if let Err(message) = builtins::validate_args(builtin, args) {
-                        self.diagnostic(
-                            codes::CALL_ARITY,
-                            span,
-                            message,
-                            Some("check the builtin parameter list".to_string()),
-                        );
-                    }
+                    self.validate_builtin_args(builtin, name, args, span);
                     self.bind(
                         span,
                         BoundTarget::Builtin {
@@ -345,20 +366,17 @@ impl<'a> Binder<'a> {
                 }
                 match self.resolve_module_function(name) {
                     Resolution::One(function) => {
-                        if let Some(target) = self.program.function(&function) {
-                            let signature = marqdo_ir::callable::CallableSignature {
-                                params: target.params.clone(),
-                                kind: target.signature,
-                            };
-                            self.validate_signature(&signature, args, name, span, *name_span);
-                        }
+                        self.validate_function_signature(&function, name, args, span, *name_span);
                         self.bind(span, BoundTarget::Marqdo { function });
                     }
                     Resolution::Ambiguous => {
                         self.diagnostic(
                             codes::SYMBOL_UNKNOWN,
                             *name_span,
-                            format!("ambiguous function name `{name}`"),
+                            format!(
+                                "ambiguous function name `{name}` in @exec function `{}`",
+                                self.function_id.name
+                            ),
                             Some(
                                 "qualify it with its namespace, for example `namespace.函数(...)`"
                                     .to_string(),
@@ -380,10 +398,14 @@ impl<'a> Binder<'a> {
                         self.diagnostic(
                             codes::SYMBOL_UNKNOWN,
                             *name_span,
-                            format!("unknown function `{name}`"),
+                            format!(
+                                "unknown function `{name}` in @exec function `{}`; no callable \
+                                 with that name is visible",
+                                self.function_id.name
+                            ),
                             Some(
-                                "define it as a level-2 heading, call a builtin, or load the \
-                                 plugin that declares it"
+                                "define it as a level-2 `@exec` heading, call a builtin, or \
+                                 load the plugin that declares it"
                                     .to_string(),
                             ),
                         );
@@ -409,25 +431,23 @@ impl<'a> Binder<'a> {
                         self.program.resolve_import(&self.module.id, alias).cloned()
                     {
                         if let Some(function) = self.registry.function_id(&target_module, name) {
-                            if let Some(target) = self.program.function(&function) {
-                                let signature = marqdo_ir::callable::CallableSignature {
-                                    params: target.params.clone(),
-                                    kind: target.signature,
-                                };
-                                self.validate_signature(
-                                    &signature,
-                                    args,
-                                    &format!("{alias}.{name}"),
-                                    span,
-                                    span,
-                                );
-                            }
+                            self.validate_function_signature(
+                                &function,
+                                &format!("{alias}.{name}"),
+                                args,
+                                span,
+                                span,
+                            );
                             self.bind(span, BoundTarget::Marqdo { function });
                         } else {
                             self.diagnostic(
                                 codes::SYMBOL_UNKNOWN,
                                 span,
-                                format!("module `{alias}` has no function `{name}`"),
+                                format!(
+                                    "module `{alias}` has no function `{name}` in @exec function \
+                                     `{}`",
+                                    self.function_id.name
+                                ),
                                 Some(format!(
                                     "check `inspect --signature` on the imported module `{alias}`"
                                 )),
@@ -437,14 +457,7 @@ impl<'a> Binder<'a> {
                     }
                     let qualified = format!("{alias}.{name}");
                     if let Some(builtin) = builtins::find(&qualified) {
-                        if let Err(message) = builtins::validate_args(builtin, args) {
-                            self.diagnostic(
-                                codes::CALL_ARITY,
-                                span,
-                                message,
-                                Some("check the builtin parameter list".to_string()),
-                            );
-                        }
+                        self.validate_builtin_args(builtin, &qualified, args, span);
                         self.bind(
                             span,
                             BoundTarget::Builtin {
@@ -454,8 +467,13 @@ impl<'a> Binder<'a> {
                         return;
                     }
                     if let Some(descriptor) = self.registry.external(&qualified) {
+                        let canonical = descriptor.id.0.clone();
                         self.validate_signature(
-                            &descriptor.signature,
+                            CallSignature {
+                                signature: &descriptor.signature,
+                                canonical: Some(&canonical),
+                                source: SignatureSource::PluginManifest,
+                            },
                             args,
                             &qualified,
                             span,
@@ -493,7 +511,10 @@ impl<'a> Binder<'a> {
                     self.diagnostic(
                         codes::SYMBOL_UNKNOWN,
                         *alias_span,
-                        format!("unknown function or plugin export `{qualified}`"),
+                        format!(
+                            "unknown function or plugin export `{qualified}` in @exec function `{}`",
+                            self.function_id.name
+                        ),
                         Some(
                             "declare the export in a plugin manifest and pass `--plugin` for \
                              `run`, or fix the module import alias"
@@ -512,14 +533,90 @@ impl<'a> Binder<'a> {
         }
     }
 
+    /// Validate a Markdown-defined function call with the function identity and
+    /// the real signature source available to the diagnostic.
+    fn validate_function_signature(
+        &mut self,
+        function: &FunctionId,
+        display: &str,
+        args: &[Arg],
+        call_span: Span,
+        name_span: Span,
+    ) {
+        let Some(target) = self.program.function(function) else {
+            return;
+        };
+        let signature = marqdo_ir::callable::CallableSignature {
+            params: target.params.clone(),
+            kind: target.signature,
+        };
+        let canonical = function.to_string();
+        let source = self.signature_source_for(function);
+        self.validate_signature(
+            CallSignature {
+                signature: &signature,
+                canonical: Some(&canonical),
+                source,
+            },
+            args,
+            display,
+            call_span,
+            name_span,
+        );
+    }
+
+    fn signature_source_for(&self, function: &FunctionId) -> SignatureSource {
+        match self.program.function(function) {
+            Some(target) if target.signature == SignatureKind::Explicit => {
+                SignatureSource::Declared
+            }
+            Some(_) => SignatureSource::Inferred,
+            // A registered alias whose target is not in this program still has
+            // a verified explicit signature; do not guess "inferred".
+            None => SignatureSource::Declared,
+        }
+    }
+
+    /// Validate a fixed builtin call. Builtins have no canonical function id in
+    /// the program, so the diagnostic names the builtin table entry.
+    fn validate_builtin_args(
+        &mut self,
+        builtin: &'static builtins::Builtin,
+        display: &str,
+        args: &[Arg],
+        span: Span,
+    ) {
+        if let Err(message) = builtins::validate_args(builtin, args) {
+            let parameters: Vec<&str> = builtin.params.iter().map(|param| param.name).collect();
+            let mut diagnostic = Diagnostic::error(codes::CALL_ARITY, Some(span), message)
+                .with_hint(format!("canonical builtin: {}", builtin.name))
+                .with_hint(format!(
+                    "fixed builtin parameters: {}",
+                    parameters.join(", ")
+                ));
+            if display != builtin.name {
+                diagnostic = diagnostic.with_hint(format!(
+                    "`{display}` resolves to the fixed builtin `{}`",
+                    builtin.name
+                ));
+            }
+            self.diagnostics.push(diagnostic);
+        }
+    }
+
     fn validate_signature(
         &mut self,
-        signature: &marqdo_ir::callable::CallableSignature,
+        resolved: CallSignature<'_>,
         args: &[Arg],
         display: &str,
         call_span: Span,
         name_span: Span,
     ) {
+        let CallSignature {
+            signature,
+            canonical,
+            source,
+        } = resolved;
         if let Err(message) = signature.validate_args(args, display) {
             // Positional overflow and missing arguments point at the call or
             // the function name respectively; keep messages deterministic.
@@ -528,12 +625,68 @@ impl<'a> Binder<'a> {
             } else {
                 call_span
             };
-            self.diagnostic(
-                codes::CALL_ARITY,
-                span,
-                message,
-                Some("check `inspect --signature` or the plugin manifest signature".to_string()),
-            );
+            let parameters: Vec<String> = signature
+                .params
+                .iter()
+                .map(|param| match &param.type_annotation {
+                    Some(annotation) => format!("{}: {annotation}", param.name),
+                    None => param.name.clone(),
+                })
+                .collect();
+            let names: Vec<&str> = signature
+                .params
+                .iter()
+                .map(|param| param.name.as_str())
+                .collect();
+            let mut diagnostic = Diagnostic::error(codes::CALL_ARITY, Some(span), message.clone());
+            if let Some(canonical) = canonical {
+                diagnostic = diagnostic.with_hint(format!("canonical function: {canonical}"));
+            }
+            let mut guidance = Guidance::new(message.clone())
+                .with_facts(
+                    serde_json::json!({"parameters": parameters}),
+                    serde_json::json!({"arguments": args.len()}),
+                )
+                .with_retry(RetrySafety::Conditional)
+                .with_suggestion(Suggestion::Inspect {
+                    applicability: Applicability::Likely,
+                    message: format!(
+                        "bind exactly the declared parameters ({}) and query the real signature with `marqdo inspect FILE --signature`",
+                        parameters.join(", ")
+                    ),
+                    argv: None,
+                });
+            if let Some(canonical) = canonical {
+                guidance = guidance.with_reference("canonical function", canonical);
+            }
+            match source {
+                SignatureSource::Declared => {
+                    diagnostic = diagnostic.with_hint(format!(
+                        "parameters declared by `params(...)`: {}",
+                        parameters.join(", ")
+                    ));
+                }
+                SignatureSource::Inferred => {
+                    diagnostic = diagnostic
+                        .with_hint(format!(
+                            "parameters inferred from the body: {}",
+                            parameters.join(", ")
+                        ))
+                        .with_hint(format!(
+                            "declare `params({})` to make the contract explicit; inferred \
+                             signatures accept named arguments only",
+                            names.join(", ")
+                        ));
+                }
+                SignatureSource::PluginManifest => {
+                    diagnostic = diagnostic.with_hint(format!(
+                        "parameters declared by the plugin manifest: {}",
+                        parameters.join(", ")
+                    ));
+                }
+            }
+            diagnostic = diagnostic.with_guidance(guidance);
+            self.diagnostics.push(diagnostic);
         }
     }
 
@@ -655,6 +808,103 @@ mod tests {
         )]);
         let diagnostics = validate_module(&module);
         assert!(diagnostics.iter().any(|d| d.code == codes::SYMBOL_UNKNOWN));
+    }
+
+    #[test]
+    fn unknown_function_diagnostic_names_the_owning_exec_function() {
+        let module = make_module(vec![function(
+            "main",
+            &[],
+            SignatureKind::Explicit,
+            vec![return_call("nope(1)")],
+        )]);
+        let diagnostics = validate_module(&module);
+        let diagnostic = diagnostics
+            .iter()
+            .find(|d| d.code == codes::SYMBOL_UNKNOWN)
+            .expect("the call is unbound");
+        assert!(
+            diagnostic.message.contains("in @exec function `main`"),
+            "{}",
+            diagnostic.message
+        );
+        assert!(
+            diagnostic.hints.iter().any(|hint| hint.contains("`@exec`")),
+            "{:?}",
+            diagnostic.hints
+        );
+    }
+
+    #[test]
+    fn inferred_arity_diagnostic_reports_identity_parameters_and_params_suggestion() {
+        let module = make_module(vec![
+            function(
+                "求和",
+                &["加数", "被加数"],
+                SignatureKind::Inferred,
+                vec![return_call("加数 + 被加数")],
+            ),
+            function(
+                "main",
+                &[],
+                SignatureKind::Explicit,
+                vec![return_call("求和(x=1, y=2)")],
+            ),
+        ]);
+        let diagnostics = validate_module(&module);
+        let diagnostic = diagnostics
+            .iter()
+            .find(|d| d.code == codes::CALL_ARITY)
+            .expect("wrong argument name is an arity error");
+        assert!(
+            diagnostic.message.contains("has no parameter named `x`"),
+            "{}",
+            diagnostic.message
+        );
+        let hints = diagnostic.hints.join("\n");
+        assert!(hints.contains("canonical function:"), "{hints}");
+        assert!(hints.contains("::求和"), "{hints}");
+        assert!(
+            hints.contains("parameters inferred from the body"),
+            "{hints}"
+        );
+        assert!(hints.contains("加数"), "{hints}");
+        assert!(hints.contains("被加数"), "{hints}");
+        assert!(hints.contains("params(加数, 被加数)"), "{hints}");
+    }
+
+    #[test]
+    fn declared_arity_diagnostic_cites_the_explicit_parameters() {
+        let module = make_module(vec![
+            function(
+                "圆面积",
+                &["r", "精度"],
+                SignatureKind::Explicit,
+                vec![return_call("r")],
+            ),
+            function(
+                "main",
+                &[],
+                SignatureKind::Explicit,
+                vec![return_call("圆面积(半径=1.5)")],
+            ),
+        ]);
+        let diagnostics = validate_module(&module);
+        let diagnostic = diagnostics
+            .iter()
+            .find(|d| d.code == codes::CALL_ARITY)
+            .expect("wrong argument name is an arity error");
+        let hints = diagnostic.hints.join("\n");
+        assert!(
+            hints.contains("parameters declared by `params(...)`"),
+            "{hints}"
+        );
+        assert!(hints.contains("r"), "{hints}");
+        assert!(hints.contains("精度"), "{hints}");
+        assert!(
+            !hints.contains("declare `params("),
+            "an explicit signature must not ask for a redeclaration: {hints}"
+        );
     }
 
     #[test]

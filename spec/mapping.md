@@ -352,6 +352,14 @@ diagnostics keep their meaning. Diagnostics are ordered by
 related span when an opener or conflicting declaration is involved. A file with
 any hard error is never executed.
 
+An unbound symbol raised inside an executable payload names the owning `@exec`
+function and points at its heading. Its hints state the structural facts an
+author needs to fix the payload: inline `Code`, `**Strong**` and `*Emph*` are
+executable payload in an `@exec` scope, while narrative prose and `$$...$$` math
+blocks are inert, so a display formula typed as inline code is not a comment.
+The hint never guesses from the text (in particular not from non-ASCII
+characters) whether a payload was intended as prose or math.
+
 ## 9. Security and the runtime boundary
 
 `@exec` is a compile-time projection, not a capability grant. Resource, file,

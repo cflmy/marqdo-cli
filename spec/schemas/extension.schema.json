@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://marqdo.dev/schemas/extension.schema.json",
+  "title": "Marqdo Extension Map",
+  "description": "The one bounded extension wrapper of spec/protocol-evolution.md. Mount points are allow-listed by each boundary specification; this schema describes the wrapper only.",
+  "$defs": {
+    "capabilityId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+$"
+    },
+    "entry": {
+      "type": "object",
+      "required": ["critical", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "critical": {
+          "type": "boolean",
+          "description": "The minimum a consumer must honour. It is not an authorization."
+        },
+        "data": {
+          "description": "Capability payload, interpreted only by the capability owner. Bounded by the semantic validator before decode."
+        }
+      }
+    },
+    "map": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/capabilityId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  }
+}

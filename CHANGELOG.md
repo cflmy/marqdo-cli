@@ -7,21 +7,68 @@ All notable changes to the Marqdo CLI workspace. Published prereleases:
 `3.0.0-rc.2` (source `9149ee40a48fcda692c5c112f66c465487d13dfb`) and
 `3.0.0-rc.3` (2026-11-24, source `1e2a045cc78bf40972181abb44e7117c56cf4401`)
 and `3.0.0-rc.4` (2026-11-25, source `452e9a32bd9e40dba427d4180691c58bab74449e`);
-the section below is the current release record. Current
-protocol contracts are Analysis v3, Observation v1, CLI Tool revision 1,
-Plugin ABI v1, Foreign wire v1, Provider manifest v2 and lock v4; independent
-package versions (including the bundled stdlib `0.1.0`) are versioned
-separately and do not follow the product version. Dates use ISO 8601.
+the section below is the last published release record. Current
+protocol contracts are Analysis generation 4, Observation generation 2, CLI Tool
+generation 2, Environment report generation 2, Plugin ABI v1, Foreign wire v1,
+Provider manifest v2 and lock v4; capability additions do not change a
+generation (spec/protocol-evolution.md); independent
+package versions (including the separately released stdlib Bundle) are
+versioned separately and do not follow the product version. Dates use ISO 8601.
 Older sections are release records: a retired option or spec they name is
-available at its tagged commit, not in the current tree.
+available at its tagged commit, not in the current tree. The current development
+tree is post-`3.1.0-beta.1`; the current release candidate declares
+`3.1.1-beta.1`, which must earn its own tag and source SHA.
+
+## 3.1.1-beta.1 (release candidate, 2026-12-08)
+
+Protocol evolution and actionable diagnostics.
+
+- **One-time protocol generation switch (ADRs 0075, marqdo#161):** Analysis 3 →
+  4 and Observation 1 → 2 add the single bounded `extensions` mount points; CLI
+  Tool 1 → 2 replaces exact protocol integers with `{generation, features}`
+  capability requirements; the environment report 1 → 2 becomes the one offline
+  capability report. `marqdo.diagnostic.guidance` is the first official
+  non-critical capability.
+- Shared pure-data model in `marqdo-value`: bounded extension wrapper with
+  duplicate-key rejection, capability identity grammar, budgets, unknown-critical
+  detection and typed guidance (reason, expected/actual facts, bounded
+  suggestions, retry safety, digest-bound source edits).
+- Real independent-consumer matrix: baseline consumers accept unknown
+  non-critical extensions and extension events, reject unknown critical ones,
+  and pre-switch generations are explicit mismatches without a probe or legacy
+  decoder.
+- The workspace adds `spec/protocol-evolution.md`; retire-in-place still applies
+  (ADR-0068). No second parser, no version negotiation.
+
+### Actionable diagnostics (marqdo#160, ADR-0076)
+
+- CLI usage failures are now structured diagnostics with real usage and a real
+  next step: `call FILE#FUNCTION`, missing/invalid/unknown arguments and
+  unknown commands exit 2 with `cli.*` codes, guidance and no faked run stream;
+  legal `#` file names are never split and ambiguous joins list both candidates.
+- `marqdo.diagnostic.guidance` is produced from real parameter, symbol,
+  signature, reference, runtime category, capability and budget facts. Text and
+  machine output project one instance; `check --json` diagnostics,
+  `run.failed.payload.error` and Analysis diagnostics carry the same
+  non-critical extension.
+- Server-side recovery stays safe: guidance never authorizes, never auto-retries
+  an unknown effect, `argv` is a process argument array and source edits are
+  digest-bound; text guidance is bounded to 2 KiB.
+- The contract is `spec/diagnostics.md`; real-binary coverage is
+  `crates/cli/tests/actionable_diagnostics.rs`.
 
 ## 3.1.0-beta.1 (ecosystem candidate, 2026-12-04)
 
 First ecosystem Beta of the post-Gitea public distribution line (marqdo#119 /
-marqdo#120). The workspace version follows the frozen ecosystem version
-`3.1.0-beta.1`; the CLI remains a prerelease (`prerelease`, not stable/latest)
-and no separate CLI Release/tag is published for this cycle — CLI assets ship
-inside the single root ecosystem Release and its same-byte Gitee mirror.
+marqdo#120, marqdo#126). The workspace version follows the frozen ecosystem
+version `3.1.0-beta.1`; the CLI remains a prerelease (`prerelease`, not
+stable/latest). The CLI is a standalone release unit: component tag
+`v3.1.0-beta.1` publishes native Linux x86_64, Windows x86_64 and macOS arm64
+archives plus per-asset SHA-256 files, and the root ecosystem Release aggregates
+the same bytes and digests (`release-manifest.json`, `COMPONENT-SHA256SUMS`).
+Linux x86_64 is the supported platform; Windows x86_64 and macOS arm64 are
+`build-verified` (native build + installed-archive smoke) without a product
+support claim, and the C ABI/provider-worker transport remains Linux-only.
 
 - The stdlib Bundle is an explicit build input assembled by the protected
   root Bootstrap workflow from the public marqdo-std commit; the pinned Bundle

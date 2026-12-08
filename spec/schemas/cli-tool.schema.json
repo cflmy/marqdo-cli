@@ -17,7 +17,7 @@
       "const": "marqdo.cli-tool"
     },
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "name": {
       "type": "string",
@@ -46,14 +46,42 @@
         "api_revision": {
           "const": 1
         },
-        "analysis": {
-          "const": 3
-        },
-        "observation": {
-          "const": 1
+        "protocols": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "https://marqdo.dev/schemas/extension.schema.json#/$defs/capabilityId"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/protocolRequirement"
+          }
         }
       }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "capabilityId": {
+      "$ref": "https://marqdo.dev/schemas/extension.schema.json#/$defs/capabilityId"
+    },
+    "protocolRequirement": {
+      "type": "object",
+      "required": [
+        "generation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "features": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/capabilityId"
+          }
+        }
+      }
+    }
+  }
 }

@@ -6,6 +6,7 @@ import binascii
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 SCHEMAS = pathlib.Path(__file__).resolve().parents[2] / "spec" / "schemas"
@@ -13,6 +14,10 @@ EVENT_SCHEMA = json.loads((SCHEMAS / "observation-event.schema.json").read_text(
 SCHEMA = "marqdo.observation"
 KINDS = set(EVENT_SCHEMA["properties"]["kind"]["enum"])
 TERMINALS = {"run.completed": "ok", "run.failed": "error", "run.rejected": "rejected"}
+CAPABILITY_ID = re.compile(r"^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+$")
+MAX_EXTENSIONS = 64
+MAX_EXTENSION_DATA_BYTES = 256 * 1024
+MAX_EXTENSION_DEPTH = 32
 
 
 class Invalid(Exception):
@@ -24,14 +29,14 @@ def current_document(value):
         isinstance(value, dict)
         and value.get("schema") == SCHEMA
         and type(value.get("schema_version")) is int
-        and value["schema_version"] == 1
+        and value["schema_version"] == 2
     )
 
 
 def check_source(source, events, analysis_path, source_root):
     raw = analysis_path.read_bytes()
     report = json.loads(raw)
-    if report.get("schema") != "marqdo.analysis" or report.get("schema_version") != 3:
+    if report.get("schema") != "marqdo.analysis" or report.get("schema_version") != 4:
         raise Invalid("unsupported Analysis format")
     expected = "sha256:" + hashlib.sha256(raw).hexdigest()
     if source is None or source["analysis_digest"] != expected:
@@ -74,6 +79,40 @@ def check_source(source, events, analysis_path, source_root):
                 data[span["start"]:span["end"]].decode("utf-8")
             except UnicodeDecodeError as error:
                 raise Invalid("event span splits UTF-8") from error
+
+
+def check_extensions(extensions, path, require_one):
+    if extensions is None:
+        if require_one:
+            raise Invalid(f"{path}: extension event has no extensions")
+        return
+    if not isinstance(extensions, dict):
+        raise Invalid(f"{path}: extensions must be an object")
+    if require_one and len(extensions) != 1:
+        raise Invalid(f"{path}: extension event must carry exactly one extension")
+    if len(extensions) > MAX_EXTENSIONS:
+        raise Invalid(f"{path}: too many extensions")
+    for capability, entry in extensions.items():
+        if not CAPABILITY_ID.fullmatch(capability) or len(capability.encode()) > 128:
+            raise Invalid(f"{path}: invalid capability id")
+        if not isinstance(entry, dict) or set(entry) != {"critical", "data"}:
+            raise Invalid(f"{path}: invalid extension wrapper")
+        if type(entry["critical"]) is not bool:
+            raise Invalid(f"{path}: extension critical must be a boolean")
+        encoded = json.dumps(entry["data"], separators=(",", ":")).encode()
+        if len(encoded) > MAX_EXTENSION_DATA_BYTES:
+            raise Invalid(f"{path}: extension data too large")
+        depth = 0
+        stack = [(entry["data"], 0)]
+        while stack:
+            value, level = stack.pop()
+            depth = max(depth, level)
+            if isinstance(value, dict):
+                stack.extend((item, level + 1) for item in value.values())
+            elif isinstance(value, list):
+                stack.extend((item, level + 1) for item in value)
+        if depth > MAX_EXTENSION_DEPTH:
+            raise Invalid(f"{path}: extension data too deep")
 
 
 def check_chunk(payload):
@@ -123,6 +162,19 @@ def consume(events, snapshot=None, analysis=None, source_root=None):
             source = payload["source"]
             if not isinstance(source, dict):
                 raise Invalid("missing source binding")
+            continue
+        check_extensions(
+            event.get("extensions"),
+            f"sequence {seq}",
+            kind == "extension",
+        )
+        if kind == "extension":
+            if seq <= 0 or source is None:
+                raise Invalid("extension event before run.started")
+            if payload != {}:
+                raise Invalid("extension event payload must be empty")
+            if truncation is not None:
+                raise Invalid("extension event after truncation")
             continue
         if kind == "run.rejected" and seq == 1:
             terminal = TERMINALS[kind]

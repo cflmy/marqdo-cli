@@ -29,7 +29,12 @@ use crate::output;
 /// Report schema name.
 pub const SCHEMA: &str = "marqdo.environment";
 /// Current report revision.
-pub const SCHEMA_VERSION: u32 = 1;
+///
+/// Generation 2 is the one-time switch required by ADR-0075: `protocols`
+/// entries become `{generation, features}` objects so an offline capability
+/// read replaces product-version guessing. Additive capabilities never change
+/// this number again.
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// Build-time source commit, when the release build supplied one.
 const BUILD_SOURCE_SHA: Option<&str> = option_env!("MARQDO_BUILD_SOURCE_SHA");
@@ -115,9 +120,9 @@ pub fn emit(json_output: bool) -> i32 {
     let protocols = &report["protocols"];
     println!(
         "protocols: analysis={} observation={} cli-tool={} plugin-abi={} provider-manifest={} lock={}",
-        protocols["analysis"],
-        protocols["observation"],
-        protocols["cli_tool"]["version"],
+        protocols["marqdo.analysis"]["generation"],
+        protocols["marqdo.observation"]["generation"],
+        protocols["marqdo.cli-tool"]["generation"],
         protocols["plugin_abi"]["version"].as_str().unwrap_or("unknown"),
         protocols["provider_manifest"],
         protocols["package_lock"]
@@ -376,22 +381,9 @@ fn categorize_bundle_error(error: &str) -> (&'static str, &'static str) {
 }
 
 fn protocols_json() -> Value {
-    json!({
-        "markdown_profile": crate::analysis::MARKDOWN_PROFILE,
-        "analysis": crate::analysis::SCHEMA_VERSION,
-        "observation": crate::observation::SCHEMA_VERSION,
-        "cli_tool": {
-            "version": crate::tool::PROTOCOL_VERSION,
-            "api_revision": crate::tool::API_REVISION,
-        },
-        "plugin_abi": {
-            "version": marqdo_plugin_abi::ABI_VERSION_STRING,
-            "major": marqdo_plugin_abi::ABI_MAJOR,
-            "minor": marqdo_plugin_abi::ABI_MINOR,
-        },
-        "provider_manifest": crate::provider_manifest::PROVIDER_SCHEMA_VERSION,
-        "package_lock": marqdo_package::LOCK_VERSION,
-    })
+    // The capability report is owned by `capabilities`: one list feeds both the
+    // offline report and Tool requirement validation.
+    crate::capabilities::protocols_json()
 }
 
 #[cfg(test)]
@@ -402,11 +394,11 @@ mod tests {
     fn report_is_one_current_document() {
         let report = report();
         assert_eq!(report["schema"], SCHEMA);
-        assert_eq!(report["schema_version"], 1);
+        assert_eq!(report["schema_version"], 2);
         assert_eq!(report["producer"]["name"], "marqdo");
         assert_eq!(report["producer"]["version"], env!("CARGO_PKG_VERSION"));
         assert!(report["platform"]["os"].is_string());
-        assert!(report["protocols"]["analysis"].is_number());
+        assert!(report["protocols"]["marqdo.analysis"]["generation"].is_number());
         assert!(report["protocols"]["package_lock"].is_number());
         assert!(report["diagnostics"].is_array());
     }

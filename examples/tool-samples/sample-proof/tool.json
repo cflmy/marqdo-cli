@@ -1,13 +1,25 @@
 {
   "schema": "marqdo.cli-tool",
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "demo.sample-proof",
   "version": "0.1.0",
   "command": "sample-proof",
   "entrypoint": "bin/sample-proof",
   "requires": {
     "api_revision": 1,
-    "analysis": 3,
-    "observation": 1
+    "protocols": {
+      "marqdo.analysis": {
+        "generation": 4,
+        "features": [
+          "marqdo.analysis.document_ast"
+        ]
+      },
+      "marqdo.observation": {
+        "generation": 2,
+        "features": [
+          "marqdo.observation.lifecycle"
+        ]
+      }
+    }
   }
 }

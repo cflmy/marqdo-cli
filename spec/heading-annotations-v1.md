@@ -8,7 +8,7 @@ accepted by [ADR-0060](../docs/adr/0060-heading-modes-and-extensible-annotations
 and targeted at `3.1.x` (Step B). Nothing here may be advertised as available
 until Step B ships with its own evidence.
 
-Audience: Markdown/frontend implementers, Analysis v3/sidecar implementers, and
+Audience: Markdown/frontend implementers, Analysis 4/sidecar implementers, and
 future View/Test/Prove tools. Current language semantics are in
 [`mapping.md`](mapping.md) and cannot be changed by this proposal.
 
@@ -121,7 +121,7 @@ unchanged and existing `@exec` documents keep the same semantic name.
 ## 5. Analysis projection (future, versioned)
 
 Analysis v2 `units[]` keeps `id/kind/name/level/span/function` unchanged. Future
-metadata uses Analysis v3 or a `heading-annotations.v1` sidecar, for example:
+metadata uses Analysis 4 or a `heading-annotations.v1` sidecar, for example:
 
 ```json
 {

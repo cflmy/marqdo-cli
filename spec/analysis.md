@@ -1,10 +1,13 @@
 # Marqdo Analysis
 
 Current public contract for `marqdo check --emit PATH`. Every project emits
-`marqdo.analysis` with `schema_version: 3`. The contract is implemented by
+`marqdo.analysis` with `schema_version: 4`. The contract is implemented by
 [ADR-0069](../docs/adr/0069-public-analysis-boundary.md); it replaces the
-program-only Analysis shape in place. Retired artifacts with the same revision
-are rejected because every field below is required.
+program-only Analysis shape in place. [ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md)
+performs the one-time generation switch that adds the bounded extension mount
+points below; the core shape otherwise stays the one described here. Retired
+artifacts with the same revision are rejected because every field below is
+required.
 
 ## 1. Invariants
 
@@ -44,7 +47,7 @@ artifact.
 ```json
 {
   "schema": "marqdo.analysis",
-  "schema_version": 3,
+  "schema_version": 4,
   "producer": {
     "name": "marqdo",
     "version": "<product version>",
@@ -60,7 +63,8 @@ artifact.
     "extensions": []
   },
   "modules": [],
-  "diagnostics": []
+  "diagnostics": [],
+  "extensions": {}
 }
 ```
 
@@ -324,6 +328,36 @@ Ordinals are snapshot-local, never persistent symbols.
 `span` is primary; `line`/`column` are 1-based presentation derived from the
 owning module and may be `null`. A successful Analysis contains no `error`
 diagnostic. Diagnostics are deterministic: source position, then code.
+
+A diagnostic MAY carry a bounded `extensions` object
+(`diagnostics[].extensions`) under
+[protocol evolution](protocol-evolution.md). The first official
+capability is the non-critical `marqdo.diagnostic.guidance`; its payload,
+projection and recovery rules are defined by the one
+[diagnostic contract](diagnostics.md). `hints` remain a short text projection
+of the same facts and are not a second authority. A
+consumer that ignores unknown non-critical extensions still sees the same
+diagnostic identity, severity, location and ordering; an unknown critical
+extension rejects the affected consumption.
+
+## 4.1 Document extensions
+
+The Analysis root MAY carry a bounded top-level `extensions` object under
+[protocol evolution](protocol-evolution.md). It is unrelated to
+`project.extensions`:
+
+* `project.extensions` remains the sorted static extension-identity list that
+  participated in preparation;
+* top-level `extensions` carries named capability data about the Analysis
+  document itself.
+
+A consumer that does not understand a non-critical top-level extension still
+validates the core projection and its exact `analysis_digest`; it must not
+recompute the digest from a projection with extensions removed. Unknown
+critical extensions reject the document as authoritative Analysis. The same
+complete input, static options, producer and extension configuration produce
+byte-identical output, and any extension bytes participate in
+`analysis_digest`.
 
 ## 5. Reference resolution
 

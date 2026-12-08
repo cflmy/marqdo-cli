@@ -18,7 +18,14 @@ use serde_json::{json, Value as Json};
 /// Public schema name.
 pub const SCHEMA: &str = "marqdo.observation";
 /// Public schema major version.
-pub const SCHEMA_VERSION: u32 = 1;
+///
+/// Generation 2 is the one-time switch required by ADR-0075: it adds the stable
+/// `extension` event carrier and optional top-level `extensions` on events.
+/// Capability additions never change this number again.
+pub const SCHEMA_VERSION: u32 = 2;
+
+/// Stable kind of the public extension-event carrier.
+pub const EXTENSION_EVENT_KIND: &str = "extension";
 /// Delivery format on stdout.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum OutputFormat {
@@ -130,6 +137,8 @@ impl ObservationSession {
             truncated: Json::Null,
             capture: opened["observation"].clone(),
             failed: false,
+            started: false,
+            terminal: false,
         };
         writer.emit("stream.opened", opened)?;
         Ok(Self {
@@ -153,6 +162,42 @@ impl ObservationSession {
     /// Write one raw public event. Used for lifecycle and terminal events.
     pub fn emit(&self, kind: &str, payload: Json) -> Result<(), String> {
         self.inner.borrow_mut().emit(kind, payload)
+    }
+
+    /// Write one non-critical extension event.
+    ///
+    /// The stable carrier is `kind: "extension"` with an empty payload and
+    /// exactly one `extensions` entry. It is only legal after `run.started` and
+    /// before the single terminal event; it takes a real `seq` and is part of
+    /// the same run identity and budget. Unknown non-critical extension events
+    /// are skippable by a baseline consumer, but their sequence and lifecycle
+    /// still have to validate.
+    ///
+    /// No in-tree producer emits domain metrics yet; this is the producer API
+    /// the contract tests drive, and future domain capabilities extend it
+    /// without a new core event kind.
+    #[allow(dead_code)]
+    pub fn emit_extension(
+        &self,
+        capability: &str,
+        critical: bool,
+        data: Json,
+    ) -> Result<(), String> {
+        let mut extensions = marqdo_value::Extensions::new();
+        extensions
+            .insert(
+                capability.to_string(),
+                marqdo_value::ExtensionValue { critical, data },
+            )
+            .map_err(|error| format!("invalid observation extension: {error}"))?;
+        if extensions.len() != 1 {
+            return Err("an extension event carries exactly one extension".to_string());
+        }
+        let encoded = serde_json::to_value(&extensions)
+            .map_err(|error| format!("cannot encode observation extension: {error}"))?;
+        self.inner
+            .borrow_mut()
+            .emit_with_extensions(EXTENSION_EVENT_KIND, json!({}), Some(encoded))
     }
 
     /// Write `run.started`.
@@ -309,14 +354,38 @@ struct EventWriter {
     truncated: Json,
     capture: Json,
     failed: bool,
+    /// A `run.started` event was written.
+    started: bool,
+    /// The single terminal event was written; no later event is legal.
+    terminal: bool,
 }
 
 impl EventWriter {
     fn emit(&mut self, kind: &str, payload: Json) -> Result<(), String> {
+        self.emit_with_extensions(kind, payload, None)
+    }
+
+    fn emit_with_extensions(
+        &mut self,
+        kind: &str,
+        payload: Json,
+        extensions: Option<Json>,
+    ) -> Result<(), String> {
         if self.failed {
             return Err("observation transport already failed".into());
         }
-        let result = self.deliver(kind, payload);
+        if self.terminal {
+            return Err(format!(
+                "observation event `{kind}` appears after the single terminal event"
+            ));
+        }
+        if kind == EXTENSION_EVENT_KIND && !self.started {
+            return Err(
+                "an extension event is only legal after `run.started` and before the terminal event"
+                    .to_string(),
+            );
+        }
+        let result = self.deliver(kind, payload, extensions);
         if result.is_err() {
             self.failed = true;
             self.snapshot.take();
@@ -324,13 +393,21 @@ impl EventWriter {
         result
     }
 
-    fn deliver(&mut self, kind: &str, payload: Json) -> Result<(), String> {
+    fn deliver(
+        &mut self,
+        kind: &str,
+        payload: Json,
+        extensions: Option<Json>,
+    ) -> Result<(), String> {
         match kind {
-            "run.started" => self.source = payload["source"].clone(),
+            "run.started" => {
+                self.source = payload["source"].clone();
+                self.started = true;
+            }
             "observation.truncated" => self.truncated = payload.clone(),
             _ => {}
         }
-        let event = json!({
+        let mut event = json!({
             "schema": SCHEMA,
             "schema_version": SCHEMA_VERSION,
             "run_id": self.run_id,
@@ -338,6 +415,9 @@ impl EventWriter {
             "kind": kind,
             "payload": payload,
         });
+        if let Some(extensions) = extensions {
+            event["extensions"] = extensions;
+        }
         let mut bytes = serde_json::to_vec(&event)
             .map_err(|error| format!("cannot encode observation event: {error}"))?;
         if let Some(snapshot) = &mut self.snapshot {
@@ -347,6 +427,7 @@ impl EventWriter {
             snapshot.write(&bytes)?;
         }
         if matches!(kind, "run.completed" | "run.failed" | "run.rejected") {
+            self.terminal = true;
             self.finish_snapshot(payload["status"].as_str().expect("terminal status"))?;
         }
         if self.output == OutputFormat::Jsonl {
@@ -398,6 +479,10 @@ pub fn is_complete_snapshot(bytes: &[u8], exit_code: i32) -> bool {
         Some("run.rejected") if exit_code != 0 => "rejected",
         _ => return false,
     };
+    let started = events
+        .iter()
+        .position(|event| event["kind"] == "run.started")
+        .unwrap_or(usize::MAX);
     snapshot["schema"] == SCHEMA
         && snapshot["schema_version"] == SCHEMA_VERSION
         && snapshot["run"]["status"] == status
@@ -409,6 +494,9 @@ pub fn is_complete_snapshot(bytes: &[u8], exit_code: i32) -> bool {
                 && event["schema_version"] == SCHEMA_VERSION
                 && event["run_id"] == run_id
                 && event["seq"] == seq
+        })
+        && events.iter().enumerate().all(|(index, event)| {
+            event["kind"] != EXTENSION_EVENT_KIND || (index > started && index + 1 < events.len())
         })
 }
 
@@ -681,6 +769,86 @@ mod tests {
             base64_encode("开始文本\n".as_bytes()),
             "5byA5aeL5paH5pysCg=="
         );
+    }
+
+    #[test]
+    fn extension_events_are_sequenced_and_lifecycle_bounded() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("run.json");
+        let options = ObservationOptions {
+            output: OutputFormat::Text,
+            file: Some(path.clone()),
+            ..ObservationOptions::default()
+        };
+        let session = ObservationSession::open(&options).unwrap();
+
+        // Before `run.started` an extension event is a protocol violation.
+        assert!(session
+            .emit_extension("marqdo.test.probe", false, json!({"sample": 1}))
+            .is_err());
+
+        session
+            .started("entry.mq.md", "main", "root:demo@0.1.0", "sha256:abc")
+            .unwrap();
+        session
+            .emit_extension("marqdo.test.probe", false, json!({"elapsed_ns": 10}))
+            .unwrap();
+        session.completed(&Value::int(1)).unwrap();
+
+        // After the single terminal event no event may follow.
+        assert!(session
+            .emit_extension("marqdo.test.probe", false, json!({"late": true}))
+            .is_err());
+
+        let snapshot: Json = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(snapshot["schema_version"], 2);
+        let events = snapshot["events"].as_array().unwrap();
+        let kinds: Vec<_> = events
+            .iter()
+            .map(|event| event["kind"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            kinds,
+            ["stream.opened", "run.started", "extension", "run.completed"]
+        );
+        for (seq, event) in events.iter().enumerate() {
+            assert_eq!(event["seq"], seq as u64);
+            assert_eq!(event["run_id"], snapshot["run"]["id"]);
+        }
+        let extension = &events[2];
+        assert_eq!(extension["payload"], json!({}));
+        assert_eq!(
+            extension["extensions"]["marqdo.test.probe"],
+            json!({"critical": false, "data": {"elapsed_ns": 10}})
+        );
+        assert!(is_complete_snapshot(&std::fs::read(&path).unwrap(), 0));
+    }
+
+    #[test]
+    fn extension_events_reject_invalid_identity_or_wrapper() {
+        let directory = tempfile::tempdir().unwrap();
+        let options = ObservationOptions {
+            output: OutputFormat::Text,
+            file: Some(directory.path().join("run.json")),
+            ..ObservationOptions::default()
+        };
+        let session = ObservationSession::open(&options).unwrap();
+        session
+            .started("entry.mq.md", "main", "root:demo@0.1.0", "sha256:abc")
+            .unwrap();
+        assert!(session
+            .emit_extension("Not A Capability", false, json!(null))
+            .is_err());
+        let deep = {
+            let mut value = json!(null);
+            for _ in 0..40 {
+                value = json!([value]);
+            }
+            value
+        };
+        assert!(session
+            .emit_extension("marqdo.test.deep", false, deep)
+            .is_err());
     }
 
     #[test]

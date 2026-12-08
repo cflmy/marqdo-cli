@@ -49,20 +49,74 @@ pub(super) fn prepare_project(
     match project_prepare::prepare(file, &options) {
         Ok(prepared) => Ok(prepared),
         Err(error) => {
+            let diagnostic = prepare_diagnostic(&error);
             if json {
-                output::print_json(&json!({
+                let mut payload = json!({
                     "success": false,
                     "error": {
                         "code": error.code,
                         "message": error.message,
                     }
-                }));
+                });
+                if !diagnostic.extensions.is_empty() {
+                    payload["error"]["extensions"] =
+                        serde_json::to_value(&diagnostic.extensions).unwrap_or_default();
+                }
+                output::print_json(&payload);
             } else {
-                eprintln!("error[{}]: {}", error.code, error.message);
+                eprint!("{}", output::render_standalone(&diagnostic));
             }
             Err(error.exit_code)
         }
     }
+}
+
+/// Project preparation failures carry the same structured recovery guidance as
+/// other public diagnostics. The suggestions only name real supported commands.
+fn prepare_diagnostic(
+    error: &crate::extension_descriptors::PrepareError,
+) -> marqdo_value::Diagnostic {
+    use marqdo_value::guidance::{Applicability, Guidance, RetrySafety, Suggestion};
+    let mut guidance = Guidance::new(format!(
+        "the project could not be prepared ({}) and no program was executed",
+        error.code
+    ))
+    .with_retry(RetrySafety::Conditional);
+    match error.code.as_str() {
+        "project.lock" => {
+            guidance = guidance.with_suggestion(Suggestion::Inspect {
+                applicability: Applicability::Exact,
+                message: "regenerate the lock from the current manifest with `marqdo lock`"
+                    .to_string(),
+                argv: Some(vec!["marqdo".to_string(), "lock".to_string()]),
+            });
+        }
+        "project.dependency" => {
+            guidance = guidance.with_suggestion(Suggestion::ResolveDependency {
+                applicability: Applicability::Likely,
+                message: "verify the declared dependency identity and run the supported `marqdo sync`/`marqdo lock` flow; do not bypass integrity checks"
+                    .to_string(),
+            });
+        }
+        "project.manifest" => {
+            guidance = guidance.with_suggestion(Suggestion::Inspect {
+                applicability: Applicability::Likely,
+                message: "correct the manifest against the current schema; no implicit fallback or migration is applied"
+                    .to_string(),
+                argv: None,
+            });
+        }
+        _ => {
+            guidance = guidance.with_suggestion(Suggestion::Inspect {
+                applicability: Applicability::Likely,
+                message: "verify the document path and that it is readable; the CLI only opens the entry and the explicitly prepared catalog, it does not scan other directories"
+                    .to_string(),
+                argv: None,
+            });
+        }
+    }
+    marqdo_value::Diagnostic::error(error.code.clone(), None, error.message.clone())
+        .with_guidance(guidance)
 }
 
 fn summary_json(project: &LoadedProject) -> serde_json::Value {
@@ -318,7 +372,8 @@ fn runtime_error_json(error: &RuntimeError, project: &LoadedProject) -> serde_js
             value
         })
         .collect();
-    json!({
+    let diagnostic = error.to_diagnostic();
+    let mut value = json!({
         "code": error.code(),
         "origin": error.origin,
         "message": error.message,
@@ -328,7 +383,11 @@ fn runtime_error_json(error: &RuntimeError, project: &LoadedProject) -> serde_js
         "column": location["column"],
         "relative_path": location["relative_path"],
         "frames": frames,
-    })
+    });
+    if !diagnostic.extensions.is_empty() {
+        value["extensions"] = serde_json::to_value(&diagnostic.extensions).unwrap_or_default();
+    }
+    value
 }
 
 fn render_runtime_error(error: &RuntimeError, project: &LoadedProject) -> String {
@@ -358,6 +417,7 @@ fn render_runtime_error(error: &RuntimeError, project: &LoadedProject) -> String
             )),
         }
     }
+    output::push_guidance(&error.to_diagnostic(), &mut out);
     for frame in &error.frames {
         out.push_str(&format!("  in function `{}`", frame.function));
         if let Some(span) = frame.span {
@@ -412,7 +472,7 @@ mod tests {
     #[test]
     fn strict_json_success_is_forwarded_once() {
         let route = classify_strict_outcome(
-            &outcome(Some(0), None, br#"{"schema":"marqdo.observation","schema_version":1,"run":{"id":"r","status":"ok"},"capture":{},"events":[{"schema":"marqdo.observation","schema_version":1,"run_id":"r","seq":0,"kind":"stream.opened","payload":{}},{"schema":"marqdo.observation","schema_version":1,"run_id":"r","seq":1,"kind":"run.completed","payload":{"status":"ok"}}]}"#, b""),
+            &outcome(Some(0), None, br#"{"schema":"marqdo.observation","schema_version":2,"run":{"id":"r","status":"ok"},"capture":{},"events":[{"schema":"marqdo.observation","schema_version":2,"run_id":"r","seq":0,"kind":"stream.opened","payload":{}},{"schema":"marqdo.observation","schema_version":2,"run_id":"r","seq":1,"kind":"run.completed","payload":{"status":"ok"}}]}"#, b""),
             true,
         );
         assert_eq!(route, StrictRoute::Forward { exit_code: 0 });
@@ -421,7 +481,7 @@ mod tests {
     #[test]
     fn strict_json_program_error_is_forwarded_unchanged() {
         let route = classify_strict_outcome(
-            &outcome(Some(2), None, br#"{"schema":"marqdo.observation","schema_version":1,"run":{"id":"r","status":"error"},"capture":{},"events":[{"schema":"marqdo.observation","schema_version":1,"run_id":"r","seq":0,"kind":"stream.opened","payload":{}},{"schema":"marqdo.observation","schema_version":1,"run_id":"r","seq":1,"kind":"run.failed","payload":{"status":"error"}}]}"#, b""),
+            &outcome(Some(2), None, br#"{"schema":"marqdo.observation","schema_version":2,"run":{"id":"r","status":"error"},"capture":{},"events":[{"schema":"marqdo.observation","schema_version":2,"run_id":"r","seq":0,"kind":"stream.opened","payload":{}},{"schema":"marqdo.observation","schema_version":2,"run_id":"r","seq":1,"kind":"run.failed","payload":{"status":"error"}}]}"#, b""),
             true,
         );
         assert_eq!(route, StrictRoute::Forward { exit_code: 2 });
