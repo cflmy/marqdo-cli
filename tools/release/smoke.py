@@ -169,10 +169,13 @@ class Runner:
             fail(f"`marqdo {' '.join([*args, *flags])}` is not JSON: {error}\n{result.stdout}")
 
 
-ANALYSIS_VERSION = 4
-OBSERVATION_VERSION = 2
-CLI_TOOL_VERSION = 2
-ENVIRONMENT_VERSION = 2
+PROTOCOLS = {
+    "analysis": "marqdo.analysis",
+    "observation": "marqdo.observation",
+    "tool": "marqdo.cli-tool",
+    "environment": "marqdo.environment",
+    "diagnostic": "marqdo.diagnostic",
+}
 ANALYSIS_CASES = {
     "simple": ("examples/multi-module/index.mq.md", ()),
     "control": ("examples/control-flow.mq.md", ("--require-transfers",)),
@@ -189,17 +192,13 @@ def verify_environment_report(
     recorded commit and ships the recorded Bundle, not a build-machine tree.
     """
     report = runner.json(["inspect", "--environment"])
-    if report.get("schema") != "marqdo.environment" or report.get("schema_version") != ENVIRONMENT_VERSION:
-        fail("inspect --environment is not the current marqdo.environment generation")
+    if report.get("schema") != "marqdo.environment" or "schema_version" in report:
+        fail("inspect --environment is not the current versionless marqdo.environment")
     protocols = report.get("protocols", {})
-    for protocol, generation in (
-        ("marqdo.analysis", ANALYSIS_VERSION),
-        ("marqdo.observation", OBSERVATION_VERSION),
-        ("marqdo.cli-tool", CLI_TOOL_VERSION),
-    ):
+    for protocol in ("marqdo.analysis", "marqdo.observation", "marqdo.cli-tool", "marqdo.diagnostic"):
         entry = protocols.get(protocol)
-        if not isinstance(entry, dict) or entry.get("generation") != generation:
-            fail(f"inspect --environment does not provide `{protocol}` generation {generation}")
+        if not isinstance(entry, dict) or set(entry) != {"features"}:
+            fail(f"inspect --environment does not provide a versionless `{protocol}` capability entry")
     producer = report.get("producer", {})
     if producer.get("version") != version:
         fail("inspect --environment producer version does not match RELEASE_INFO.json")
@@ -238,14 +237,11 @@ def verify_environment_report(
 
 
 def verify_analysis_metadata(protocols: dict) -> None:
-    if protocols.get("analysis") != ANALYSIS_VERSION or "analysis_versions" in protocols:
-        fail("RELEASE_INFO.json must identify only the current Analysis generation")
-    if protocols.get("observation") != OBSERVATION_VERSION:
-        fail("RELEASE_INFO.json must identify the current Observation generation")
-    if protocols.get("tool") != CLI_TOOL_VERSION:
-        fail("RELEASE_INFO.json must identify the current CLI Tool generation")
-    if protocols.get("environment") != ENVIRONMENT_VERSION:
-        fail("RELEASE_INFO.json must identify the current environment report generation")
+    if "analysis_versions" in protocols:
+        fail("RELEASE_INFO.json must not carry protocol version ranges")
+    for key, identity in PROTOCOLS.items():
+        if protocols.get(key) != identity:
+            fail(f"RELEASE_INFO.json must identify `{key}` as `{identity}`")
 
 
 def run_consumer(install: Path, consumer: str, *paths: Path) -> None:
@@ -266,8 +262,8 @@ def verify_analysis_protocols(runner: Runner, install: Path, info: dict) -> None
         snapshot = install / f"observation-{case}.json"
         runner.run(["check", source, "--emit", str(analysis)])
         document = json.loads(analysis.read_text(encoding="utf-8"))
-        if document.get("schema") != "marqdo.analysis" or document.get("schema_version") != ANALYSIS_VERSION:
-            fail(f"{source} did not produce Analysis revision {ANALYSIS_VERSION}")
+        if document.get("schema") != "marqdo.analysis" or "schema_version" in document:
+            fail(f"{source} did not produce the current versionless Analysis")
         if document.get("producer", {}).get("version") != info["product_version"]:
             fail("Analysis producer.version does not match the released product version")
         runner.run(["run", source, "--observation-file", str(snapshot)])
@@ -393,8 +389,8 @@ def main(argv: list[str]) -> int:
             fail("live events differ from the same run's snapshot")
         if events[0]["payload"]["producer"]["version"] != version:
             fail("Observation producer version does not match the archive")
-        if events[0]["schema_version"] != info["protocols"].get("observation"):
-            fail("Observation revision does not match RELEASE_INFO.json")
+        if events[0].get("schema") != "marqdo.observation" or "schema_version" in events[0]:
+            fail("Observation is not the current versionless contract")
         run_consumer(install, "observation_consumer.py", events_path)
 
         # Native extension examples package Linux-specific shared libraries and launchers.

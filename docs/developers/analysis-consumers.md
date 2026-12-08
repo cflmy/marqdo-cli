@@ -228,9 +228,9 @@ check --emit -> verify schema + semantic invariants
   from a second parser, or `try old shape then new shape`.
 - Reject malformed/old artifacts with a corrective message: regenerate with the
   current CLI, reinstall the Tool manifest, rebuild the consumer.
-- Tool manifests declare `requires.protocols["marqdo.analysis"]` with generation 4
-  and the exact capabilities they consume. Ordinary capability additions do not
-  change that generation; a pre-switch artifact (Analysis 3) is rejected by the
+- Tool manifests declare `requires.protocols["marqdo.analysis"]` with the exact
+  capabilities they consume. Ordinary capability additions do not add a version
+  member; an artifact carrying a retired `schema_version` is rejected by the
   current schema, so regenerate it with the current CLI.
 - No private Rust crate, no `inspect --ir`, no package-cache path, no writing
   to the analyzed project.

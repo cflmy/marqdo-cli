@@ -423,7 +423,7 @@ impl Manifest {
             project: ProjectInfo {
                 name: project_name.to_string(),
                 version: "0.1.0".to_string(),
-                marqdo: Some(">=3.1.1-beta.1,<4.0.0".to_string()),
+                marqdo: Some(">=3.1.1-beta.2,<4.0.0".to_string()),
             },
             dependencies: BTreeMap::new(),
             plugins: BTreeMap::new(),
@@ -439,7 +439,7 @@ impl Manifest {
 /// range the running core does not satisfy must fail closed with a clear
 /// diagnostic instead of being silently ignored. SemVer prerelease semantics
 /// apply: a stable-only range such as `>=3.1.0,<4.0.0` does not accept
-/// `3.1.1-beta.1`, so prerelease users must opt in explicitly.
+/// `3.1.1-beta.2`, so prerelease users must opt in explicitly.
 fn validate_core_range(range: &str) -> Result<(), String> {
     let requirement = semver::VersionReq::parse(range).map_err(|error| {
         format!(

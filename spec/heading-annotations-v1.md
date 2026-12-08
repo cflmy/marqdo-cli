@@ -8,7 +8,7 @@ accepted by [ADR-0060](../docs/adr/0060-heading-modes-and-extensible-annotations
 and targeted at `3.1.x` (Step B). Nothing here may be advertised as available
 until Step B ships with its own evidence.
 
-Audience: Markdown/frontend implementers, Analysis 4/sidecar implementers, and
+Audience: Markdown/frontend implementers, current Analysis/sidecar implementers, and
 future View/Test/Prove tools. Current language semantics are in
 [`mapping.md`](mapping.md) and cannot be changed by this proposal.
 
@@ -118,10 +118,10 @@ unchanged and existing `@exec` documents keep the same semantic name.
   as a locked non-executable resource; a lock top-level annotation record requires
   a lock protocol version bump and migration tests.
 
-## 5. Analysis projection (future, versioned)
+## 5. Analysis projection (future, capability-gated)
 
-Analysis v2 `units[]` keeps `id/kind/name/level/span/function` unchanged. Future
-metadata uses Analysis 4 or a `heading-annotations.v1` sidecar, for example:
+The current Analysis `units[]` keeps `id/kind/name/level/span/function` unchanged. Future
+metadata uses the current Analysis contract or a `heading-annotations.v1` sidecar, for example:
 
 ```json
 {

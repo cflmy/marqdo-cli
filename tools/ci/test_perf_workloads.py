@@ -26,30 +26,26 @@ def load_runner():
 def snapshot(run_id: str, status: str, value, extra_file: str = "/tmp/index.mq.md"):
     return {
         "schema": "marqdo.observation",
-        "schema_version": 1,
         "run": {"id": run_id, "status": status, "source": None},
         "capture": {},
         "events": [
             {
                 "schema": "marqdo.observation",
-                "schema_version": 1,
-                "run_id": run_id,
+                        "run_id": run_id,
                 "seq": 0,
                 "kind": "stream.opened",
                 "payload": {"producer": {"name": "marqdo", "version": "3.0.0-rc.6"}},
             },
             {
                 "schema": "marqdo.observation",
-                "schema_version": 1,
-                "run_id": run_id,
+                        "run_id": run_id,
                 "seq": 1,
                 "kind": "run.started",
                 "payload": {"entry": "e::index.mq.md::main", "started_unix_ms": 1795523668882},
             },
             {
                 "schema": "marqdo.observation",
-                "schema_version": 1,
-                "run_id": run_id,
+                        "run_id": run_id,
                 "seq": 2,
                 "kind": "run.completed",
                 "payload": {"status": status, "value": value, "value_type": "Int"},

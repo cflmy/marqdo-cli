@@ -472,7 +472,7 @@ mod tests {
     #[test]
     fn strict_json_success_is_forwarded_once() {
         let route = classify_strict_outcome(
-            &outcome(Some(0), None, br#"{"schema":"marqdo.observation","schema_version":2,"run":{"id":"r","status":"ok"},"capture":{},"events":[{"schema":"marqdo.observation","schema_version":2,"run_id":"r","seq":0,"kind":"stream.opened","payload":{}},{"schema":"marqdo.observation","schema_version":2,"run_id":"r","seq":1,"kind":"run.completed","payload":{"status":"ok"}}]}"#, b""),
+            &outcome(Some(0), None, br#"{"schema":"marqdo.observation","run":{"id":"r","status":"ok"},"capture":{},"events":[{"schema":"marqdo.observation","run_id":"r","seq":0,"kind":"stream.opened","payload":{}},{"schema":"marqdo.observation","run_id":"r","seq":1,"kind":"run.completed","payload":{"status":"ok"}}]}"#, b""),
             true,
         );
         assert_eq!(route, StrictRoute::Forward { exit_code: 0 });
@@ -481,7 +481,7 @@ mod tests {
     #[test]
     fn strict_json_program_error_is_forwarded_unchanged() {
         let route = classify_strict_outcome(
-            &outcome(Some(2), None, br#"{"schema":"marqdo.observation","schema_version":2,"run":{"id":"r","status":"error"},"capture":{},"events":[{"schema":"marqdo.observation","schema_version":2,"run_id":"r","seq":0,"kind":"stream.opened","payload":{}},{"schema":"marqdo.observation","schema_version":2,"run_id":"r","seq":1,"kind":"run.failed","payload":{"status":"error"}}]}"#, b""),
+            &outcome(Some(2), None, br#"{"schema":"marqdo.observation","run":{"id":"r","status":"error"},"capture":{},"events":[{"schema":"marqdo.observation","run_id":"r","seq":0,"kind":"stream.opened","payload":{}},{"schema":"marqdo.observation","run_id":"r","seq":1,"kind":"run.failed","payload":{"status":"error"}}]}"#, b""),
             true,
         );
         assert_eq!(route, StrictRoute::Forward { exit_code: 2 });

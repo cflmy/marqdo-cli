@@ -82,9 +82,9 @@ def semantic_error(document):
 
 
 CURRENT_PROTOCOLS = {
-    "marqdo.analysis": 4,
-    "marqdo.observation": 2,
-    "marqdo.diagnostic": 1,
+    "marqdo.analysis",
+    "marqdo.observation",
+    "marqdo.diagnostic",
 }
 
 
@@ -93,11 +93,10 @@ def tool_semantic_error(tool):
     requires = tool.get("requires") or {}
     protocols = requires.get("protocols") or {}
     for protocol, requirement in protocols.items():
-        current = CURRENT_PROTOCOLS.get(protocol)
-        if current is None:
+        if protocol not in CURRENT_PROTOCOLS:
             return f"unknown protocol `{protocol}`"
-        if requirement.get("generation") != current:
-            return f"generation mismatch for `{protocol}`"
+        if "generation" in requirement:
+            return f"retired generation member for `{protocol}`"
         features = requirement.get("features") or []
         if features != sorted(set(features)):
             return f"features for `{protocol}` are not unique and sorted"
@@ -187,10 +186,14 @@ def main():
         drop(bad, path)
         require_rejected(analysis_schema, bad, "analysis missing " + "/".join(map(str, path)))
 
-    # Negative mutations: structure, version and traversal must fail closed.
+    # Negative mutations: structure, retired version members and traversal must
+    # fail closed. The current contract has no version member at all.
+    bad = copy.deepcopy(analysis)
+    bad["schema_version"] = 4
+    require_invalid(analysis_schema, bad, "analysis retired version member")
     bad = copy.deepcopy(analysis)
     bad["schema_version"] = 3
-    require_invalid(analysis_schema, bad, "analysis pre-switch generation")
+    require_invalid(analysis_schema, bad, "analysis retired older version member")
 
     # Extension wrapper positive/negative matrix (issue #161 §10 and #13).
     good = copy.deepcopy(analysis)
@@ -356,29 +359,48 @@ def main():
     bad = copy.deepcopy(observation)
     bad["events"][0]["schema"] = "marqdo.execution-events"
     require_invalid("observation-file.schema.json", bad, "retired event format")
-    # Tool requirements: generation plus canonical capability features.
+
+    bad = copy.deepcopy(observation)
+    bad["schema_version"] = 2
+    require_invalid("observation-file.schema.json", bad, "retired Observation snapshot version member")
+
+    bad = copy.deepcopy(observation)
+    bad["events"][0]["schema_version"] = 2
+    require_invalid("observation-file.schema.json", bad, "retired Observation event version member")
+    # Tool requirements: stable protocol identity plus canonical capability
+    # features. No revision, generation or api_revision member exists.
     good_tool = copy.deepcopy(tool)
     good_tool["requires"] = {
-        "api_revision": 1,
         "protocols": {
             "marqdo.analysis": {
-                "generation": 4,
                 "features": ["marqdo.analysis.document_ast", "marqdo.diagnostic.guidance"],
             }
         },
     }
     require_valid("cli-tool.schema.json", good_tool, "tool current requirements")
 
+    core_only = copy.deepcopy(tool)
+    core_only["requires"] = {"protocols": {"marqdo.analysis": {}}}
+    require_valid("cli-tool.schema.json", core_only, "tool core protocol requirement")
+
     bad = copy.deepcopy(good_tool)
     bad["requires"]["analysis"] = 3
     require_invalid("cli-tool.schema.json", bad, "tool retired integer requirement")
 
     bad = copy.deepcopy(good_tool)
-    bad["requires"]["protocols"]["marqdo.analysis"]["generation"] = 3
-    require_tool_rejected(bad, "tool stale generation")
+    bad["requires"]["protocols"]["marqdo.analysis"]["generation"] = 4
+    require_tool_rejected(bad, "tool retired generation member")
 
     bad = copy.deepcopy(good_tool)
-    bad["requires"]["protocols"]["marqdo.unknown"] = {"generation": 1}
+    bad["requires"]["api_revision"] = 1
+    require_tool_rejected(bad, "tool retired api_revision member")
+
+    bad = copy.deepcopy(good_tool)
+    bad["schema_version"] = 2
+    require_tool_rejected(bad, "tool retired schema_version member")
+
+    bad = copy.deepcopy(good_tool)
+    bad["requires"]["protocols"]["marqdo.unknown"] = {}
     require_tool_rejected(bad, "tool unknown protocol")
 
     bad = copy.deepcopy(good_tool)

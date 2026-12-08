@@ -1,4 +1,4 @@
-# Marqdo 3.1.1-beta.1 — known limitations
+# Marqdo 3.1.1-beta.2 — known limitations
 
 This file ships in the release archive as `KNOWN_LIMITATIONS.md`. It is part of
 the release record: it defines the platform and feature scope for this Beta.
@@ -63,7 +63,7 @@ Even when available:
   wire-incompatible kernels.
 * **CLI tools**: a tool is an ordinary user-authorized executable and does
   **not** inherit `pure`/`project`/`strict` guarantees from the documents it
-  reads. `MARQDO_BIN` and `MARQDO_API_REVISION` are the only helpers the CLI
+  reads. `MARQDO_BIN` is the only helper the CLI
   injects; version negotiation was removed.
 * **Extension selection** (`marqdo.yaml.extensions`, lock v4) is never
   authorization. `--allow-plugin`, `--allow-provider` and `--allow-foreign`
@@ -81,7 +81,7 @@ Even when available:
   such as `0.1.0` is also independent.
 * `project.marqdo` in `marqdo.yaml` is enforced in this release. SemVer
   prerelease rules apply: `>=3.0.0,<4.0.0` does **not** accept a prerelease core. Packages and Tools can use a prerelease range such as
-  `>=3.1.1-beta.1,<4.0.0`.
+  `>=3.1.1-beta.2,<4.0.0`.
 * Old `cflmy/marqdo` source syntax, package format and plugin ABI v2 are not
   compatible. There is no `--legacy` or downgrade path; migration is a separate
   documented workflow.

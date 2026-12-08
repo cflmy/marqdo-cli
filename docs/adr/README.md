@@ -81,9 +81,12 @@ Files: `0001`–`0050`, plus:
   public SDK repository was deleted and the SDK returned to the CLI workspace.
 * [0073](0073-sdk-stays-in-cli-workspace.md) — keep the plugin SDK in the CLI
   workspace for the pre-stable atomic line; repository split deferred.
-* [0075](0075-protocol-evolution-stable-core-open-extensions.md) — one bounded
-  extension/capability mechanism, one-time Analysis 4 / Observation 2 / CLI Tool
-  2 / Environment 2 generation switch, and the offline capability report.
+* [0075](0075-protocol-evolution-stable-core-open-extensions.md) —
+  **superseded by 0077** for the generation model; its extension/capability,
+  criticality and budget rules remain current.
+* [0077](0077-versionless-public-protocol.md) — versionless public protocols:
+  stable identities plus named capabilities, no `schema_version`, `api_revision`
+  or `generation` member.
 * [0076](0076-actionable-diagnostic-contract.md) — one actionable diagnostic
   contract: shared guidance capability, early usage-failure boundary and
   text/machine projections.

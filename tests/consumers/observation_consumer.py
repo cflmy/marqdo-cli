@@ -25,19 +25,21 @@ class Invalid(Exception):
 
 
 def current_document(value):
+    """The current contract has one identity and no version member."""
     return (
         isinstance(value, dict)
         and value.get("schema") == SCHEMA
-        and type(value.get("schema_version")) is int
-        and value["schema_version"] == 2
+        and "schema_version" not in value
     )
 
 
 def check_source(source, events, analysis_path, source_root):
     raw = analysis_path.read_bytes()
     report = json.loads(raw)
-    if report.get("schema") != "marqdo.analysis" or report.get("schema_version") != 4:
+    if report.get("schema") != "marqdo.analysis":
         raise Invalid("unsupported Analysis format")
+    if "schema_version" in report:
+        raise Invalid("retired versioned Analysis; regenerate it with the current CLI")
     expected = "sha256:" + hashlib.sha256(raw).hexdigest()
     if source is None or source["analysis_digest"] != expected:
         raise Invalid("Analysis digest mismatch")

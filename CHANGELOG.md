@@ -7,19 +7,51 @@ All notable changes to the Marqdo CLI workspace. Published prereleases:
 `3.0.0-rc.2` (source `9149ee40a48fcda692c5c112f66c465487d13dfb`) and
 `3.0.0-rc.3` (2026-11-24, source `1e2a045cc78bf40972181abb44e7117c56cf4401`)
 and `3.0.0-rc.4` (2026-11-25, source `452e9a32bd9e40dba427d4180691c58bab74449e`);
-the section below is the last published release record. Current
-protocol contracts are Analysis generation 4, Observation generation 2, CLI Tool
-generation 2, Environment report generation 2, Plugin ABI v1, Foreign wire v1,
-Provider manifest v2 and lock v4; capability additions do not change a
-generation (spec/protocol-evolution.md); independent
+the section below records the published beta. Current protocol contracts are
+the versionless `marqdo.analysis`, `marqdo.observation`, `marqdo.cli-tool`,
+`marqdo.environment` and `marqdo.diagnostic` identities with named
+capabilities; Plugin ABI v1, Foreign wire v1, Provider manifest v2 and lock v4
+are separate format identities (spec/protocol-evolution.md); independent
 package versions (including the separately released stdlib Bundle) are
 versioned separately and do not follow the product version. Dates use ISO 8601.
 Older sections are release records: a retired option or spec they name is
 available at its tagged commit, not in the current tree. The current development
-tree is post-`3.1.0-beta.1`; the current release candidate declares
-`3.1.1-beta.1`, which must earn its own tag and source SHA.
+tree is post-`3.1.1-beta.1`; the current release candidate declares
+`3.1.1-beta.2`, which must earn its own tag and source SHA.
 
-## 3.1.1-beta.1 (release candidate, 2026-12-08)
+## 3.1.1-beta.2 (release candidate, 2026-12-09)
+
+Versionless public protocols (ADR-0077, marqdo#161).
+
+- **Protocol version numbers removed.** Analysis, Observation and the
+  environment report no longer carry `schema_version`; CLI Tool manifests no
+  longer carry `schema_version`, `requires.api_revision` or a per-protocol
+  `generation`. The stable identities `marqdo.analysis`, `marqdo.observation`,
+  `marqdo.cli-tool`, `marqdo.environment` and `marqdo.diagnostic` name the one
+  current contract.
+- **Capabilities are the only growth mechanism.** `inspect --environment
+  --json` reports `protocols: {ID: {features}}`; Tool manifests declare
+  `requires.protocols: {ID: {features}}` (empty entry = core only, empty
+  `requires` = no protocol dependency). Adding a capability does not change an
+  identity or require an unrelated component to rebuild.
+- **Retired versioned artifacts fail closed.** `schema_version`,
+  `requires.api_revision` and `generation` are rejected with actionable
+  diagnostics (`tool.manifest_retired_version` for Tool manifests; the Analysis/
+  Observation/environment validators reject the member). There is no probe,
+  compatibility branch or legacy decoder.
+- **Kept separate:** Value Wire, Plugin C ABI, Provider manifest, package lock
+  and the Markdown profile keep their own layout identities; they are not
+  protocol evolution counters. The bounded extension wrapper, capability
+  identity grammar, criticality and budgets from ADR-0075 remain current.
+- **Compatibility matrix:** real CLI plus independent Python consumers prove
+  unknown non-critical extension skipping, unknown-critical rejection, budget/
+  duplicate/lifecycle enforcement, retired-version rejection and the Analysis
+  digest binding.
+- The workspace spec, schemas, release tooling, developer guides and root
+  governance are updated together; the old generation model is marked
+  superseded in ADR-0075 and the evidence record.
+
+## 3.1.1-beta.1 (published, 2026-12-08)
 
 Protocol evolution and actionable diagnostics.
 

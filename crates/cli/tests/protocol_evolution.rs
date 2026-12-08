@@ -1,18 +1,18 @@
-//! Baseline compatibility matrix for ADR-0075 / marqdo#161.
+//! Baseline compatibility matrix for ADR-0077 / marqdo#161.
 //!
 //! These tests drive the real CLI binary and the independent Python consumers
 //! checked into `tests/consumers`. They prove the parts of the issue's §10
 //! matrix that the current integration can execute locally:
 //!
-//! * the one-time generation switch (Analysis 4, Observation 2, Environment 2)
-//!   and the real offline capability report;
-//! * a baseline same-generation consumer keeps working when an unknown
+//! * the versionless current contracts (stable identity plus named
+//!   capabilities) and the real offline capability report;
+//! * a baseline same-contract consumer keeps working when an unknown
 //!   non-critical extension appears, and rejects an unknown critical one;
 //! * extension wrapper/budget/lifecycle rules fail closed;
 //! * a new non-critical Observation extension event keeps the sequence and
 //!   terminal valid for an unchanged baseline consumer;
-//! * duplicate JSON members and pre-switch generations are rejected explicitly,
-//!   with no probe or legacy decode;
+//! * duplicate JSON members and the retired versioned shape are rejected
+//!   explicitly, with no probe or legacy decode;
 //! * the Analysis digest binding still covers the exact emitted bytes.
 //!
 //! Cases that need a component outside this repository (View/MQDH release
@@ -173,12 +173,15 @@ fn assert_consumer_rejects(analysis: &Path, label: &str) {
 }
 
 #[test]
-fn generation_and_capability_report_are_current_and_identical_across_runs() {
+fn capability_report_is_versionless_and_identical_across_runs() {
     let dir = TempDir::new("report");
     dir.write("index.mq.md", PROGRAM);
     let analysis = emit(dir.path());
     assert_eq!(analysis["schema"], "marqdo.analysis");
-    assert_eq!(analysis["schema_version"], 4);
+    assert!(
+        analysis.get("schema_version").is_none(),
+        "the current Analysis contract has no version member"
+    );
     // Absent and empty extensions are equivalent for the producer.
     assert!(
         analysis.get("extensions").is_none(),
@@ -193,12 +196,24 @@ fn generation_and_capability_report_are_current_and_identical_across_runs() {
         "capability report is not deterministic"
     );
     let report: Value = serde_json::from_slice(&first.stdout).unwrap();
-    assert_eq!(report["schema_version"], 2);
+    assert!(
+        report.get("schema_version").is_none(),
+        "the current environment report has no version member"
+    );
     let protocols = &report["protocols"];
-    assert_eq!(protocols["marqdo.analysis"]["generation"], 4);
-    assert_eq!(protocols["marqdo.observation"]["generation"], 2);
-    assert_eq!(protocols["marqdo.cli-tool"]["generation"], 2);
-    assert_eq!(protocols["marqdo.diagnostic"]["generation"], 1);
+    for protocol in [
+        "marqdo.analysis",
+        "marqdo.observation",
+        "marqdo.cli-tool",
+        "marqdo.diagnostic",
+    ] {
+        let entry = protocols[protocol].as_object().unwrap();
+        assert_eq!(
+            entry.keys().map(String::as_str).collect::<Vec<_>>(),
+            vec!["features"],
+            "{protocol} must carry only capabilities"
+        );
+    }
     let features = protocols["marqdo.analysis"]["features"]
         .as_array()
         .unwrap()
@@ -239,9 +254,9 @@ fn baseline_consumer_accepts_unknown_non_critical_and_rejects_unknown_critical()
     let dir = TempDir::new("extensions");
     dir.write("index.mq.md", PROGRAM);
     let analysis = emit(dir.path());
-    assert_consumer_accepts(&emit_analysis(dir.path()), "current generation");
+    assert_consumer_accepts(&emit_analysis(dir.path()), "current contract");
 
-    // A same-generation producer adds one optional capability the baseline
+    // A same-contract producer adds one optional capability the baseline
     // consumer has never seen. The original task is still correct.
     let mut with_extension = analysis.clone();
     with_extension["extensions"] = json!({
@@ -344,12 +359,16 @@ fn baseline_consumer_accepts_unknown_non_critical_and_rejects_unknown_critical()
     write_json(&path, &deep);
     assert_consumer_rejects(&path, "over-deep extension data");
 
-    // A pre-switch generation is an explicit mismatch, not a probe target.
-    let mut retired = analysis.clone();
-    retired["schema_version"] = json!(3);
-    let path = dir.path().join("analysis-retired.json");
-    write_json(&path, &retired);
-    assert_consumer_rejects(&path, "pre-switch Analysis generation");
+    // The retired versioned shape is an explicit mismatch, not a probe target.
+    // Both the beta.1 shape (version 4) and older shapes carry a member the
+    // current contract does not define.
+    for version in [4, 3] {
+        let mut retired = analysis.clone();
+        retired["schema_version"] = json!(version);
+        let path = dir.path().join(format!("analysis-retired-{version}.json"));
+        write_json(&path, &retired);
+        assert_consumer_rejects(&path, "retired versioned Analysis");
+    }
 }
 
 #[test]
@@ -400,10 +419,32 @@ fn observation_extension_events_keep_sequence_and_terminal_for_baseline_consumer
     let events = snapshot["events"].as_array().unwrap().clone();
     let last = events.len() - 1;
     assert_eq!(events[last]["kind"], "run.completed");
+    assert!(snapshot.get("schema_version").is_none());
+
+    // A retired version member on the snapshot or on an event is rejected; it
+    // is not a probe target and there is no legacy reader.
+    for (label, retired) in [
+        ("snapshot", {
+            let mut value = snapshot.clone();
+            value["schema_version"] = json!(2);
+            value
+        }),
+        ("event", {
+            let mut value = snapshot.clone();
+            value["events"][0]["schema_version"] = json!(2);
+            value
+        }),
+    ] {
+        let path = dir.path().join(format!("observation-retired-{label}.json"));
+        write_json(&path, &retired);
+        assert!(
+            !observation_consumer(&path, true).status.success(),
+            "a retired {label} version member was accepted"
+        );
+    }
 
     let extension_event = json!({
         "schema": "marqdo.observation",
-        "schema_version": 2,
         "run_id": snapshot["run"]["id"],
         "seq": last,
         "kind": "extension",

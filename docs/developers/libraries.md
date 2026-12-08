@@ -21,7 +21,7 @@ marqdo-quantum/
 project:
   name: quantum
   version: 0.1.0
-  marqdo: ">=3.1.1-beta.1,<4.0.0"   # enforced against the running core
+  marqdo: ">=3.1.1-beta.2,<4.0.0"   # enforced against the running core
 dependencies: {}
 ```
 
@@ -52,7 +52,7 @@ Pin a **full 40/64-character commit**; branches and tags are not reproducible:
 project:
   name: quantum-consumer
   version: 0.1.0
-  marqdo: ">=3.1.1-beta.1,<4.0.0"
+  marqdo: ">=3.1.1-beta.2,<4.0.0"
 dependencies:
   quantum:
     git: https://github.com/your-org/marqdo-quantum.git

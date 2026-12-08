@@ -3,9 +3,10 @@
 
 Validates a real `marqdo inspect --environment --json` document against
 `spec/schemas/environment.schema.json` and the semantic rules of
-`spec/protocol-evolution.md` §7: canonical capability lists, the current core
-generations, no host paths or secrets. Imports only Python's standard library
-and `jsonschema`; it never links a Rust crate or runs a project.
+`spec/protocol-evolution.md` §7: canonical capability lists, the stable
+protocol identities and no version members, no host paths or secrets. Imports
+only Python's standard library and `jsonschema`; it never links a Rust crate or
+runs a project.
 
 usage: environment_consumer.py REPORT.json
 """
@@ -18,12 +19,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from validate_protocols import load_schema, require_valid, validator
 
 CAPABILITY_ID = re.compile(r"^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+$")
-EXPECTED_GENERATIONS = {
-    "marqdo.analysis": 4,
-    "marqdo.observation": 2,
-    "marqdo.cli-tool": 2,
-    "marqdo.diagnostic": 1,
-}
+EXPECTED_PROTOCOLS = (
+    "marqdo.analysis",
+    "marqdo.observation",
+    "marqdo.cli-tool",
+    "marqdo.diagnostic",
+)
 REQUIRED_FEATURES = {
     "marqdo.analysis": {"marqdo.analysis.document_ast", "marqdo.analysis.extensions"},
     "marqdo.observation": {
@@ -41,28 +42,25 @@ def main():
     path = pathlib.Path(sys.argv[1])
     report = json.loads(path.read_text(encoding="utf-8"))
     require_valid("environment.schema.json", report, "environment")
+    if "schema_version" in report:
+        raise SystemExit("environment: retired version member at the report root")
     protocols = report["protocols"]
-    current = {
-        protocol: requirement.get("generation")
-        for protocol, requirement in protocols.items()
-        if isinstance(requirement, dict) and "generation" in requirement
-    }
-    for protocol, generation in EXPECTED_GENERATIONS.items():
-        if current.get(protocol) != generation:
+    for protocol in EXPECTED_PROTOCOLS:
+        if protocol not in protocols:
+            raise SystemExit(f"environment: missing protocol `{protocol}`")
+        entry = protocols[protocol]
+        if not isinstance(entry, dict):
+            raise SystemExit(f"environment: `{protocol}` is not an object")
+        if set(entry) != {"features"}:
             raise SystemExit(
-                f"environment: {protocol} generation {current.get(protocol)} "
-                f"!= required {generation}"
+                f"environment: `{protocol}` carries retired version members: {sorted(entry)}"
             )
-        features = protocols[protocol]["features"]
+        features = entry["features"]
         if features != sorted(set(features)):
             raise SystemExit(f"environment: {protocol} features are not canonical")
         missing = REQUIRED_FEATURES.get(protocol, set()) - set(features)
         if missing:
             raise SystemExit(f"environment: {protocol} misses {sorted(missing)}")
-
-    cli_tool = protocols["marqdo.cli-tool"]
-    if cli_tool.get("api_revision") != 1:
-        raise SystemExit("environment: unexpected Tool api_revision")
 
     text = json.dumps(report).lower()
     for marker in SECRET_MARKERS:
@@ -71,13 +69,8 @@ def main():
     if "/root/" in text or "\\users\\" in text:
         raise SystemExit("environment: report contains an absolute host path")
 
-    print(
-        "environment: "
-        f"analysis={current['marqdo.analysis']} "
-        f"observation={current['marqdo.observation']} "
-        f"cli-tool={current['marqdo.cli-tool']} "
-        f"diagnostic={current['marqdo.diagnostic']}"
-    )
+    counts = " ".join(f"{protocol}={len(protocols[protocol]['features'])}" for protocol in EXPECTED_PROTOCOLS)
+    print(f"environment: {counts}")
 
 
 if __name__ == "__main__":

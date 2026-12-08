@@ -1,7 +1,7 @@
 //! Portable external-tool fixture used by `crates/cli/tests/tool_protocol.rs`.
 //!
-//! It intentionally exercises only std: argument forwarding, protocol
-//! environment variables and a non-zero exit code. Compile it with rustc; do
+//! It intentionally exercises only std: argument forwarding, the `MARQDO_BIN`
+//! helper and a non-zero exit code. Compile it with rustc; do
 //! not add it to the workspace (this keeps the fixture usable on Windows and
 //! macOS without shell assumptions).
 
@@ -12,8 +12,8 @@ fn main() {
         println!("arg={argument}");
     }
     println!(
-        "protocol={}",
-        std::env::var("MARQDO_API_REVISION").unwrap_or_default()
+        "bin={}",
+        std::env::var("MARQDO_BIN").is_ok()
     );
     let mut stdin = String::new();
     let _ = std::io::stdin().read_to_string(&mut stdin);

@@ -223,21 +223,25 @@ def verify_binary_identity(
         report = json.loads(result.stdout)
     except json.JSONDecodeError as error:
         fail(f"the staged environment report is not JSON: {error}\n{result.stdout}")
-    if report.get("schema") != "marqdo.environment" or report.get("schema_version") != 2:
-        fail("the staged environment report is not marqdo.environment generation 2")
+    if report.get("schema") != "marqdo.environment" or "schema_version" in report:
+        fail("the staged environment report is not the current versionless marqdo.environment")
     protocols = report.get("protocols", {})
-    expected_generations = {
-        "marqdo.analysis": 4,
-        "marqdo.observation": 2,
-        "marqdo.cli-tool": 2,
-        "marqdo.diagnostic": 1,
+    expected_protocols = {
+        "marqdo.analysis": {"marqdo.analysis.extensions"},
+        "marqdo.observation": {"marqdo.observation.extension_events"},
+        "marqdo.cli-tool": {"marqdo.tool.requires_capabilities"},
+        "marqdo.diagnostic": {"marqdo.diagnostic.guidance"},
     }
-    for protocol, generation in expected_generations.items():
+    for protocol, required_features in expected_protocols.items():
         entry = protocols.get(protocol)
-        if not isinstance(entry, dict) or entry.get("generation") != generation:
+        if (
+            not isinstance(entry, dict)
+            or set(entry) != {"features"}
+            or not required_features.issubset(set(entry["features"]))
+        ):
             fail(
                 f"the staged environment report does not provide `{protocol}` "
-                f"generation {generation}"
+                f"with {sorted(required_features)} (versionless entry)"
             )
     if report.get("producer", {}).get("version") != version:
         fail("the staged marqdo binary version does not match RELEASE_INFO.json")
@@ -341,11 +345,13 @@ def stage(
         "binaries": binary_records,
         "stdlib": stdlib_info,
         "protocols": {
-            "analysis": 4,
-            "observation": 2,
-            "tool": 2,
-            "environment": 2,
-            "diagnostic": 1,
+            "analysis": "marqdo.analysis",
+            "observation": "marqdo.observation",
+            "tool": "marqdo.cli-tool",
+            "environment": "marqdo.environment",
+            "diagnostic": "marqdo.diagnostic",
+        },
+        "format_contracts": {
             "plugin_abi": "1.x",
             "foreign_wire": 1,
             "provider_manifest": 2,

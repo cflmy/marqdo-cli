@@ -1,11 +1,10 @@
 # Compatibility and support matrix
 
-Snapshot: product version **`3.1.1-beta.1`** (current release candidate for the
-next public Beta; the last **published** release is `3.1.0-beta.1`, tag
-`v3.1.0-beta.1` on public source commit
-`5c3a327f94d5d69f8fe5ea69bd62d8e5551a18e1`, component release
-https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.0-beta.1 and ecosystem
-release https://github.com/cflmy/marqdo/releases/tag/v3.1.0-beta.1). The
+Snapshot: product version **`3.1.1-beta.2`** (current release candidate for the
+next public Beta; the last **published** release is `3.1.1-beta.1`, tag
+`v3.1.1-beta.1` on public source commit
+`85a006e71e40b0d37aac9af477afe0ad7bfcdf89`, component release
+https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.1-beta.1). The
 previous release is `3.0.0-rc.7` at source SHA
 `63562d8ff5b40334366761ff4d3644d0dd5b458d`; its evidence remains in its release
 assets and CLI issue #22. This file records what was actually verified and
@@ -15,8 +14,8 @@ native build-verified archives without a product support claim. Executed status
 and SHA-bound evidence are in [`docs/STATUS.md`](docs/STATUS.md) and
 `docs/evidence/`.
 
-The `3.1.1-beta.1` candidate keeps the same standalone CLI/Worker contract as
-`3.1.0-beta.1`: platform archives are built and installed-archive-smoke-tested
+The `3.1.1-beta.2` candidate keeps the same standalone CLI/Worker contract as
+`3.1.1-beta.1`: platform archives are built and installed-archive-smoke-tested
 by GitHub Actions, with a separately installed stdlib Bundle (marqdo#126);
 only the declared supported platform scope is claimed. See the
 [release contract](docs/releasing.md) and the platform matrix below. Older
@@ -25,10 +24,10 @@ copy a SHA or a platform claim from an earlier cycle.
 
 This page describes the **last published release**. The development tree may be
 ahead of that release; a later release must use a new product version and tag.
-The next release after `3.1.0-beta.1` is **`3.1.1-beta.1`**, never a reuse of
-the published tag, source SHA or assets. This candidate carries the one-time
-protocol generation switch (Analysis 4 / Observation 2 / CLI Tool 2 /
-Environment 2) and the actionable-diagnostics capability.
+The next release after `3.1.1-beta.1` is **`3.1.1-beta.2`**, never a reuse of
+the published tag, source SHA or assets. This candidate replaces the retired
+protocol generation numbers with stable versionless identities plus named
+capabilities (ADR-0077) and keeps the actionable-diagnostics capability.
 
 ## Language source syntax (breaking change)
 
@@ -92,9 +91,11 @@ Parameter inference ignores reads after a definite transfer. When upgrading
 a caller that passed an argument inferred solely from unreachable code,
 remove the argument or keep it through an explicit `params(...)` declaration.
 
-The current Analysis contract is `schema_version: 4` for every project, so an
-external tool that still reads Analysis v2 must be updated before it can
-consume this candidate's `check --emit` output.
+The current Analysis contract has no version member for any project. An
+external tool that still expects `schema_version` (the beta.1 shape, or older
+Analysis v2) must be updated to the versionless contract before it can consume
+this candidate's `check --emit` output; the old artifacts are rejected, not
+auto-converted.
 
 ## Public protocol versions
 
@@ -103,16 +104,16 @@ consume this candidate's `check --emit` output.
 | Markdown profile | `marqdo.md.v1` | Frozen parser/options. The RFC-LANG-0002 mapping rewrite keeps this profile; the source-language break is tracked above, not by a new profile id. |
 | Language / CLI | `3.0.0-rc.7` (candidate) | SemVer prerelease: breaking changes inside the 3.0 beta line are allowed and announced in the changelog. The `.mq.md` source language changed incompatibly (RFC-LANG-0002); there is no old-syntax execution path or downgrade. CLI flags may change with a changelog note; `strict` refusal is contractual. |
 | `marqdo.lock` | v4 | v3 is rejected with an explicit `marqdo lock` migration error; v1/v2 are rejected with a relock instruction; `run`/`call`/`check` never rewrite or fetch the lock. `extensions:` records manifest/artifact identity (integrity, not publisher auth). |
-| Analysis | generation 4 | One writer and one current generation for every project, including projects without loop transfers. Consumers reject other generations; the retired selector, schema and documents are gone (ADR-0068, ADR-0075). Bounded named extensions may grow without changing the generation. |
-| Observation | generation 2 | One `run_id`/`seq` event sequence per execution, delivered as JSONL, JSON snapshot or file snapshot from the same run. Values are opt-in and bounded; the stable `extension` event carries named optional data; consumers reject other identifiers (spec/observation.md). |
-| CLI Tool | generation 2 | `requires.api_revision` names the dispatch generation; optional `requires.protocols` entries name a protocol `generation` and the exact sorted capability `features` the tool consumes. Version arrays, intersection negotiation and retired integer fields are rejected with a reinstall instruction. |
+| Analysis | `marqdo.analysis` (no version) | One writer and one current contract for every project, including projects without loop transfers. Artifacts carrying the retired `schema_version` are rejected (ADR-0068, ADR-0077). Bounded named extensions grow without changing the identity. |
+| Observation | `marqdo.observation` (no version) | One `run_id`/`seq` event sequence per execution, delivered as JSONL, JSON snapshot or file snapshot from the same run. Values are opt-in and bounded; the stable `extension` event carries named optional data; consumers reject retired version members and other identifiers (spec/observation.md). |
+| CLI Tool | `marqdo.cli-tool` (no version) | Optional `requires.protocols` entries name each consumed protocol identity and the exact sorted capability `features`; an empty entry requires the core. Version members, version arrays and intersection negotiation are rejected with a reinstall instruction. |
 | Plugin ABI | v1 | Struct layout/version negotiation frozen; `--trust-native-plugin` is required for in-process loading. The static manifest signature is authoritative; `run` reconciles loaded exports/signatures/owners/artifact digests exactly (`ext.plugin_binding_mismatch`); ABI v1 defaults are rejected. |
 | Resource Provider manifest | v2 | `schema_version: 2`, `abi: c-abi-1`, `transport: worker`; v1 is rejected (`ext.unsupported_provider_schema`), no silent migration. CLI `--provider`/`--allow-provider`; trusted worker, not an OS sandbox. The six core kinds come from one `marqdo_host::CORE_RESOURCE_KINDS` registry and are rejected as a provider name or kind (ADR-0062). |
 | Callable resolution | ADR-0054 | One registry + one binding pass; `check` and `run` bind the same `CallSiteKey`; no runtime name fallback. Import aliases colliding with builtin/plugin dotted namespaces are rejected. The `math` namespace is no longer a builtin namespace (ADR-0061). |
-| Analysis `calls[].state/target` | generation 4 projection | Projected from the unique binding; official stdlib aliases appear as `function`. The private binding table is not serialized. |
+| Analysis `calls[].state/target` | current projection | Projected from the unique binding; official stdlib aliases appear as `function`. The private binding table is not serialized. |
 | Extension selection | lock v4 | `marqdo.yaml.extensions` only `./path` or `@alias/path`; declaration is not a grant; declared identity must match the lock (`ext.extension_lock_mismatch`). |
 | Foreign wire | v1 | One-shot request envelope; provider descriptors are explicit. |
-| Environment report | generation 2 | `inspect --environment --json` (`marqdo.environment`). It is the single offline capability report: `protocols` maps identities to `{generation, features}`. It never projects paths, credentials or source (spec/environment.md). |
+| Environment report | `marqdo.environment` (no version) | `inspect --environment --json`. It is the single offline capability report: `protocols` maps identities to `{features}`. It never projects paths, credentials or source (spec/environment.md). |
 
 ## Release platform matrix (3.1.0-beta.1)
 
@@ -160,8 +161,8 @@ portable/tested locally but the native platform lane has not run here;
 | Resource Provider v2 CLI (`--provider`/`--allow-provider`, worker helper) | PASS (linux/x86_64; real C sensor + helper) | **FAIL-CLOSED** (`ext.platform_unsupported`) | **UNSUPPORTED** |
 | Capability handler registry (`fs.read` handler, audit, unavailable) | PASS | UNVERIFIED | UNVERIFIED |
 | External conformance repository (`marqdo-extension-conformance`, frozen CLI) | PASS (7/7 categories against the published archive, fixture repo `015ff8ac…`; see the rc.3 evidence bundle) | UNVERIFIED | UNVERIFIED |
-| Analysis 4 + Observation 2 + Python consumers | PASS (same-SHA CI contract lane and archive smoke; independent consumers) | UNVERIFIED | UNVERIFIED |
-| CLI Tool generation 2 + independent consumers | PASS | UNVERIFIED | UNVERIFIED |
+| Versionless Analysis + Observation + Python consumers | PASS (same-SHA CI contract lane and archive smoke; independent consumers) | UNVERIFIED | UNVERIFIED |
+| Versionless CLI Tool + independent consumers | PASS | UNVERIFIED | UNVERIFIED |
 | Environment report (`inspect --environment`, embedded source SHA, Bundle identity) | PASS (workspace tests + CI build identity embedding) | UNVERIFIED | UNVERIFIED |
 | Native ABI (`plugin inspect`, trusted call) | PASS (C fixture) | UNVERIFIED (host-native fixture) | **UNSUPPORTED** |
 | Worker ABI + `fs.read` bridge | PASS (Unix) | UNVERIFIED | **UNSUPPORTED** (Unix-gated) |

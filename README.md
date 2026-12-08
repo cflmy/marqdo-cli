@@ -10,13 +10,13 @@ The official implementation is a Rust workspace; Python/Node are optional
 foreign kernels, never the compiler target.
 
 This repository is the new, independent Marqdo toolchain. The workspace product
-version **`3.1.1-beta.1`** is what this checkout declares as the next release
-candidate; the last **published** release is the public Beta `3.1.0-beta.1`
-(tag `v3.1.0-beta.1`, public source
-`5c3a327f94d5d69f8fe5ea69bd62d8e5551a18e1`). The candidate carries the one-time
-protocol generation switch (Analysis 4 / Observation 2 / CLI Tool 2 /
-Environment 2) and the actionable-diagnostics capability; it must still earn
-its own tag/source SHA/assets and GitHub Actions gates. It is **not** a
+version **`3.1.1-beta.2`** is what this checkout declares as the next release
+candidate; the last **published** release is the public Beta `3.1.1-beta.1`
+(tag `v3.1.1-beta.1`, public source
+`85a006e71e40b0d37aac9af477afe0ad7bfcdf89`). The candidate replaces the retired
+protocol generation numbers with stable versionless identities plus named
+capabilities (ADR-0077) and keeps the actionable-diagnostics capability; it
+must still earn its own tag/source SHA/assets and GitHub Actions gates. It is **not** a
 compatibility rewrite of
 `cflmy/marqdo`; the old syntax, package format and plugin ABI v2 are not
 claimed to work here. See [docs/developers/](docs/developers/README.md) for the
@@ -282,9 +282,10 @@ rules are [`RFC-LANG-0002`](docs/architecture/RFC-LANG-0002-unified-semantics.md
   usage-failure boundary, text/machine consistency and budgets
   ([ADR-0076](docs/adr/0076-actionable-diagnostic-contract.md)).
 * **Protocol evolution** — [protocol-evolution.md](spec/protocol-evolution.md)
-  is the single rule for stable core generations, open named extensions,
-  capability identities, budgets and compatibility; [ADR-0075](docs/adr/0075-protocol-evolution-stable-core-open-extensions.md)
-  records the one-time generation switch.
+  is the single rule for stable versionless identities, open named extensions,
+  capability identities, budgets and compatibility;
+  [ADR-0077](docs/adr/0077-versionless-public-protocol.md) records the removal
+  of protocol version numbers.
 * **Public protocols** — [Analysis](spec/analysis.md) projects static facts.
   [Observation](spec/observation.md) delivers the same run as live JSONL or
   a JSON snapshot. [CLI Tool](spec/cli-tool.md) installs independently built

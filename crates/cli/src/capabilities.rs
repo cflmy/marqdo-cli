@@ -1,12 +1,13 @@
-//! Stable capability identities and the offline capability report (ADR-0075).
+//! Stable capability identities and the offline capability report (ADR-0077,
+//! superseding the generation model of ADR-0075).
 //!
-//! A protocol *generation* identifies an incompatible core contract. A
-//! *capability identity* names one independently consumable semantic. Ordinary
-//! capability growth adds identities and never changes a generation. This
-//! module is the single in-tree list the CLI reports from
-//! `inspect --environment` and validates Tool requirements against; it derives
-//! the current generations from the protocol owners instead of keeping a
-//! second hand-written version table.
+//! A public boundary is identified by its stable protocol name only
+//! (`marqdo.analysis`, `marqdo.observation`, `marqdo.cli-tool`,
+//! `marqdo.diagnostic`). There is no protocol revision, generation or version
+//! counter: one current contract, one producer and one validator. Growth
+//! happens by adding a named capability identity under that same contract.
+//! This module is the single in-tree list the CLI reports from
+//! `inspect --environment` and validates Tool requirements against.
 //!
 //! The report describes this build only. It is not an authorization: grants,
 //! installed dependencies and runtime budgets are still checked at the call.
@@ -40,7 +41,7 @@ pub mod feature {
     pub const OBSERVATION_EXTENSION_EVENTS: &str = "marqdo.observation.extension_events";
     /// Diagnostics carry bounded structured guidance.
     pub const DIAGNOSTIC_GUIDANCE: &str = "marqdo.diagnostic.guidance";
-    /// CLI Tool manifests require a generation plus capabilities.
+    /// CLI Tool manifests require only the capabilities they actually consume.
     pub const TOOL_REQUIRES_CAPABILITIES: &str = "marqdo.tool.requires_capabilities";
 }
 
@@ -71,18 +72,6 @@ pub const DIAGNOSTIC_FEATURES: &[&str] = &[feature::DIAGNOSTIC_GUIDANCE];
 pub const REQUIRABLE_PROTOCOLS: &[&str] =
     &[ANALYSIS_PROTOCOL, OBSERVATION_PROTOCOL, DIAGNOSTIC_PROTOCOL];
 
-/// Current generation of one protocol, or `None` if the CLI has no such
-/// protocol.
-pub fn protocol_generation(protocol: &str) -> Option<u32> {
-    match protocol {
-        ANALYSIS_PROTOCOL => Some(crate::analysis::SCHEMA_VERSION),
-        OBSERVATION_PROTOCOL => Some(crate::observation::SCHEMA_VERSION),
-        DIAGNOSTIC_PROTOCOL => Some(DIAGNOSTIC_GENERATION),
-        CLI_TOOL_PROTOCOL => Some(crate::tool::PROTOCOL_VERSION),
-        _ => None,
-    }
-}
-
 /// Capabilities this build provides for one protocol, or `None` if the CLI has
 /// no such protocol.
 pub fn protocol_features(protocol: &str) -> Option<&'static [&'static str]> {
@@ -95,32 +84,24 @@ pub fn protocol_features(protocol: &str) -> Option<&'static [&'static str]> {
     }
 }
 
-/// Generation of the shared diagnostic object contract.
-///
-/// The diagnostic object is projected into Analysis, Observation and CLI
-/// machine output; it has no separate document schema of its own. Generation 1
-/// is the first generation that permits bounded extension mount points.
-pub const DIAGNOSTIC_GENERATION: u32 = 1;
-
 /// The offline `protocols` object of the environment report.
+///
+/// Each entry is `{features}`. A protocol identity is not a version: it names
+/// the one current contract, and the capability list is this build's real
+/// implementation fact.
 pub fn protocols_json() -> Value {
     json!({
         "markdown_profile": crate::analysis::MARKDOWN_PROFILE,
         ANALYSIS_PROTOCOL: {
-            "generation": crate::analysis::SCHEMA_VERSION,
             "features": ANALYSIS_FEATURES,
         },
         OBSERVATION_PROTOCOL: {
-            "generation": crate::observation::SCHEMA_VERSION,
             "features": OBSERVATION_FEATURES,
         },
         CLI_TOOL_PROTOCOL: {
-            "generation": crate::tool::PROTOCOL_VERSION,
-            "api_revision": crate::tool::API_REVISION,
             "features": CLI_TOOL_FEATURES,
         },
         DIAGNOSTIC_PROTOCOL: {
-            "generation": DIAGNOSTIC_GENERATION,
             "features": DIAGNOSTIC_FEATURES,
         },
         "plugin_abi": {
@@ -162,24 +143,19 @@ mod tests {
     }
 
     #[test]
-    fn report_matches_the_current_protocol_owners() {
+    fn report_is_versionless_and_lists_real_capabilities() {
         let report = protocols_json();
-        assert_eq!(
-            report[ANALYSIS_PROTOCOL]["generation"],
-            crate::analysis::SCHEMA_VERSION
-        );
-        assert_eq!(
-            report[OBSERVATION_PROTOCOL]["generation"],
-            crate::observation::SCHEMA_VERSION
-        );
-        assert_eq!(
-            report[CLI_TOOL_PROTOCOL]["generation"],
-            crate::tool::PROTOCOL_VERSION
-        );
-        assert_eq!(
-            report[DIAGNOSTIC_PROTOCOL]["generation"],
-            DIAGNOSTIC_GENERATION
-        );
+        for protocol in [
+            ANALYSIS_PROTOCOL,
+            OBSERVATION_PROTOCOL,
+            CLI_TOOL_PROTOCOL,
+            DIAGNOSTIC_PROTOCOL,
+        ] {
+            let entry = report[protocol].as_object().unwrap();
+            assert_eq!(entry.keys().collect::<Vec<_>>(), vec!["features"]);
+            assert!(!entry.contains_key("generation"), "{protocol}");
+            assert!(!entry.contains_key("api_revision"), "{protocol}");
+        }
         assert!(report[ANALYSIS_PROTOCOL]["features"]
             .as_array()
             .unwrap()
@@ -188,11 +164,10 @@ mod tests {
     }
 
     #[test]
-    fn every_requirable_protocol_has_a_generation_and_features() {
+    fn every_requirable_protocol_has_features() {
         for protocol in REQUIRABLE_PROTOCOLS {
-            assert!(protocol_generation(protocol).is_some(), "{protocol}");
             assert!(protocol_features(protocol).is_some(), "{protocol}");
         }
-        assert_eq!(protocol_generation("marqdo.unknown"), None);
+        assert_eq!(protocol_features("marqdo.unknown"), None);
     }
 }

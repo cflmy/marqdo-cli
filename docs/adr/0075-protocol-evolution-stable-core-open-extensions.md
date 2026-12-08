@@ -1,6 +1,11 @@
 # ADR-0075 — Stable core, open extensions: one-time protocol generation switch
 
-Status: Accepted for implementation on the pre-stable 3.0 line (2026-12-08).
+Status: **Superseded by [ADR-0077](0077-versionless-public-protocol.md)
+(2026-12-09) for the protocol-generation model.** The extension wrapper,
+capability identity, criticality, budget and security rules remain current; the
+one-time generation numbers and every `schema_version`/`api_revision`/
+`generation` member are retired. This ADR is kept as history and must not be
+cited as the current evolution mechanism.
 Owner: architecture review. Authority for issue
 [marqdo#161](https://github.com/cflmy/marqdo/issues). Coordinated with the
 actionable-diagnostics principle in

@@ -24,17 +24,19 @@ Live and file destinations are rejected in strict mode.
 
 ## Event contract
 
-Each object has `schema: "marqdo.observation"`, `schema_version: 2`, an
-opaque `run_id`, zero-based contiguous `seq`, `kind` and `payload`. See
-the [event schema](schemas/observation-event.schema.json) for the exact
-fields. Reject other format identifiers, unknown kinds and invalid payloads.
+Each object has `schema: "marqdo.observation"`, an opaque `run_id`,
+zero-based contiguous `seq`, `kind` and `payload`. There is no protocol version
+member. See the [event schema](schemas/observation-event.schema.json) for the
+exact fields. Reject other format identifiers, retired version members,
+unknown kinds and invalid payloads.
 
-Generation 2 is the one-time switch from
-[ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md).
-It adds one stable extension carrier, `kind: "extension"`, and an optional
-bounded `extensions` object on any event. The core lifecycle and every existing
-kind keep exactly their previous semantics; unknown core kinds are still
-rejected.
+[ADR-0077](../docs/adr/0077-versionless-public-protocol.md) keeps one stable
+extension carrier, `kind: "extension"`, and an optional bounded `extensions`
+object on any event as named capabilities under the same
+`marqdo.observation` identity. The core lifecycle and every existing kind keep
+exactly their previous semantics; unknown core kinds are still rejected.
+Artifacts that still carry `schema_version` are the retired versioned contract
+and are rejected without a legacy decoder.
 
 - `stream.opened` is first, with producer, capture policy and budget limits.
   The capture level is `base` (lifecycle only), `structural` (frame, branch,

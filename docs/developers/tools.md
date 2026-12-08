@@ -20,21 +20,19 @@ marqdo-view/
   examples/
 ```
 
-`tool.json` for the `3.1.1-beta.1` candidate:
+`tool.json` for the current candidate:
 
 ```json
 {
   "schema": "marqdo.cli-tool",
-  "schema_version": 2,
   "name": "marqdo-view",
   "version": "0.1.0",
   "command": "view",
   "entrypoint": "bin/marqdo-view",
   "requires": {
-    "api_revision": 1,
     "protocols": {
-      "marqdo.analysis": {"generation": 4, "features": ["marqdo.analysis.document_ast"]},
-      "marqdo.observation": {"generation": 2, "features": ["marqdo.observation.lifecycle"]}
+      "marqdo.analysis": {"features": ["marqdo.analysis.document_ast"]},
+      "marqdo.observation": {"features": ["marqdo.observation.lifecycle"]}
     }
   }
 }
@@ -42,15 +40,17 @@ marqdo-view/
 
 - `version` is the **tool's** SemVer. It identifies the artifact; it does not
   promise compatibility with retired core protocols.
-- `requires.api_revision` is required and must equal the current dispatch generation (1).
-- `requires.protocols` is optional. Declare an entry only when the tool
-  consumes that contract: the current protocol `generation` plus the exact,
-  sorted capability `features` the tool needs. Arrays, ranges, "highest shared
-  version" negotiation and retired integer fields do not exist. A missing
-  generation or capability rejects installation before dispatch with the real
-  identity and an upgrade path.
-- A mismatched requirement fails install and dispatch with
-  `tool.protocol_incompatible`; there is no negotiation and no fallback.
+- There is no protocol version. `schema: "marqdo.cli-tool"` names the one
+  current Tool contract.
+- `requires` may be empty. `requires.protocols` is optional; declare an entry
+  only when the tool consumes that contract, with the exact, sorted capability
+  `features` it needs. An empty protocol object requires the core. Arrays,
+  ranges, "highest shared version" negotiation and version members do not
+  exist. A missing capability rejects installation before dispatch with the
+  real identity and an upgrade path.
+- The retired `schema_version`, `requires.api_revision` and per-protocol
+  `generation` members fail install with `tool.manifest_retired_version`; there
+  is no negotiation, dual read or fallback.
 - `command` must match `^[a-z][a-z0-9-]*$` and must not collide with a built-in
   command (`init`, `run`, `call`, `check`, `inspect`, `fmt`, `plugin`, `add`,
   `remove`, `lock`, `sync`, `tool`, `help`).
@@ -77,7 +77,6 @@ The tool receives:
 | Variable | Meaning |
 |---|---|
 | `MARQDO_BIN` | absolute path of the running `marqdo` executable |
-| `MARQDO_API_REVISION` | the single current tool API revision (`1`) |
 
 Call `$MARQDO_BIN` with an argv array; do not assume `marqdo` is on `PATH`.
 The retired `MARQDO_TOOL_PROTOCOL`, `MARQDO_PROTOCOL_ANALYSIS` and
@@ -110,9 +109,9 @@ the event stream on stdout and an atomic JSON snapshot in one invocation:
 ```
 
 Consume the stdout line stream as NDJSON; do not pass another `--output` in the
-same invocation. Every event carries `schema: "marqdo.observation"` and
-`schema_version: 2`; read `stream.opened` for the capture policy and reject any
-other format identifier. The JSON snapshot wraps the same events, so a consumer
+same invocation. Every event carries `schema: "marqdo.observation"` and no
+version member; read `stream.opened` for the capture policy and reject any
+other format identifier or a retired version member. The JSON snapshot wraps the same events, so a consumer
 must not treat it as a second protocol or renumber them. A tool server may
 convert the stream to its own SSE/websocket transport; the CLI never implements
 HTTP/SSE. Live and file destinations are rejected under `--mode strict` in the
@@ -138,10 +137,11 @@ Checksums verify bundle integrity only; they are not publisher authentication.
 
 - Test against a **frozen** `marqdo` binary: hash it before/after the suite and
   fail if it changes.
-- Cover the negative paths: unknown schema/schema_version, incompatible
-  `api_revision`/`analysis`/`observation` requirement, array requirements,
-  retired record format, reserved command, traversal/symlink entrypoint,
-  tampered bundle file, missing entrypoint, tool crash/exit-status propagation.
+- Cover the negative paths: unknown schema, retired version members
+  (`schema_version`/`api_revision`/`generation`), missing required capability,
+  array requirements, retired record format, reserved command,
+  traversal/symlink entrypoint, tampered bundle file, missing entrypoint, tool
+  crash/exit-status propagation.
 - Validate against the current Analysis and Observation schemas
   (`spec/schemas/`) and check `source.analysis_digest` plus the module source
   digest before using event spans.

@@ -26,15 +26,12 @@ use marqdo_value::codes;
 
 use crate::output;
 
-/// Report schema name.
-pub const SCHEMA: &str = "marqdo.environment";
-/// Current report revision.
+/// Stable protocol identity.
 ///
-/// Generation 2 is the one-time switch required by ADR-0075: `protocols`
-/// entries become `{generation, features}` objects so an offline capability
-/// read replaces product-version guessing. Additive capabilities never change
-/// this number again.
-pub const SCHEMA_VERSION: u32 = 2;
+/// There is no revision or generation member: `marqdo.environment` names the
+/// one current report contract, and capability growth is reported as named
+/// facts (ADR-0077).
+pub const SCHEMA: &str = "marqdo.environment";
 
 /// Build-time source commit, when the release build supplied one.
 const BUILD_SOURCE_SHA: Option<&str> = option_env!("MARQDO_BUILD_SOURCE_SHA");
@@ -54,7 +51,6 @@ pub fn report() -> Value {
     let bundle = bundle_json(&mut diagnostics);
     json!({
         "schema": SCHEMA,
-        "schema_version": SCHEMA_VERSION,
         "producer": producer,
         "platform": platform,
         "worker": worker,
@@ -118,11 +114,18 @@ pub fn emit(json_output: bool) -> i32 {
         status => println!("bundle: {status}"),
     }
     let protocols = &report["protocols"];
+    let capability_count = |protocol: &str| {
+        protocols[protocol]["features"]
+            .as_array()
+            .map(Vec::len)
+            .unwrap_or(0)
+    };
     println!(
-        "protocols: analysis={} observation={} cli-tool={} plugin-abi={} provider-manifest={} lock={}",
-        protocols["marqdo.analysis"]["generation"],
-        protocols["marqdo.observation"]["generation"],
-        protocols["marqdo.cli-tool"]["generation"],
+        "protocols: analysis={} observation={} cli-tool={} diagnostic={} plugin-abi={} provider-manifest={} lock={}",
+        capability_count("marqdo.analysis"),
+        capability_count("marqdo.observation"),
+        capability_count("marqdo.cli-tool"),
+        capability_count("marqdo.diagnostic"),
         protocols["plugin_abi"]["version"].as_str().unwrap_or("unknown"),
         protocols["provider_manifest"],
         protocols["package_lock"]
@@ -394,11 +397,15 @@ mod tests {
     fn report_is_one_current_document() {
         let report = report();
         assert_eq!(report["schema"], SCHEMA);
-        assert_eq!(report["schema_version"], 2);
+        assert!(!report.as_object().unwrap().contains_key("schema_version"));
         assert_eq!(report["producer"]["name"], "marqdo");
         assert_eq!(report["producer"]["version"], env!("CARGO_PKG_VERSION"));
         assert!(report["platform"]["os"].is_string());
-        assert!(report["protocols"]["marqdo.analysis"]["generation"].is_number());
+        assert!(report["protocols"]["marqdo.analysis"]["features"].is_array());
+        assert!(!report["protocols"]["marqdo.analysis"]
+            .as_object()
+            .unwrap()
+            .contains_key("generation"));
         assert!(report["protocols"]["package_lock"].is_number());
         assert!(report["diagnostics"].is_array());
     }

@@ -8,10 +8,10 @@ This page summarizes the public support policy. The authoritative matrix is
 
 | Axis | `3.1.1-beta.1` candidate | Change rule |
 |---|---|---|
-| Product / CLI | `3.1.1-beta.1` (current release candidate; last published public Beta is `3.1.0-beta.1`) | SemVer prerelease. Each release/candidate gets its own version, tag, source SHA and gates. See `CHANGELOG.md` for changes from the previous tag. |
-| Analysis | generation 4 | One writer and one current generation for every project. New generation only for a core-breaking ADR; consumers reject unknown generations and may skip named non-critical extensions. |
-| Observation | generation 2 | One `run_id`/`seq` event sequence per execution; JSONL, JSON snapshot and file snapshot come from the same run. The stable `extension` event carries named optional data. |
-| CLI Tool | generation 2 | Exact `requires.api_revision` plus optional `requires.protocols` entries with a protocol `generation` and exact sorted capability `features`; no version arrays or negotiation. |
+| Product / CLI | `3.1.1-beta.2` (next candidate; last published public Beta is `3.1.1-beta.1`) | SemVer prerelease. Each release/candidate gets its own version, tag, source SHA and gates. See `CHANGELOG.md` for changes from the previous tag. |
+| Analysis | `marqdo.analysis` (no version) | One writer and one current contract for every project. Growth adds named capabilities; a core change needs a core ADR and one-contract replacement, never a version member. Consumers reject retired version members and may skip named non-critical extensions. |
+| Observation | `marqdo.observation` (no version) | One `run_id`/`seq` event sequence per execution; JSONL, JSON snapshot and file snapshot come from the same run. The stable `extension` event carries named optional data. |
+| CLI Tool | `marqdo.cli-tool` (no version) | Optional `requires.protocols` entries with exact sorted capability `features`; an empty entry requires the core. No version members, version arrays or negotiation. |
 | Plugin ABI | v1 (`1.0`) | Frozen C layout and version negotiation. |
 | Foreign wire | v1 | One-shot request envelope. |
 | Provider manifest | v2 | `schema_version: 2`, `abi: c-abi-1`, `transport: worker`. |
@@ -38,9 +38,9 @@ Status vocabulary: **supported**, **build-verified**, **experimental**,
 
 Strict is Linux-only and probe-gated. Plugin/provider worker transports are not
 OS sandboxes. `pure`/`project` are execution modes, not security boundaries.
-Observation 2 is a live observation protocol: it is not a capability grant,
-values are off by default, and `--mode strict` refuses `--output jsonl` and
-`--observation-file` explicitly (no downgrade).
+The current Observation protocol is a live observation contract: it is not a
+capability grant, values are off by default, and `--mode strict` refuses
+`--output jsonl` and `--observation-file` explicitly (no downgrade).
 
 ## Language compatibility
 

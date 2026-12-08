@@ -95,7 +95,7 @@ fn write_tool(dir: &Path, command: &str, _script: &str) -> PathBuf {
     std::fs::write(
         &manifest,
         format!(
-            r#"{{"schema":"marqdo.cli-tool","schema_version":2,"name":"demo.{command}","version":"0.1.0","command":"{command}","entrypoint":"{entrypoint}","requires":{{"api_revision":1}}}}"#
+            r#"{{"schema":"marqdo.cli-tool","name":"demo.{command}","version":"0.1.0","command":"{command}","entrypoint":"{entrypoint}","requires":{{}}}}"#
         ),
     )
     .unwrap();
@@ -257,7 +257,7 @@ fn install_dispatch_list_remove_without_core_knowledge_of_the_name() {
     let manifest = write_tool(
         dir.path(),
         "benchmark",
-        "#!/bin/sh\nfor a in \"$@\"; do printf 'arg=%s\\n' \"$a\"; done\nprintf 'protocol=%s\\n' \"$MARQDO_API_REVISION\"\nexit 7\n",
+        "#!/bin/sh\nfor a in \"$@\"; do printf 'arg=%s\\n' \"$a\"; done\nexit 7\n",
     );
 
     let install = cli(&home, &["tool", "install", manifest.to_str().unwrap()]);
@@ -272,7 +272,7 @@ fn install_dispatch_list_remove_without_core_knowledge_of_the_name() {
     assert!(text.contains("arg=run"));
     assert!(text.contains("arg=."));
     assert!(text.contains("arg=空格"));
-    assert!(text.contains("protocol=1"));
+    assert!(text.contains("bin=true"));
 
     let removed = cli(&home, &["tool", "remove", "benchmark"]);
     assert_eq!(removed.status.code(), Some(0));
@@ -311,17 +311,22 @@ fn invalid_manifests_and_path_escapes_are_rejected() {
     );
     assert_eq!(output.status.code(), Some(1));
 
-    let incompatible = std::fs::read_to_string(&manifest)
-        .unwrap()
-        .replace("\"api_revision\":1", "\"api_revision\":99");
-    let incompatible_manifest = dir.path().join("incompatible.json");
-    std::fs::write(&incompatible_manifest, incompatible).unwrap();
+    let retired = std::fs::read_to_string(&manifest).unwrap().replace(
+        "\"schema\":\"marqdo.cli-tool\"",
+        "\"schema\":\"marqdo.cli-tool\",\"schema_version\":2",
+    );
+    let retired_manifest = dir.path().join("retired.json");
+    std::fs::write(&retired_manifest, retired).unwrap();
     let output = cli(
         &home,
-        &["tool", "install", incompatible_manifest.to_str().unwrap()],
+        &["tool", "install", retired_manifest.to_str().unwrap()],
     );
     assert_eq!(output.status.code(), Some(1));
-    assert!(stderr(&output).contains("requires api_revision"));
+    assert!(
+        stderr(&output).contains("tool.manifest_retired_version"),
+        "{}",
+        stderr(&output)
+    );
 }
 
 #[test]
@@ -367,7 +372,7 @@ fn tampered_binary_and_path_hijack_are_not_executed() {
 }
 
 #[test]
-fn tool_requires_exact_current_protocols_and_rejects_retired_registrations() {
+fn tool_requires_are_capability_only_and_reject_retired_version_members() {
     use serde_json::json;
 
     let dir = TempDir::new("protocols");
@@ -377,42 +382,30 @@ fn tool_requires_exact_current_protocols_and_rejects_retired_registrations() {
         serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
     for (requires, expected) in [
         // Retired exact-integer requirements are not dual-read.
+        (json!({"analysis": [4]}), "invalid tool.json"),
+        (json!({"analysis": 4}), "invalid tool.json"),
+        (json!({"observation": 2}), "invalid tool.json"),
+        // The retired versioned requirement shapes are named, not ignored.
+        (json!({"api_revision": 1}), "tool.manifest_retired_version"),
         (
-            json!({"api_revision": 1, "analysis": [4]}),
-            "invalid tool.json",
+            json!({"protocols": {"marqdo.analysis": {"generation": 4}}}),
+            "tool.manifest_retired_version",
         ),
-        (
-            json!({"api_revision": 1, "analysis": 4}),
-            "invalid tool.json",
-        ),
-        (
-            json!({"api_revision": 1, "observation": 2}),
-            "invalid tool.json",
-        ),
-        // Dispatch contract generation must match exactly.
-        (json!({"api_revision": 2}), "tool.protocol_incompatible"),
         // Unknown protocol identity.
         (
-            json!({"api_revision": 1, "protocols": {"marqdo.unknown": {"generation": 1}}}),
+            json!({"protocols": {"marqdo.unknown": {}}}),
             "tool.protocol_unsupported",
-        ),
-        // Stale generation is an incompatibility, not a probe.
-        (
-            json!({"api_revision": 1, "protocols": {"marqdo.analysis": {"generation": 3}}}),
-            "tool.protocol_incompatible",
         ),
         // Required capability that this build does not provide.
         (
-            json!({"api_revision": 1, "protocols": {"marqdo.analysis": {
-                "generation": 4,
+            json!({"protocols": {"marqdo.analysis": {
                 "features": ["marqdo.analysis.not_a_real_capability"]
             }}}),
             "tool.capability_missing",
         ),
         // Canonical feature order is unique and sorted.
         (
-            json!({"api_revision": 1, "protocols": {"marqdo.analysis": {
-                "generation": 4,
+            json!({"protocols": {"marqdo.analysis": {
                 "features": ["marqdo.diagnostic.guidance", "marqdo.analysis.document_ast"]
             }}}),
             "tool.manifest",
@@ -424,6 +417,20 @@ fn tool_requires_exact_current_protocols_and_rejects_retired_registrations() {
         assert_eq!(output.status.code(), Some(1));
         assert!(stderr(&output).contains(expected), "{}", stderr(&output));
     }
+
+    // A top-level `schema_version` is the retired manifest contract.
+    document["requires"] = json!({});
+    document["schema_version"] = json!(2);
+    std::fs::write(&manifest, document.to_string()).unwrap();
+    let output = cli(&home, &["tool", "install", manifest.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("tool.manifest_retired_version"),
+        "{}",
+        stderr(&output)
+    );
+    document.as_object_mut().unwrap().remove("schema_version");
+
     document.as_object_mut().unwrap().remove("requires");
     document["compatibility"] = json!({"analysis": [2, 3]});
     std::fs::write(&manifest, document.to_string()).unwrap();
@@ -432,39 +439,50 @@ fn tool_requires_exact_current_protocols_and_rejects_retired_registrations() {
     assert!(stderr(&output).contains("invalid tool.json"));
 
     document.as_object_mut().unwrap().remove("compatibility");
-    // A baseline tool needs only the dispatch revision; a capability-using
-    // tool declares the generation and the exact sorted features.
-    document["requires"] = json!({"api_revision": 1});
+    // A tool that needs no protocol capability declares an empty requirement;
+    // one that uses a protocol names the identities and exact features only.
+    document["requires"] = json!({});
     std::fs::write(&manifest, document.to_string()).unwrap();
     let output = cli(&home, &["tool", "install", manifest.to_str().unwrap()]);
     assert!(output.status.success(), "{}", stderr(&output));
     assert_eq!(cli(&home, &["proto"]).status.code(), Some(7));
     assert!(cli(&home, &["tool", "remove", "proto"]).status.success());
 
-    document["requires"] = json!({"api_revision": 1, "protocols": {
-        "marqdo.analysis": {
-            "generation": 4,
-            "features": ["marqdo.analysis.document_ast", "marqdo.diagnostic.guidance"]
-        },
-        "marqdo.observation": {
-            "generation": 2,
-            "features": ["marqdo.observation.lifecycle"]
+    for requires in [
+        // Declaring the protocol identity alone requires the core contract.
+        json!({"protocols": {"marqdo.analysis": {}}}),
+        // Declaring features requires exactly those capabilities.
+        json!({"protocols": {
+            "marqdo.analysis": {
+                "features": ["marqdo.analysis.document_ast", "marqdo.diagnostic.guidance"]
+            },
+            "marqdo.observation": {
+                "features": ["marqdo.observation.lifecycle"]
+            }
+        }}),
+    ] {
+        document["requires"] = requires;
+        std::fs::write(&manifest, document.to_string()).unwrap();
+        let output = cli(&home, &["tool", "install", manifest.to_str().unwrap()]);
+        assert!(output.status.success(), "{}", stderr(&output));
+        assert_eq!(cli(&home, &["proto"]).status.code(), Some(7));
+        let record = home.join("proto/record.json");
+        let installed: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
+        for retired in ["schema_version", "api_revision"] {
+            assert!(
+                installed.get(retired).is_none(),
+                "installed record must not keep {retired}"
+            );
         }
-    }});
-    std::fs::write(&manifest, document.to_string()).unwrap();
-    let output = cli(&home, &["tool", "install", manifest.to_str().unwrap()]);
-    assert!(output.status.success(), "{}", stderr(&output));
-    assert_eq!(cli(&home, &["proto"]).status.code(), Some(7));
-    let record = home.join("proto/record.json");
-    let mut installed: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
-    installed.as_object_mut().unwrap().remove("requires");
-    installed["compatibility"] = json!({"analysis": [2, 3]});
-    std::fs::write(&record, installed.to_string()).unwrap();
-    let output = cli(&home, &["proto"]);
-    assert_eq!(output.status.code(), Some(1));
-    assert!(stderr(&output).contains("Remove and reinstall"));
-    assert!(cli(&home, &["tool", "remove", "proto"]).status.success());
+        let mut value = installed.clone();
+        value["requires"] = json!({"protocols": {"marqdo.analysis": {"generation": 4}}});
+        std::fs::write(&record, value.to_string()).unwrap();
+        let output = cli(&home, &["proto"]);
+        assert_eq!(output.status.code(), Some(1));
+        assert!(stderr(&output).contains("Remove and reinstall"));
+        assert!(cli(&home, &["tool", "remove", "proto"]).status.success());
+    }
 }
 
 #[test]

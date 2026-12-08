@@ -1,4 +1,4 @@
-# Releasing Marqdo CLI (`3.1.1-beta.1` and later)
+# Releasing Marqdo CLI (`3.1.1-beta.2` and later)
 
 This document is the release procedure for the current prerelease line. It does
 **not** grant permission to tag or publish: a tag requires the gates below to
@@ -8,12 +8,12 @@ the current spec win; where this document and a release record disagree, the
 GitHub Actions run/job and the published bytes are the evidence and the
 disagreement must be recorded, not smoothed over.
 
-The last published release is `3.1.0-beta.1` (tag `v3.1.0-beta.1`, public source
-commit `5c3a327f94d5d69f8fe5ea69bd62d8e5551a18e1`, 2026-12-04). The current
+The last published release is `3.1.1-beta.1` (tag `v3.1.1-beta.1`, public source
+commit `85a006e71e40b0d37aac9af477afe0ad7bfcdf89`, 2026-12-08). The current
 development tree is post-release `master`; it is not that release commit. The
-next release from a later tree must be **`3.1.1-beta.1`** (or a later version)
+next release from a later tree must be **`3.1.1-beta.2`** (or a later version)
 with a version bump, a new tag/source SHA, fresh gates, new assets and a new root
-aggregation. Never re-tag or republish `3.1.0-beta.1`.
+aggregation. Never re-tag or republish `3.1.1-beta.1`.
 
 The historical `3.0.0-beta.1`/`3.0.0-rc.*` procedure is preserved in the tagged
 release notes and evidence. It must not be used to justify a current release:

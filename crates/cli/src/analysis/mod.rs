@@ -26,14 +26,11 @@ use crate::project_prepare::PreparedProgram;
 
 pub use model::*;
 
-/// Schema name and version.
-pub const SCHEMA: &str = "marqdo.analysis";
-/// Current public revision.
+/// Stable protocol identity.
 ///
-/// Generation 4 is the one-time switch required by ADR-0075: the stable core
-/// gained the bounded, identity-named `extensions` mount points. Additive
-/// capabilities never change this number again.
-pub const SCHEMA_VERSION: u32 = 4;
+/// There is no revision or generation member: `marqdo.analysis` names the one
+/// current contract, and growth happens through named capabilities (ADR-0077).
+pub const SCHEMA: &str = "marqdo.analysis";
 /// Markdown profile recorded by the producer.
 pub const MARKDOWN_PROFILE: &str = "marqdo.md.v1";
 
@@ -101,7 +98,6 @@ pub fn build(prepared: &PreparedProgram) -> Result<Analysis, String> {
 
     let analysis = Analysis {
         schema: SCHEMA,
-        schema_version: SCHEMA_VERSION,
         producer: Producer {
             name: "marqdo",
             version: env!("CARGO_PKG_VERSION"),
@@ -889,8 +885,8 @@ fn sha256_hex(bytes: &[u8]) -> String {
 
 /// Check the cross-record invariants that JSON Schema cannot express.
 fn validate(analysis: &Analysis) -> Result<(), String> {
-    if analysis.schema != SCHEMA || analysis.schema_version != SCHEMA_VERSION {
-        return Err("analysis schema/revision mismatch".to_string());
+    if analysis.schema != SCHEMA {
+        return Err("analysis schema identity mismatch".to_string());
     }
     if analysis.producer.name != "marqdo" || analysis.producer.markdown_profile != MARKDOWN_PROFILE
     {

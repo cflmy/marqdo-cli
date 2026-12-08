@@ -178,7 +178,7 @@ separation and reference states.
 | `crates/cli/tests/document_structure.rs` | heading modes/inheritance, same-name scope rules, anchor collision numbering, byte-exact spans with BOM/CRLF/no-final-newline, `index.mq.md` entry and directory-dependency resolution, link≠import≠call, invalid `@word` rejection. |
 | `crates/cli/tests/heading_inheritance.rs` | sibling/ancestor inheritance through real `check`/`run`/`call`. |
 | `crates/cli/tests/conformance_semantics.rs` | mapping and diagnostics for unit/heading semantics. |
-| `crates/cli/tests/analysis_boundary.rs` | Analysis 4 shape and consumer validation. |
+| `crates/cli/tests/analysis_boundary.rs` | Current Analysis shape and consumer validation. |
 
 ## 9. Change rules
 

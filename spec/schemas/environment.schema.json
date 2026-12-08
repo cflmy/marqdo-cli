@@ -6,7 +6,6 @@
   "type": "object",
   "required": [
     "schema",
-    "schema_version",
     "producer",
     "platform",
     "worker",
@@ -18,9 +17,6 @@
   "properties": {
     "schema": {
       "const": "marqdo.environment"
-    },
-    "schema_version": {
-      "const": 2
     },
     "producer": {
       "type": "object",
@@ -199,20 +195,10 @@
         "marqdo.cli-tool": {
           "type": "object",
           "required": [
-            "generation",
-            "api_revision",
             "features"
           ],
           "additionalProperties": false,
           "properties": {
-            "generation": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "api_revision": {
-              "type": "integer",
-              "minimum": 1
-            },
             "features": {
               "type": "array",
               "uniqueItems": true,
@@ -259,10 +245,6 @@
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "generation": {
-            "type": "integer",
-            "minimum": 1
-          },
           "features": {
             "type": "array",
             "uniqueItems": true,
@@ -299,15 +281,10 @@
     "protocol": {
       "type": "object",
       "required": [
-        "generation",
         "features"
       ],
       "additionalProperties": false,
       "properties": {
-        "generation": {
-          "type": "integer",
-          "minimum": 1
-        },
         "features": {
           "type": "array",
           "uniqueItems": true,

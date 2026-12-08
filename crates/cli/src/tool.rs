@@ -16,12 +16,14 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 const SCHEMA: &str = "marqdo.cli-tool";
-pub(crate) const PROTOCOL_VERSION: u32 = 2;
-const RECORD_VERSION: u32 = 3;
+/// Version of the private installed record layout.
+///
+/// This is local storage, not a public protocol version: it is never reported,
+/// negotiated or consumed by a Tool. It changes only when `record.json` itself
+/// changes and the old record must be reinstalled.
+const RECORD_VERSION: u32 = 4;
 const MAX_BUNDLE_FILES: usize = 4096;
 const MAX_BUNDLE_BYTES: u64 = 256 * 1024 * 1024;
-
-pub(crate) const API_REVISION: u32 = 1;
 
 const BUILTIN_COMMANDS: &[&str] = &[
     "init", "run", "call", "check", "inspect", "fmt", "plugin", "add", "remove", "lock", "sync",
@@ -32,7 +34,6 @@ const BUILTIN_COMMANDS: &[&str] = &[
 #[serde(deny_unknown_fields)]
 struct ToolManifest {
     schema: String,
-    schema_version: u32,
     name: String,
     version: String,
     command: String,
@@ -42,14 +43,14 @@ struct ToolManifest {
 
 /// One Tool requirement for one public protocol.
 ///
-/// `generation` names the incompatible core contract; `features` names only the
-/// independently consumable capabilities the tool actually uses. Missing
-/// capability features are optional by definition; a missing required feature
-/// rejects installation before any command runs.
+/// The protocol identity names the one current contract. `features` names only
+/// the independently consumable capabilities the tool actually uses; an empty
+/// list requires the protocol core alone. A missing required feature rejects
+/// installation before any command runs. There is no revision or generation to
+/// match (ADR-0077).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProtocolRequirement {
-    generation: u32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     features: Vec<String>,
 }
@@ -58,7 +59,6 @@ struct ProtocolRequirement {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Requirements {
-    api_revision: u32,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     protocols: BTreeMap<String, ProtocolRequirement>,
 }
@@ -81,7 +81,6 @@ struct ToolRecord {
     bundle: Vec<BundleEntry>,
     bundle_sha256: String,
     source: String,
-    schema_version: u32,
     requires: Requirements,
 }
 
@@ -181,7 +180,6 @@ fn install_inner(manifest_path: &Path) -> Result<ToolRecord, String> {
             bundle: bundle.clone(),
             bundle_sha256: bundle_sha256.clone(),
             source: manifest_file.display().to_string(),
-            schema_version: manifest.schema_version,
             requires: manifest.requires.clone(),
         };
         let record_json = serde_json::to_string_pretty(&record)
@@ -202,21 +200,50 @@ impl ToolManifest {
     fn from_path(path: &Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path)
             .map_err(|error| format!("cannot read `{}`: {error}", path.display()))?;
-        let manifest: Self =
-            serde_json::from_str(&text).map_err(|error| format!("invalid tool.json: {error}. Build the tool with current exact protocol requirements"))?;
+        let value: serde_json::Value =
+            serde_json::from_str(&text).map_err(|error| format!("invalid tool.json: {error}"))?;
+        retire_version_members(&value)?;
+        let manifest: Self = serde_json::from_value(value).map_err(|error| {
+            format!("invalid tool.json: {error}. Declare only the current protocol identities and required capability features")
+        })?;
         Ok(manifest)
     }
+}
+
+/// Reject the retired versioned manifest shape with an actionable message.
+///
+/// The current Tool contract has no version member. A manifest that still
+/// carries `schema_version`, `requires.api_revision` or a per-protocol
+/// `generation` is the retired contract; it is rejected instead of being
+/// silently dual-read (ADR-0077).
+fn retire_version_members(value: &serde_json::Value) -> Result<(), String> {
+    if value.get("schema_version").is_some() {
+        return Err("tool.manifest_retired_version: tool.json carries `schema_version`, which the current contract does not define; remove it, keep `schema: \"marqdo.cli-tool\"` and declare the capabilities you need under `requires.protocols`".to_string());
+    }
+    let Some(requires) = value.get("requires").and_then(serde_json::Value::as_object) else {
+        return Ok(());
+    };
+    if requires.contains_key("api_revision") {
+        return Err("tool.manifest_retired_version: tool.json carries `requires.api_revision`, which the current contract does not define; remove it and declare any consumed protocol capabilities under `requires.protocols`".to_string());
+    }
+    if let Some(protocols) = requires
+        .get("protocols")
+        .and_then(serde_json::Value::as_object)
+    {
+        for (protocol, requirement) in protocols {
+            if requirement.get("generation").is_some() {
+                return Err(format!(
+                    "tool.manifest_retired_version: tool.json requires `{protocol}` generation, which the current contract does not define; remove `generation` and keep only the capability `features` this tool actually consumes"
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn validate_manifest(manifest: &ToolManifest) -> Result<(), String> {
     if manifest.schema != SCHEMA {
         return Err(format!("unsupported tool schema `{}`", manifest.schema));
-    }
-    if manifest.schema_version != PROTOCOL_VERSION {
-        return Err(format!(
-            "unsupported tool schema_version {} (expected {})",
-            manifest.schema_version, PROTOCOL_VERSION
-        ));
     }
     if !is_valid_command(&manifest.command) {
         return Err(format!(
@@ -243,23 +270,11 @@ fn validate_manifest(manifest: &ToolManifest) -> Result<(), String> {
 }
 
 fn validate_requirements(requires: &Requirements) -> Result<(), String> {
-    if requires.api_revision != API_REVISION {
-        return Err(format!(
-            "tool.protocol_incompatible: tool requires api_revision {}, this CLI provides {API_REVISION}; rebuild the tool for the current Tool Protocol",
-            requires.api_revision
-        ));
-    }
     for (protocol, requirement) in &requires.protocols {
-        let Some(current) = crate::capabilities::protocol_generation(protocol) else {
+        if !crate::capabilities::REQUIRABLE_PROTOCOLS.contains(&protocol.as_str()) {
             return Err(format!(
                 "tool.protocol_unsupported: tool requires unknown protocol `{protocol}`; this CLI reports {}. Remove the requirement or rebuild the tool against a reported protocol",
                 crate::capabilities::REQUIRABLE_PROTOCOLS.join(", ")
-            ));
-        };
-        if requirement.generation != current {
-            return Err(format!(
-                "tool.protocol_incompatible: tool requires `{protocol}` generation {}, this CLI provides generation {current}; upgrade the marqdo CLI or rebuild the tool for the current generation",
-                requirement.generation
             ));
         }
         let known = crate::capabilities::protocol_features(protocol).unwrap_or(&[]);
@@ -670,7 +685,6 @@ pub fn dispatch(args: &[OsString]) -> i32 {
             return 1;
         }
     }
-    process.env("MARQDO_API_REVISION", API_REVISION.to_string());
     match process.status() {
         Ok(status) => status.code().unwrap_or(1),
         Err(error) => {
@@ -738,7 +752,7 @@ fn load_record(dir: &Path) -> Result<ToolRecord, String> {
     let record: ToolRecord = serde_json::from_str(&text).map_err(|error| {
         format!("invalid or retired tool record: {error}. Remove and reinstall the tool")
     })?;
-    if record.record_version != RECORD_VERSION || record.schema_version != PROTOCOL_VERSION {
+    if record.record_version != RECORD_VERSION {
         return Err(
             "tool record uses an unsupported format. Remove and reinstall the tool".to_string(),
         );

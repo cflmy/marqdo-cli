@@ -4,9 +4,10 @@ Current public contract for the read-only runtime view of already loaded
 documents: the `document.outline` and `document.read` builtins. It is
 implemented by the composition root's immutable snapshot
 (`crates/cli/src/document_snapshot.rs`), the neutral Host contract
-(`marqdo-host-contract`) and the native host (ADR-0074). Analysis generation 4
-remains the static external projection; this contract lets ordinary `.mq.md`
-programs read the same snapshot without a parser or host paths.
+(`marqdo-host-contract`) and the native host (ADR-0074). The current
+versionless Analysis remains the static external projection; this contract lets
+ordinary `.mq.md` programs read the same snapshot without a parser or host
+paths.
 
 ## 1. Snapshot scope and invariants
 
@@ -14,8 +15,8 @@ The snapshot contains exactly the modules `prepare` already loaded for this
 `run`/`call`: the entry module plus its explicit import closure. `check` and
 `inspect` never execute and therefore never expose it.
 
-* Identity, ordering and spans match the Analysis generation 4 projection from
-  the same load: canonical module id, canonical unit id, `path`,
+* Identity, ordering and spans match the current Analysis projection from the
+  same load: canonical module id, canonical unit id, `path`,
   `parent_id`, level, effective mode, anchors, complete section `span`,
   `heading_span`, module `source_digest` (lowercase hex SHA-256) and the exact
   `source`.

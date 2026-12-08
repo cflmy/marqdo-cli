@@ -2,22 +2,37 @@
 
 Snapshot: **2026-12-08**.
 
-**Current release candidate:** product version **`3.1.1-beta.1`** (development
-tree; not yet published). It carries the one-time protocol generation switch
-(Analysis 4 / Observation 2 / CLI Tool 2 / Environment 2) and the
-actionable-diagnostics capability; publication requires its own public
-projection, GitHub Actions gates, frozen assets and maintainer approval.
+**Last published release:** product version **`3.1.1-beta.1`** (public Beta;
+prerelease), tag `v3.1.1-beta.1` on public source commit
+**`85a006e71e40b0d37aac9af477afe0ad7bfcdf89`**; component release:
+https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.1-beta.1. The published
+asset is the Linux x86_64 standalone archive (see the release record below);
+Windows x86_64 and macOS arm64 are **not published** in this release and are
+not claimed. Gitee mirrors the same tag and bytes.
 
-**Last published release:** product version **`3.1.0-beta.1`** (public Beta),
-tag `v3.1.0-beta.1` on public source commit
-**`5c3a327f94d5d69f8fe5ea69bd62d8e5551a18e1`**; component release:
-https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.0-beta.1; ecosystem
-release: https://github.com/cflmy/marqdo/releases/tag/v3.1.0-beta.1. The
-supported platform is **Linux x86_64 (glibc 2.39)**; Windows x86_64 and macOS
-arm64 are **build-verified** (native build + installed-archive smoke, no
-product support claim).
+The previous published release was **`3.1.0-beta.1`** (tag `v3.1.0-beta.1` on
+public source `5c3a327f94d5d69f8fe5ea69bd62d8e5551a18e1`; ecosystem release
+https://github.com/cflmy/marqdo/releases/tag/v3.1.0-beta.1, Linux supported,
+Windows/macOS build-verified).
 
-### Current development tree — issue #161 protocol evolution (2026-12-08)
+### Current development tree — versionless public protocols (2026-12-09)
+
+[ADR-0077](adr/0077-versionless-public-protocol.md) supersedes the generation
+model of ADR-0075 and issue #161's one-time numbered switch. The candidate
+product version **`3.1.1-beta.2`** has no version member in its contracts. Analysis,
+Observation, the environment report and CLI Tool manifests now carry stable
+protocol identities and named capabilities; `schema_version`, `api_revision`
+and `generation` are retired and rejected, not dual-read. The change is
+implemented in this tree (specs, schemas, real-CLI tests and independent
+Python consumers); exact gate results are recorded in the release evidence
+when this tree is frozen as a candidate.
+
+### Superseded — issue #161 protocol evolution (2026-12-08)
+
+> **Superseded by [ADR-0077](adr/0077-versionless-public-protocol.md)
+> (2026-12-09).** The generation numbers and `{generation, features}` report
+> described below are history; they are not the current contract. The
+> capability/extension model remains.
 
 Candidate implementation commit `1f10bebbad3768807992fed4063e2d62ff2a589f` on
 `codex/issue-161-protocol-evolution` (spec, ADR-0075, implementation, schemas,
@@ -91,13 +106,11 @@ consumers are not executed. Downstream migrations are tracked in
 [`marqdo-app#8`](https://github.com/cflmy/marqdo-app/issues); no consumer
 release is claimed. This is not a new product release.
 
-**Current development tree:** post-`3.1.0-beta.1` `master`, declaring the
-`3.1.1-beta.1` release candidate. It is not the `v3.1.0-beta.1` release commit
-and must not be published under that version. The candidate must earn its own
-public projection, GitHub Actions gates, standalone archive/installed-archive
-smoke, release evidence, tag/source SHA/assets and maintainer approval; root
-aggregation/recommendation and downstream consumer migration are separate
-ecosystem facts.
+**Current development tree:** post-`3.1.1-beta.1` `master`, declaring product
+version **`3.1.1-beta.2`**. It is not the `v3.1.1-beta.1` release commit
+(`85a006e7`); the candidate must earn its own public projection, GitHub Actions
+gates, archive/smoke, evidence, tag/source SHA/assets and maintainer approval. Root aggregation/recommendation and
+downstream consumer migration are separate ecosystem facts.
 
 Previous prereleases are recorded in their tagged release notes; do not copy a
 SHA from a plan. The `3.0.0-rc.*` material below is historical.
@@ -109,7 +122,32 @@ Authoritative release policy:
 evidence). Support matrix: [`../COMPATIBILITY.md`](../COMPATIBILITY.md).
 Developer entry point: [`developers/README.md`](developers/README.md).
 
-## Last published release — 3.1.0-beta.1
+## Published release — 3.1.1-beta.1 (2026-12-08)
+
+One-time public-protocol generation switch + actionable diagnostics. All facts
+below were executed on the public GitHub repository; local pre-checks are
+separate.
+
+| Fact | Value |
+| --- | --- |
+| Public source commit / tag | `85a006e71e40b0d37aac9af477afe0ad7bfcdf89` / `v3.1.1-beta.1` |
+| Projection root revision (internal) | `cflmy/marqdo@7a6bf53b` (PR #164), `cli` gitlink `80f1aba` |
+| Advertised protocols (historical) | Analysis generation 4, Observation generation 2, CLI Tool generation 2, Environment report generation 2, Diagnostic generation 1; superseded by ADR-0077. Value Wire v1, Plugin ABI 1.0, Provider manifest v2, lock v4 and markdown profile `marqdo.md.v1` remain separate format identities. |
+| Governed candidate CI | GitHub Actions run [`48000361614`](https://github.com/cflmy/marqdo-cli/actions/runs/48000361614) — PASS (SOURCE_MAP, governed plan, format/clippy/build/tests) |
+| Release workflow | run [`48000798054`](https://github.com/cflmy/marqdo-cli/actions/runs/48000798054) — native `ubuntu-24.04` build, archive + installed-archive smoke, protected `official-release` publish, anonymous read-back — PASS |
+| Asset | `marqdo-3.1.1-beta.1-x86_64-unknown-linux-gnu.tar.gz` — 5,074,646 bytes, `sha256:8919ff480c8ebc243833e7f24dec0ca8e3e4d688c51fd9cf3978ca6dae2d6319`, plus `.sha256` sidecar |
+| Supported platform | Linux x86_64 (glibc 2.39 baseline); no Windows/macOS artifact published in this release |
+| Stdlib Bundle | independent `marqdo-stdlib 3.1.0-beta.1`; not bundled in the standalone archive |
+| Gitee mirror | release `v3.1.1-beta.1` at the same public commit; downloaded Gitee archive is 5,074,646 bytes with the same `sha256:8919ff…6319` as the GitHub asset (mirror workflow run [`48001309735`](https://github.com/cflmy/marqdo/actions/runs/48001309735) PASS) |
+| Known limitations | `KNOWN_LIMITATIONS.md`; strict disposable-VM evidence **UNSUPPORTED/fail-closed** for this profile; no performance result claimed; provider-worker transport Linux-only |
+| Downstream coordination | [marqdo#163](https://github.com/cflmy/marqdo/issues); CLI release is independent of downstream migration (CLI `docs/releasing.md`) |
+
+Local release pre-check on the internal candidate `80f1aba`: release build,
+`package.py --standalone`, `smoke.py` PASS (archive `sha256:568aa0ce…b952` for
+the internal build; the public release archive above is the authoritative
+artifact built by GitHub Actions from public commit `85a006e7`).
+
+## Previous published release — 3.1.0-beta.1
 
 This section records the published release, not the current development tree. Facts executed or independently re-checked for this snapshot:
 

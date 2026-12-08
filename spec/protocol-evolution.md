@@ -1,7 +1,9 @@
 # Marqdo Protocol Evolution
 
 Status: **current normative contract**. Owner: CLI architecture review.
-Decision: [ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md).
+Decision: [ADR-0077](../docs/adr/0077-versionless-public-protocol.md), which
+supersedes the generation model of
+[ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md).
 Implements [marqdo#161](https://github.com/cflmy/marqdo/issues) and shares
 its diagnostic model with
 [marqdo#160](https://github.com/cflmy/marqdo/issues).
@@ -10,38 +12,53 @@ This document is the single long-term rule for every public Marqdo protocol
 boundary. It does not replace the per-boundary specifications
 (`analysis.md`, `observation.md`, `cli-tool.md`, `environment.md`, …); those
 define the core of their boundary and link here for extension and evolution
-rules. A boundary has one current contract, one producer and one validator. It
-may still grow capabilities without a new generation.
+rules.
 
-## 1. Three independent identities
+## 1. One current contract, no version numbers
 
-| Identity | Expression | Purpose | Changes when |
-|---|---|---|---|
-| Product version | SemVer (`3.1.0-beta.2`) | releases, locks and dependency resolution | a real product release is cut |
-| Core generation | existing `schema_version` / `api_revision` / report revision field | reject a genuinely incompatible core contract | only an approved core-breaking ADR |
-| Capability identity | lowercase dotted string (`marqdo.diagnostic.guidance`) | name one independently consumable semantic | a capability is added, replaced by a new identity, or retired with migration |
+A public boundary has exactly one current contract, one identity, one producer
+and one validator. The contract is named by a stable identity string:
 
-Product version, generation and capability are separate facts. One component
-releasing does not change another's generation; one added capability does not
-change a product version by itself.
+| Boundary | Identity |
+|---|---|
+| Analysis | `marqdo.analysis` |
+| Observation | `marqdo.observation` |
+| CLI Tool | `marqdo.cli-tool` |
+| Environment report | `marqdo.environment` |
+| Diagnostic object | `marqdo.diagnostic` |
 
-Current generations after the one-time switch:
+There is **no protocol version, revision, generation or capability counter**.
+Public artifacts carry their identity (`schema` and, for objects that need it,
+the enclosing key) and never a `schema_version`, `api_revision`, `generation`
+or equivalent member. The current contract is identified by that identity and
+by strict validation of its shape — not by a number.
 
-| Boundary | Contract | Generation |
-|---|---|---|
-| Analysis | `spec/analysis.md` + `analysis.schema.json` | 4 |
-| Observation | `spec/observation.md` + event/snapshot schemas | 2 |
-| CLI Tool | `spec/cli-tool.md` + `cli-tool.schema.json` | 2 |
-| Environment report | `spec/environment.md` | 2 |
-| Diagnostic object | shared shape projected into Analysis, Observation and CLI machine output | 1 |
-| Value Wire | `spec/value-wire.md` | 1 (unchanged) |
-| Plugin C ABI | `spec/plugin-abi.md` | 1.0 (unchanged) |
-| Provider manifest | `spec/resource-provider-v2.md` | 2 (unchanged) |
-| Package lock | `spec/extension-selection.md` | 4 (unchanged) |
+Consequences:
 
-The generations above are a migration boundary, not a counter. Do not add a
-global protocol minor/patch, a feature-revision array, a "supports v1..v100"
-range or a per-extension integer revision.
+- A consumer never negotiates, probes, guesses or falls back by version. It
+  validates the one current contract and checks the named capabilities it
+  actually requires.
+- Growth of a boundary happens by adding a named capability, not by changing
+  the identity or a number. The existing identity keeps all already-published
+  core semantics.
+- The retired versioned artifacts (Analysis/Observation/Tool/Environment
+  documents that still carry a version member) are invalid under the current
+  contract. They are rejected with an actionable diagnostic that names the
+  retired member and tells the producer to regenerate with the current CLI.
+  There is no dual reader, migration probe or legacy decoder.
+- Product SemVer (`3.1.1-beta.2`, …) remains the release and dependency-lock
+  identity. It is not a protocol version and never selects a parser.
+- Binary and package formats that have their own layout contracts keep those
+  contracts unchanged: Value Wire, Plugin C ABI major/minor, Provider manifest,
+  package lock and the Markdown profile identity. They are not protocol
+  evolution counters and are not inferred from, or used to negotiate, this
+  model.
+
+A boundary may change its core only when an approved ADR proves that a named
+capability cannot express the required semantics. The ADR must still keep this
+model: one current contract, replaced in one integration, with old inputs
+rejected by the current validator. It must not introduce a version member, a
+second live parser or a numbered protocol family.
 
 ## 2. Extension wrapper
 
@@ -76,9 +93,7 @@ Rules:
   repeats an identity is invalid; it is never "last value wins". The shared
   decoder rejects duplicate capability identities directly. A boundary that
   decodes untrusted raw JSON must additionally reject duplicate object keys at
-  every depth before interpreting any `data` (the independent consumer does
-  this for whole artifacts); ordinary `serde_json::Value` decoding is not
-  sufficient for that boundary.
+  every depth before interpreting any `data`.
 - A value is exactly an object with `critical` (JSON boolean) and `data`
   (the capability payload). Extra members are invalid.
 - `data` is opaque to every layer except the capability owner. It is not a
@@ -107,10 +122,10 @@ Rules:
 | Observation event | `events[].extensions` | on any event; the `extension` event kind is described in `observation.md` |
 | CLI diagnostic object | `diagnostics[].extensions` in `check`/`run`/`call` machine output | the single shared diagnostic contract |
 
-No other object is extensible in this generation. In particular the Markdown
-AST, analysis modules/units/functions/calls, Value Wire values, Observation
-snapshot metadata, ABI structs and lock/manifest core fields are closed. A
-future mount point requires the ADR procedure in §8 and a generation decision.
+No other object is extensible. In particular the Markdown AST, analysis
+modules/units/functions/calls, Value Wire values, Observation snapshot metadata,
+ABI structs and lock/manifest core fields are closed. A future mount point
+requires the ADR procedure in §8.
 
 ### 2.2 Budgets
 
@@ -145,9 +160,9 @@ invalid.
 - The same identity has one meaning and one owner. It may be mounted at several
   boundaries only when each allowed context, absence semantics and permission
   rule is specified by that capability contract.
-- An incompatible replacement uses a **new semantic identity**, not a numbered
-  suffix of the old one. Record the old identity's lifecycle and usage impact;
-  do not keep two implementations of the same capability as "current".
+- An incompatible replacement uses a **new semantic identity**, never a
+  numbered suffix of the old one. Record the old identity's lifecycle and usage
+  impact; do not keep two implementations of the same capability as "current".
 - Existing stable identities are reused rather than renamed for consistency.
 
 Each official capability is declared in the owning repository's current
@@ -201,41 +216,76 @@ side effect.
 
 | Change | Handling |
 |---|---|
-| New capability following §2–§3 | same generation; new named contract + tests |
+| New capability following §2–§3 | same identity and core; new named contract + tests |
 | Optional payload field inside a capability with defined absence | compatible within that capability |
-| New diagnostic code with existing failure semantics | same generation; unknown codes are never assumed retryable |
-| Better diagnostic wording | same generation; machines never depend on wording |
-| Changed core field type, meaning, identity or requiredness | incompatible: prove an extension cannot express it, then a core ADR |
+| New diagnostic code with existing failure semantics | same identity; unknown codes are never assumed retryable |
+| Better diagnostic wording | same identity; machines never depend on wording |
+| Changed core field type, meaning, identity or requiredness | incompatible: prove that a capability cannot express it, then a core ADR. Replace the contract in one integration; never add a version member |
 | New condition affecting permission/correctness/proof validity | must be understood as a capability or a core break; never silently downgrade |
 | Deleting or redefining a promised capability | affects consumers that require it; incompatible. Keep semantics, or add a new identity with an explicit migration/exit |
 | New Value Wire type or ABI layout | decided by that boundary's contract; never ignored as an unknown value |
 
-Do not bump a generation to avoid designing extensions, and do not keep a
-generation constant by silently deleting fields, redefining semantics or
-ignoring unknown critical content. Long-term stability means generations change
-rarely, not that every future change is compatible.
+Do not add a version number to avoid designing extensions, and do not keep an
+identity constant by silently deleting fields, redefining semantics or
+ignoring unknown critical content. Long-term stability means the core changes
+almost never, not that every future change is compatible.
 
 ## 7. Capability report and Tool requirements
 
 `marqdo inspect --environment --json` is the single offline capability read.
-Its `protocols` member maps a protocol identity to
-`{generation, features}` (plus `api_revision` for CLI Tool). `features` lists
-the independently consumable capabilities this build provides. The report is
-derived from the protocol owners and current build facts; it never executes a
-document, loads a plugin, opens a session or reaches the network. It never
-leaks credentials, source content or absolute host paths. Environment or
-artifact change invalidates a cached report; `--version` is not a capability
-probe.
+Its `protocols` member maps a protocol identity to `{features}`:
 
-Tool manifests declare
-`requires: {"api_revision": 1, "protocols": {ID: {"generation": N, "features": [...]}}}`.
-A required protocol's generation must equal the CLI's current generation; every
-listed feature must be provided; lists are unique and sorted. Only protocols the
-CLI reports as requirable may appear. The legacy exact-integer
-`analysis`/`observation` members are retired, not dual-read. Installation
-validates the manifest and the installed artifact digest; a missing capability
-is reported by stable identity with a real upgrade path and rejects dispatch
-before the tool starts.
+```json
+{
+  "protocols": {
+    "marqdo.analysis": {
+      "features": [
+        "marqdo.analysis.call_bindings",
+        "marqdo.analysis.document_ast",
+        "marqdo.analysis.extensions",
+        "marqdo.analysis.function_signature",
+        "marqdo.diagnostic.guidance"
+      ]
+    }
+  }
+}
+```
+
+`features` lists the independently consumable capability identities this build
+provides, in canonical lexicographic order. The report is derived from the
+protocol owners and current build facts; it never executes a document, loads a
+plugin, opens a session or reaches the network. It never leaks credentials,
+source content or absolute host paths. Environment or artifact change
+invalidates a cached report; `--version` is not a capability probe.
+
+Tool manifests declare only protocol identities and the exact capabilities they
+actually use:
+
+```json
+{
+  "schema": "marqdo.cli-tool",
+  "requires": {
+    "protocols": {
+      "marqdo.analysis": {
+        "features": ["marqdo.analysis.document_ast"]
+      }
+    }
+  }
+}
+```
+
+- An empty `requires` declares no protocol dependency.
+- A protocol entry with an empty object (`"marqdo.analysis": {}`) requires the
+  protocol core without naming optional capabilities.
+- Every listed feature must be provided by this build and the list must be
+  unique and sorted. Only protocols the CLI reports as requirable may appear.
+- A missing protocol or capability is reported by stable identity with a real
+  next step and rejects dispatch before the tool starts.
+- The retired `api_revision`, `generation`, top-level `schema_version` and
+  exact-integer `analysis`/`observation` members are rejected with
+  `tool.manifest_retired_version`; they are not dual-read.
+- Installation validates the manifest and the installed artifact digest; a
+  capability declaration is a requirement, not an authorization.
 
 ## 8. Procedure for a public change
 
@@ -245,7 +295,7 @@ In one integration:
    semantics and whether the change is additive, a capability replacement or a
    core break.
 2. **Classify.** Fill the change record (§9). Additive capability changes use a
-   new identity and do not touch a generation.
+   new identity and do not touch the core contract or any number.
 3. **Contract.** Update the current spec in place and the JSON Schema if one
    exists; add positive and negative fixtures produced by the real producer.
 4. **Producer and validator.** Implement one producer path and one validator;
@@ -266,8 +316,7 @@ cannot be expressed; why extension/capability/security-rejection mechanisms are
 insufficient; which real consumers and published artifacts/locks/ABIs/authorities
 are affected; which core invariant is replaced; how one current implementation
 and a correct migration are guaranteed; and how an independent consumer test
-proves the result. "New feature", "cleaner refactor", "nicer field names" and
-"uniform numbering" are not sufficient reasons.
+proves the result. The ADR may not introduce a protocol version member.
 
 ## 9. Change record (minimum, for public changes)
 
@@ -280,15 +329,15 @@ Capability ID / mount point / criticality / absence semantics:
 Affected components / why others unaffected:
 Contract and test links:
 Baseline producer/consumer SHA + artifact digest:
-Negative tests (unknown critical, budget, duplicate, permission, binding):
-Protocol generation: unchanged OR approved ADR + migration:
+Negative tests (unknown critical, budget, duplicate, permission, binding, retired version member):
+Protocol identity: unchanged OR approved core ADR + one-contract replacement:
 Independent release / integration scope:
 ```
 
 ## 10. Baseline compatibility matrix
 
 The matrix is run against frozen artifacts, never by editing the baseline
-consumer first. `B` is the current generation baseline producer/consumer.
+consumer first. `B` is the current-contract baseline producer/consumer.
 
 | Producer | Consumer | Expected result |
 |---|---|---|
@@ -298,7 +347,7 @@ consumer first. `B` is the current generation baseline producer/consumer.
 | B CLI without new capability | new consumer that uses it optionally | core task succeeds; capability shown unavailable |
 | B CLI without new capability | new consumer that requires it | rejected before execution with the real identity and next step |
 | Producer with unknown critical extension | B consumer | affected consumption rejected; never reported as success |
-| Producer with pre-switch generation | current consumer | explicit mismatch; no probe or legacy decode |
+| Producer carrying a retired version member | current consumer | explicit rejection naming the retired member; no probe or legacy decode |
 | New capability added | unrelated consumer | no manifest change, rebuild or re-release required |
 
 The test must prove at least the three boundaries named in the issue:
@@ -314,7 +363,7 @@ a fictional production capability must not be added to the official list.
 | Duplicate keys / ambiguity / type confusion | reject before or during decode; never rely on last-value-wins |
 | Deep or huge extensions | apply the §2.2 budget before allocation/decoding; respect smaller message/stream limits |
 | Malicious unknown non-critical data | inert data only; never becomes a permission, path, command, dynamic code, template or secret output |
-| Downgrade attack | explicit generation and required-capability checks; unknown critical rejected; no legacy protocol attempt |
+| Downgrade attack | no version negotiation at all; required capabilities checked explicitly; unknown critical rejected; no legacy protocol attempt |
 | Identity spoofing | verified artifact identity/source and namespace ownership; self-description is not authorization |
 | Prompt injection | documents, plugin or remote error content is untrusted data; fixed guidance text is separated from dynamic values; suggestions are not executed and secrets are not echoed |
 | Retry duplicating effects | distinguish not-started, started and unknown outcome; never auto-retry after missing capability or interrupted observation |
@@ -331,15 +380,16 @@ It does not add a network protocol, RPC framework, service discovery, plugin
 marketplace, cross-repository registry service, global protocol DSL, second
 language IR or mandatory SDK. It does not wrap every boundary in one JSON
 envelope, change `marqdo call FILE FUNCTION`, integrate a model into the CLI, or
-promise that retired generations are readable by current parsers. It does not
-create a second current specification beside `spec/`.
+promise that retired versioned artifacts are readable by current parsers. It
+does not create a second current specification beside `spec/`.
 
 ## 13. Enforcement
 
 | Enforcement | Artifact |
 |---|---|
 | Long-term protocol rules | this specification |
-| Decision | [ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md) |
+| Decision | [ADR-0077](../docs/adr/0077-versionless-public-protocol.md) |
+| Superseded generation model | [ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md) (history only) |
 | One current contract per boundary | [ADR-0068](../docs/adr/0068-single-current-public-contracts.md), [convergence policy](../architecture/PROTOCOL_CONVERGENCE_POLICY.md) |
 | Shared extension/guidance model | `crates/marqdo-value/src/extension.rs`, `crates/marqdo-value/src/guidance.rs` |
 | Capability report | `crates/cli/src/capabilities.rs`, `spec/environment.md` |

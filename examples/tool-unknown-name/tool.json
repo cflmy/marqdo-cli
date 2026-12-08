@@ -1,11 +1,8 @@
 {
   "schema": "marqdo.cli-tool",
-  "schema_version": 2,
   "name": "demo.benchmark",
   "version": "0.1.0",
   "command": "benchmark",
   "entrypoint": "bin/marqdo-benchmark",
-  "requires": {
-    "api_revision": 1
-  }
+  "requires": {}
 }

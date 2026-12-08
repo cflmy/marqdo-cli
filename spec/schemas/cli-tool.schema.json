@@ -5,7 +5,6 @@
   "type": "object",
   "required": [
     "schema",
-    "schema_version",
     "name",
     "version",
     "command",
@@ -15,9 +14,6 @@
   "properties": {
     "schema": {
       "const": "marqdo.cli-tool"
-    },
-    "schema_version": {
-      "const": 2
     },
     "name": {
       "type": "string",
@@ -38,14 +34,8 @@
     },
     "requires": {
       "type": "object",
-      "required": [
-        "api_revision"
-      ],
       "additionalProperties": false,
       "properties": {
-        "api_revision": {
-          "const": 1
-        },
         "protocols": {
           "type": "object",
           "propertyNames": {
@@ -65,15 +55,8 @@
     },
     "protocolRequirement": {
       "type": "object",
-      "required": [
-        "generation"
-      ],
       "additionalProperties": false,
       "properties": {
-        "generation": {
-          "type": "integer",
-          "minimum": 1
-        },
         "features": {
           "type": "array",
           "uniqueItems": true,

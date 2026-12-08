@@ -183,15 +183,15 @@ wire format.
 ## 7. Compatibility and change rules
 
 - Codes are stable; adding a code with existing failure semantics is compatible
-  within the current generation. Renaming/removing a code is a contract change.
+  under the current identity. Renaming/removing a code is a contract change.
 - Adding an optional guidance field inside this capability is allowed when its
   absence semantics are defined here; a new independently consumable semantic
   (for example a different recovery taxonomy) is a new capability identity, not
   an implicit version branch.
-- The capability is projected at generation 1 of the shared diagnostic object;
-  it is advertised as `marqdo.diagnostic.guidance` in the offline capability
-  report. Ordinary diagnostics changes never bump Analysis/Observation/Tool
-  generations.
+- The capability is projected in the shared `marqdo.diagnostic` object and is
+  advertised as `marqdo.diagnostic.guidance` in the offline capability report.
+  Ordinary diagnostics changes never add a protocol version or change
+  Analysis/Observation/Tool identities.
 - Every new/changed public failure needs a real positive/negative fixture and
   an "after applying the guidance" success test; an unexecuted check is
   `UNVERIFIED`, never PASS.

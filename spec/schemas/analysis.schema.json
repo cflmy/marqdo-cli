@@ -6,7 +6,6 @@
   "additionalProperties": false,
   "required": [
     "schema",
-    "schema_version",
     "producer",
     "project",
     "modules",
@@ -15,9 +14,6 @@
   "properties": {
     "schema": {
       "const": "marqdo.analysis"
-    },
-    "schema_version": {
-      "const": 4
     },
     "producer": {
       "$ref": "#/$defs/producer"

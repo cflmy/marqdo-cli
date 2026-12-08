@@ -114,7 +114,7 @@ and the retired program-only fields and duplicate resolver have no active path.
 | Static facts | CLI Analysis projection of the prepared project: source, document AST, heading scopes, entry/snapshot identity, calls, resources and one document-link resolver | [Analysis](../../spec/analysis.md), [Markdown profile](../../spec/markdown-profile.md), [References](../../spec/references.md) |
 | Runtime facts | Interpreter and Host observation sink | [Observation](../../spec/observation.md) |
 | Installed CLI commands | Generic Tool registry | [CLI Tool](../../spec/cli-tool.md) |
-| Protocol evolution | Stable core generations + named capability extensions; one offline capability report | [Protocol evolution](../../spec/protocol-evolution.md), [ADR-0075](../adr/0075-protocol-evolution-stable-core-open-extensions.md) |
+| Protocol evolution | Stable versionless protocol identities + named capability extensions; one offline capability report | [Protocol evolution](../../spec/protocol-evolution.md), [ADR-0077](../adr/0077-versionless-public-protocol.md) |
 | Runtime extensions | Plugin, Resource Provider and Foreign each enforce their own grants | [Plugin ABI](../../spec/plugin-abi.md), [Resource Provider](../../spec/resource-provider-v2.md), [Foreign](../../spec/foreign.md) |
 | Persistent worker plumbing | Plugin and provider workers share one bounded framed transport; each keeps its vocabulary, limits and authority | [Shared worker transport](../../spec/worker-ipc.md) |
 | Values and package identities | Value Wire and project lock | [Value Wire](../../spec/value-wire.md), [Extension selection and lock](../../spec/extension-selection.md) |

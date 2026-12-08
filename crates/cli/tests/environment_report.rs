@@ -70,7 +70,7 @@ fn environment_report_is_stable_and_project_independent() {
     );
     let report = json(&output);
     assert_eq!(report["schema"], "marqdo.environment");
-    assert_eq!(report["schema_version"], 2);
+    assert!(report.get("schema_version").is_none());
     assert_eq!(report["producer"]["name"], "marqdo");
     assert_eq!(report["producer"]["version"], env!("CARGO_PKG_VERSION"));
     let source_sha = &report["producer"]["source"]["sha"];
@@ -85,11 +85,19 @@ fn environment_report_is_stable_and_project_independent() {
     assert!(report["platform"]["os"].is_string());
     assert!(report["platform"]["arch"].is_string());
     assert!(report["platform"]["strict"].is_object());
-    assert_eq!(report["protocols"]["marqdo.analysis"]["generation"], 4);
-    assert_eq!(report["protocols"]["marqdo.observation"]["generation"], 2);
-    assert_eq!(report["protocols"]["marqdo.cli-tool"]["generation"], 2);
-    assert_eq!(report["protocols"]["marqdo.cli-tool"]["api_revision"], 1);
-    assert_eq!(report["protocols"]["marqdo.diagnostic"]["generation"], 1);
+    for protocol in [
+        "marqdo.analysis",
+        "marqdo.observation",
+        "marqdo.cli-tool",
+        "marqdo.diagnostic",
+    ] {
+        let entry = report["protocols"][protocol].as_object().unwrap();
+        assert_eq!(
+            entry.keys().map(String::as_str).collect::<Vec<_>>(),
+            vec!["features"],
+            "{protocol} must carry only capabilities"
+        );
+    }
     assert_eq!(report["protocols"]["package_lock"], 4);
     assert_eq!(report["protocols"]["markdown_profile"], "marqdo.md.v1");
     // Capability lists are canonical (sorted, unique) and are real identities.

@@ -8,11 +8,10 @@ specification for its shape. Release binding is defined by
 [marqdo-cli#20](https://github.com/cflmy/marqdo-cli/issues) and
 [marqdo-cli#26](https://github.com/cflmy/marqdo-cli/issues) §9.2.
 
-Schema name: `marqdo.environment`, current `schema_version: 2`.
-Generation 2 is the one-time switch from
-[ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md):
-`protocols` entries become `{generation, features}` capability objects. It is
-the single offline capability read for the whole issue-defined model — it
+Stable identity: `marqdo.environment`, with no protocol version member.
+[ADR-0077](../docs/adr/0077-versionless-public-protocol.md) removes the retired
+generation member and reports each protocol as `{features}` capability objects.
+It is the single offline capability read for the whole issue-defined model — it
 replaces product-version guessing and a second probe command.
 
 ## 1. Invariants
@@ -41,7 +40,6 @@ not a provider session: no library is loaded and no framed request is sent.
 ```json
 {
   "schema": "marqdo.environment",
-  "schema_version": 2,
   "producer": {
     "name": "marqdo",
     "version": "3.0.0-rc.7",
@@ -75,7 +73,6 @@ not a provider session: no library is loaded and no framed request is sent.
   "protocols": {
     "markdown_profile": "marqdo.md.v1",
     "marqdo.analysis": {
-      "generation": 4,
       "features": [
         "marqdo.analysis.call_bindings",
         "marqdo.analysis.document_ast",
@@ -85,7 +82,6 @@ not a provider session: no library is loaded and no framed request is sent.
       ]
     },
     "marqdo.observation": {
-      "generation": 2,
       "features": [
         "marqdo.diagnostic.guidance",
         "marqdo.observation.extension_events",
@@ -94,12 +90,9 @@ not a provider session: no library is loaded and no framed request is sent.
       ]
     },
     "marqdo.cli-tool": {
-      "generation": 2,
-      "api_revision": 1,
       "features": ["marqdo.tool.requires_capabilities"]
     },
     "marqdo.diagnostic": {
-      "generation": 1,
       "features": ["marqdo.diagnostic.guidance"]
     },
     "plugin_abi": {"version": "1.0", "major": 1, "minor": 0},
@@ -171,13 +164,13 @@ errors never project the underlying path: they map to `env.stdlib_unreadable`,
 ### 2.5 Capability report
 
 `protocols` is the offline capability report required by
-[protocol evolution](protocol-evolution.md) §7. Each protocol identity maps to
-`{generation, features}`; the CLI Tool entry also carries `api_revision`. A
-`generation` identifies an incompatible core contract and changes only through
-an approved core ADR. `features` lists independently consumable capability
-identities this build provides, in canonical lexicographic order. The list is
-derived from the protocol owners (`crates/cli/src/capabilities.rs`), not
-maintained as a second table.
+[protocol evolution](protocol-evolution.md) §7. Each stable protocol identity
+maps to `{features}`; there is no `generation`, `api_revision` or other version
+member. `features` lists independently consumable capability identities this
+build provides, in canonical lexicographic order. The list is derived from the
+protocol owners (`crates/cli/src/capabilities.rs`), not maintained as a second
+table. A consumer must not infer a version from this report; it validates the
+one current contract and checks the capabilities it actually requires.
 
 Identity and ABI facts that are not capability-growth axes stay as they are:
 `markdown_profile`, `plugin_abi`, `provider_manifest` and `package_lock`. The
@@ -199,16 +192,16 @@ path-free:
 | `env.stdlib_digest_mismatch` | Tree or alias digests do not match the manifest. |
 | `env.worker_info_unavailable` | An adjacent worker exists but did not report a current build identity. |
 
-A verified installation reports an empty list. New codes are additive within
-this generation; renaming or removing a code is a schema change. An unknown
-code is displayed as a generic installation diagnostic and is never assumed to
-mean success.
+A verified installation reports an empty list. New codes are additive under
+this identity; renaming or removing a code is a core change. An unknown code is
+displayed as a generic installation diagnostic and is never assumed to mean
+success.
 
 ## 3. Consumer usage
 
 ```sh
 marqdo inspect --environment --json | jq -r '.producer.version, .platform.os,
-  .bundle.status, .protocols["marqdo.analysis"].generation'
+  .bundle.status, (.protocols["marqdo.analysis"].features | length)'
 ```
 
 Human-readable output (no `--json`) prints the same facts as stable
@@ -217,8 +210,9 @@ for feedback must attach it as text, not upload source or credentials.
 
 ## 4. Stability
 
-The report is a public CLI output contract. Adding a field is compatible;
-changing a field's meaning, removing it or changing a diagnostic code requires
-a `schema_version` change and a consumer update. The report does not replace
+The report is a public CLI output contract. Adding a capability list entry is
+compatible. Changing a field's meaning, removing it or changing a diagnostic
+code is a core change that requires an approved ADR and one-contract
+replacement; it never adds a version member. The report does not replace
 Analysis (static project facts), Observation (execution facts) or CLI Tool
-(revision negotiation), and must not be used as any of them.
+(capability requirements), and must not be used as any of them.

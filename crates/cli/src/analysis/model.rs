@@ -32,8 +32,6 @@ impl From<marqdo_span::Span> for SpanJson {
 pub struct Analysis {
     /// `marqdo.analysis`.
     pub schema: &'static str,
-    /// Current revision.
-    pub schema_version: u32,
     /// Producer identity.
     pub producer: Producer,
     /// Project snapshot and entry context.

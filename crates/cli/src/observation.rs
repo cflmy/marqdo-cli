@@ -15,14 +15,12 @@ use marqdo_host_contract::{FrameId, ParameterSource};
 use marqdo_value::Value;
 use serde_json::{json, Value as Json};
 
-/// Public schema name.
-pub const SCHEMA: &str = "marqdo.observation";
-/// Public schema major version.
+/// Stable protocol identity.
 ///
-/// Generation 2 is the one-time switch required by ADR-0075: it adds the stable
-/// `extension` event carrier and optional top-level `extensions` on events.
-/// Capability additions never change this number again.
-pub const SCHEMA_VERSION: u32 = 2;
+/// There is no revision or generation member: `marqdo.observation` names the
+/// one current contract, and growth happens through named capabilities
+/// (ADR-0077).
+pub const SCHEMA: &str = "marqdo.observation";
 
 /// Stable kind of the public extension-event carrier.
 pub const EXTENSION_EVENT_KIND: &str = "extension";
@@ -409,7 +407,6 @@ impl EventWriter {
         }
         let mut event = json!({
             "schema": SCHEMA,
-            "schema_version": SCHEMA_VERSION,
             "run_id": self.run_id,
             "seq": self.seq,
             "kind": kind,
@@ -450,7 +447,6 @@ impl EventWriter {
         snapshot.finish(
             json!({
                 "schema": SCHEMA,
-                "schema_version": SCHEMA_VERSION,
                 "run": {"id": self.run_id, "status": status, "source": self.source},
                 "capture": capture,
             }),
@@ -484,14 +480,14 @@ pub fn is_complete_snapshot(bytes: &[u8], exit_code: i32) -> bool {
         .position(|event| event["kind"] == "run.started")
         .unwrap_or(usize::MAX);
     snapshot["schema"] == SCHEMA
-        && snapshot["schema_version"] == SCHEMA_VERSION
+        && !snapshot.as_object().unwrap().contains_key("schema_version")
         && snapshot["run"]["status"] == status
         && snapshot["capture"].is_object()
         && last["payload"]["status"] == status
         && events[0]["kind"] == "stream.opened"
         && events.iter().enumerate().all(|(seq, event)| {
             event["schema"] == SCHEMA
-                && event["schema_version"] == SCHEMA_VERSION
+                && !event.as_object().unwrap().contains_key("schema_version")
                 && event["run_id"] == run_id
                 && event["seq"] == seq
         })
@@ -801,7 +797,8 @@ mod tests {
             .is_err());
 
         let snapshot: Json = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        assert_eq!(snapshot["schema_version"], 2);
+        assert_eq!(snapshot["schema"], "marqdo.observation");
+        assert!(!snapshot.as_object().unwrap().contains_key("schema_version"));
         let events = snapshot["events"].as_array().unwrap();
         let kinds: Vec<_> = events
             .iter()

@@ -15,7 +15,6 @@ import re
 import sys
 
 SCHEMA = "marqdo.analysis"
-SCHEMA_VERSION = 4
 CAPABILITY_ID = re.compile(r"^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+$")
 MAX_EXTENSIONS = 64
 MAX_EXTENSION_DATA_BYTES = 256 * 1024
@@ -78,10 +77,14 @@ def validate(analysis):
     """Validate a parsed Analysis document; raise InvalidAnalysis on failure."""
     if not isinstance(analysis, dict):
         fail("$", "analysis must be an object")
+    if "schema_version" in analysis:
+        fail(
+            "$.schema_version",
+            "retired version member: the current contract has no version; "
+            "regenerate the artifact with the current CLI",
+        )
     if analysis.get("schema") != SCHEMA:
         fail("$.schema", "unexpected schema")
-    if analysis.get("schema_version") != SCHEMA_VERSION:
-        fail("$.schema_version", "unsupported revision")
     producer = analysis.get("producer") or {}
     if producer.get("name") != "marqdo":
         fail("$.producer.name", "unexpected producer")

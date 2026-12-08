@@ -97,7 +97,7 @@ fn analysis_is_deterministic_and_has_stable_semantic_nodes() {
 
     let analysis: serde_json::Value = serde_json::from_slice(&first_bytes).unwrap();
     assert_eq!(analysis["schema"], "marqdo.analysis");
-    assert_eq!(analysis["schema_version"], 4);
+    assert!(analysis.get("schema_version").is_none());
     let module = &analysis["modules"][0];
     assert_eq!(module["id"], "root:default::index.mq.md");
     assert_eq!(module["package_instance_id"], "root:default");
@@ -306,7 +306,7 @@ fn snapshot_budget_truncates_long_loops_without_failing_the_run() {
     );
     let trace: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&trace_path).unwrap()).unwrap();
-    assert_eq!(trace["schema_version"], 2);
+    assert!(trace.get("schema_version").is_none());
     assert_eq!(trace["run"]["status"], "ok");
     assert_eq!(
         trace["events"][0]["payload"]["limits"]["max_observation_events"],
@@ -398,7 +398,7 @@ fn snapshot_records_calls_effects_and_status_without_secrets() {
     );
     let trace: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(trace["schema"], "marqdo.observation");
-    assert_eq!(trace["schema_version"], 2);
+    assert!(trace.get("schema_version").is_none());
     assert_eq!(trace["run"]["status"], "ok");
     assert_eq!(
         trace["events"][1]["payload"]["entry"],
@@ -473,7 +473,7 @@ fn multi_arm_branch_preserves_analysis_and_carrier_positions() {
     assert!(output.status.success(), "{output:?}");
     let analysis: serde_json::Value =
         serde_json::from_slice(&std::fs::read(dir.path().join("analysis.json")).unwrap()).unwrap();
-    assert_eq!(analysis["schema_version"], 4);
+    assert!(analysis.get("schema_version").is_none());
     assert_eq!(analysis["producer"]["markdown_profile"], "marqdo.md.v1");
     let branch = &analysis["modules"][0]["functions"][0]["body"][0];
     assert_eq!(branch["kind"], "branch");
@@ -545,7 +545,7 @@ import:
     assert!(result.status.success(), "{result:?}");
     let analysis: serde_json::Value =
         serde_json::from_slice(&std::fs::read(dir.path().join("analysis.json")).unwrap()).unwrap();
-    assert_eq!(analysis["schema_version"], 4);
+    assert!(analysis.get("schema_version").is_none());
     let root = analysis["modules"]
         .as_array()
         .unwrap()
@@ -622,7 +622,7 @@ fn snapshot_records_core_calls_without_any_stdlib() {
     let trace: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&trace_path).unwrap()).unwrap();
     assert_eq!(trace["schema"], "marqdo.observation");
-    assert_eq!(trace["schema_version"], 2);
+    assert!(trace.get("schema_version").is_none());
     assert_eq!(trace["run"]["status"], "ok");
     let events = trace["events"].as_array().unwrap();
     assert!(events.iter().any(|event| event["kind"] == "call.enter"

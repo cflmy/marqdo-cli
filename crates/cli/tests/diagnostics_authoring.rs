@@ -284,10 +284,10 @@ fn inspect_environment_without_entry_document_is_machine_readable() {
     let output = cli(&["inspect", "--environment", "--json"], dir.path());
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let payload = stdout_json(&output);
-    assert_eq!(payload["schema_version"], 2);
+    assert!(payload.get("schema_version").is_none());
     assert!(payload["schema"].as_str().unwrap().contains("environment"));
     assert_eq!(payload["platform"]["os"], std::env::consts::OS);
-    assert_eq!(payload["protocols"]["marqdo.analysis"]["generation"], 4);
+    assert!(payload["protocols"]["marqdo.analysis"]["features"].is_array());
     assert!(payload["producer"]["version"]
         .as_str()
         .unwrap()

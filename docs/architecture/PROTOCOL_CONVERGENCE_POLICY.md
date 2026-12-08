@@ -1,11 +1,11 @@
 # Protocol convergence policy (pre-stable)
 
-> Growth inside one generation is governed by
+> Growth is governed by
 > [protocol-evolution.md](../../spec/protocol-evolution.md) and
-> [ADR-0075](../adr/0075-protocol-evolution-stable-core-open-extensions.md).
-> This policy still governs the one-current-contract-per-boundary rule: an added
-> capability does not create a second live path, and a generation changes only
-> through the ADR procedure.
+> [ADR-0077](../adr/0077-versionless-public-protocol.md). This policy still
+> governs the one-current-contract-per-boundary rule: an added capability does
+> not create a second live path, and the core changes only through the
+> exceptional ADR procedure. There is no protocol version number to change.
 
 Status: **current contributor policy**. Owner: architecture review. Authority:
 [ADR-0068](../adr/0068-single-current-public-contracts.md), adopted for

@@ -1,13 +1,16 @@
 # Marqdo Analysis
 
-Current public contract for `marqdo check --emit PATH`. Every project emits
-`marqdo.analysis` with `schema_version: 4`. The contract is implemented by
+Current public contract for `marqdo check --emit PATH`. Every project emits a
+document with `schema: "marqdo.analysis"` and **no protocol version member**.
+The contract is implemented by
 [ADR-0069](../docs/adr/0069-public-analysis-boundary.md); it replaces the
-program-only Analysis shape in place. [ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md)
-performs the one-time generation switch that adds the bounded extension mount
-points below; the core shape otherwise stays the one described here. Retired
-artifacts with the same revision are rejected because every field below is
-required.
+program-only Analysis shape in place. [ADR-0077](../docs/adr/0077-versionless-public-protocol.md)
+removes the retired generation member and keeps the bounded extension mount
+points below as named capabilities. Artifacts that still carry
+`schema_version` (including the beta.1 shape) are rejected: the current
+contract defines no such member, every field below is required and unknown
+fields are invalid. Regenerate with the current CLI; there is no legacy
+decoder.
 
 ## 1. Invariants
 
@@ -47,7 +50,6 @@ artifact.
 ```json
 {
   "schema": "marqdo.analysis",
-  "schema_version": 4,
   "producer": {
     "name": "marqdo",
     "version": "<product version>",
@@ -445,8 +447,8 @@ There are two steps on one boundary:
 
 The required semantic invariants are:
 
-1. schema/revision/profile/entry/root/package/module identities agree; ids are
-   unique; paths do not escape their package; text is valid UTF-8.
+1. schema/profile/entry/root/package/module identities agree; ids are unique;
+   paths do not escape their package; text is valid UTF-8.
 2. every `source_digest` matches its `source`; every span belongs to that
    module's source, has `start <= end <= source.len()` and lies on UTF-8
    boundaries; functions, statements, resources and references never point at

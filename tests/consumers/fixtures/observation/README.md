@@ -11,7 +11,7 @@ schema-validation fixtures used by
 | `structure.mq.md` | Fixture C: `main -> f -> g`, repeated calls, branch, loop. |
 | `values.mq.md` | Fixture D: default privacy and exact value selection. |
 | `valid/*.jsonl` | Schema-valid streams (minimal and full event table). |
-| `invalid/*.json` | One-object negative fixtures: unknown major, missing/`negative` seq, bad chunk/span/terminal. |
+| `invalid/*.json` | One-object negative fixtures: a retired version member, missing/`negative` seq, bad chunk/span/terminal. |
 
 The `.mq.md` files are inputs to the released CLI:
 

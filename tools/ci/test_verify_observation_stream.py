@@ -14,7 +14,6 @@ SCRIPT = ROOT / "tools" / "ci" / "verify_observation_stream.py"
 def event(seq: int, kind: str) -> dict:
     return {
         "schema": "marqdo.observation",
-        "schema_version": 1,
         "run_id": "run-1",
         "seq": seq,
         "kind": kind,
@@ -48,8 +47,7 @@ class VerifyObservationStreamTest(unittest.TestCase):
         events = [event(0, "stream.opened"), event(1, "run.completed")]
         snapshot = {
             "schema": "marqdo.observation",
-            "schema_version": 1,
-            "run": {"id": "run-1", "status": "ok", "source": None},
+                "run": {"id": "run-1", "status": "ok", "source": None},
             "capture": {},
             "events": events,
         }
@@ -60,8 +58,7 @@ class VerifyObservationStreamTest(unittest.TestCase):
         stream = [event(0, "stream.opened"), event(1, "run.completed")]
         snapshot = {
             "schema": "marqdo.observation",
-            "schema_version": 1,
-            "run": {"id": "run-1", "status": "ok", "source": None},
+                "run": {"id": "run-1", "status": "ok", "source": None},
             "capture": {},
             "events": [event(0, "stream.opened"), event(1, "run.failed")],
         }

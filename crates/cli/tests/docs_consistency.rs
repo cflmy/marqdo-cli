@@ -311,7 +311,7 @@ fn environment_report_contract_is_documented_once() {
     let spec = read(&root.join("spec/environment.md"));
     for needle in [
         "marqdo.environment",
-        "schema_version: 2",
+        "no protocol version member",
         "inspect --environment",
         "MARQDO_BUILD_SOURCE_SHA",
         "env.stdlib_digest_mismatch",
