@@ -35,15 +35,15 @@
 //!
 //! [`Code`]: marqdo_value::CodeValue
 
+pub mod supervisor;
+
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use marqdo_value::Value;
 use serde_json::Value as Json;
@@ -57,18 +57,10 @@ const DETECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Maximum bytes captured while probing a kernel version.
 const DETECT_OUTPUT_LIMIT: usize = 64 * 1024;
 
-/// Polling interval for `try_wait` while supervising a child.
-const POLL_INTERVAL: Duration = Duration::from_millis(2);
-
-/// How long to wait for the pipe readers after the child was reaped. A
-/// misbehaving kernel that leaves a grandchild holding the pipes must not hang
-/// the Marqdo host process.
-const READER_GRACE: Duration = Duration::from_secs(2);
-
 static UNIQUE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Canonical language names supported by this crate.
-pub const SUPPORTED_LANGUAGES: [&str; 2] = ["python", "javascript"];
+pub const SUPPORTED_LANGUAGES: [&str; 5] = ["python", "javascript", "bash", "pwsh", "powershell"];
 
 /// A registered foreign execution provider.
 ///
@@ -180,6 +172,27 @@ impl KernelRegistry {
                 "node",
             ))
             .expect("built-in javascript provider is valid");
+        // Shell providers reuse the same one-shot Wire contract: a script that
+        // wants `foreign.call` must print exactly one typed value, while
+        // `foreign.run` returns raw stdout/stderr/status. These are optional
+        // system interpreters, never the official execution backend.
+        registry
+            .register(KernelDescriptor::builtin("bash", &["bash"], "bash"))
+            .expect("built-in bash provider is valid");
+        // PowerShell 7 (`pwsh`) and Windows PowerShell 5.1 (`powershell`) are
+        // distinct providers; a label never silently falls back to the other
+        // major version.
+        registry
+            .register(KernelDescriptor::builtin("pwsh", &["pwsh"], "pwsh"))
+            .expect("built-in pwsh provider is valid");
+        #[cfg(windows)]
+        registry
+            .register(KernelDescriptor::builtin(
+                "powershell",
+                &["powershell"],
+                "powershell",
+            ))
+            .expect("built-in Windows PowerShell provider is valid");
         registry
     }
 
@@ -307,6 +320,9 @@ pub fn normalize_language(language: &str) -> Option<&'static str> {
     match language.trim().to_ascii_lowercase().as_str() {
         "python" | "python3" | "py" => Some("python"),
         "javascript" | "js" | "node" | "nodejs" => Some("javascript"),
+        "bash" => Some("bash"),
+        "pwsh" => Some("pwsh"),
+        "powershell" => Some("powershell"),
         _ => None,
     }
 }
@@ -799,11 +815,7 @@ fn execute(request: &RunRequest, registry: &KernelRegistry) -> Result<RawRun, Fo
     }
 
     let extension = if descriptor.builtin {
-        if descriptor.provider_id == "python" {
-            "py"
-        } else {
-            "js"
-        }
+        builtin_file_extension(&descriptor.provider_id)
     } else {
         "src"
     };
@@ -812,6 +824,9 @@ fn execute(request: &RunRequest, registry: &KernelRegistry) -> Result<RawRun, Fo
     let payload = request_envelope(request)?;
 
     let mut command = Command::new(&program);
+    for argument in builtin_interpreter_args(&descriptor.provider_id) {
+        command.arg(argument);
+    }
     command
         .arg(&artifacts.program_path)
         .current_dir(&artifacts.work_dir)
@@ -837,22 +852,18 @@ fn execute(request: &RunRequest, registry: &KernelRegistry) -> Result<RawRun, Fo
     }
 
     let captured = spawn_and_capture(
-        &mut command,
+        command,
         request.timeout,
         request.max_output_bytes,
         Some(payload),
     )?;
 
-    let (status, exit_code) = match captured.outcome {
-        WaitOutcome::Exited(exit) => {
-            let status = if exit.success() {
-                RunStatus::Success
-            } else {
-                RunStatus::Failed
-            };
-            (status, exit.code())
-        }
-        WaitOutcome::TimedOut => (RunStatus::TimedOut, None),
+    let (status, exit_code) = match captured.termination {
+        supervisor::Termination::Exited(0) => (RunStatus::Success, Some(0)),
+        supervisor::Termination::Exited(code) => (RunStatus::Failed, Some(code)),
+        supervisor::Termination::Signaled(_) => (RunStatus::Failed, None),
+        supervisor::Termination::TimedOut => (RunStatus::TimedOut, None),
+        supervisor::Termination::Canceled => (RunStatus::TimedOut, None),
     };
 
     Ok(RawRun {
@@ -888,7 +899,34 @@ fn executable_candidates(name: &str) -> Vec<std::ffi::OsString> {
 fn program_candidates(language: &str) -> &'static [&'static str] {
     match language {
         "python" => &["python3", "python"],
-        _ => &["node"],
+        "javascript" => &["node"],
+        "bash" => &["bash"],
+        "pwsh" => &["pwsh"],
+        "powershell" => &["powershell", "powershell.exe"],
+        _ => &[],
+    }
+}
+
+/// File extension used for the private program file of a built-in provider.
+fn builtin_file_extension(provider_id: &str) -> &'static str {
+    match provider_id {
+        "python" => "py",
+        "javascript" => "js",
+        "bash" => "sh",
+        "pwsh" | "powershell" => "ps1",
+        _ => "src",
+    }
+}
+
+/// Fixed interpreter arguments that precede the private program file.
+///
+/// PowerShell is always non-interactive and profile-free so a user profile
+/// cannot change execution strategy or emit extra stdout. The script author
+/// remains responsible for `$ErrorActionPreference` and exit codes.
+fn builtin_interpreter_args(provider_id: &str) -> &'static [&'static str] {
+    match provider_id {
+        "pwsh" | "powershell" => &["-NoLogo", "-NoProfile", "-NonInteractive", "-File"],
+        _ => &[],
     }
 }
 
@@ -898,7 +936,17 @@ fn kernel_hint(language: &str) -> &'static str {
             "install Python 3 (for example `uv python install` or your system package manager) \
              and make sure `python3` or `python` is on PATH"
         }
-        _ => "install Node.js and make sure `node` is on PATH",
+        "javascript" => "install Node.js and make sure `node` is on PATH",
+        "bash" => {
+            "install Bash (Linux/macOS system package; on Windows use an installed \
+             Git Bash/WSL) and make sure `bash` is on PATH"
+        }
+        "pwsh" => "install PowerShell 7 and make sure `pwsh` is on PATH",
+        "powershell" => {
+            "Windows PowerShell 5.1 requires `powershell.exe` on PATH; PowerShell 7 is \
+             selected with the separate `pwsh` label"
+        }
+        _ => "install the provider interpreter and make sure it is on PATH",
     }
 }
 
@@ -1017,12 +1065,8 @@ fn probe_version(program: &Path) -> Option<String> {
     if let Some(path) = std::env::var_os("PATH") {
         command.env("PATH", path);
     }
-    let captured =
-        spawn_and_capture(&mut command, DETECT_TIMEOUT, DETECT_OUTPUT_LIMIT, None).ok()?;
-    let WaitOutcome::Exited(exit) = captured.outcome else {
-        return None;
-    };
-    if !exit.success() {
+    let captured = spawn_and_capture(command, DETECT_TIMEOUT, DETECT_OUTPUT_LIMIT, None).ok()?;
+    if captured.termination != supervisor::Termination::Exited(0) {
         return None;
     }
     let stdout = String::from_utf8_lossy(&captured.stdout);
@@ -1154,262 +1198,54 @@ fn unique_token() -> String {
     format!("{}-{nanos}-{counter}", std::process::id())
 }
 
-/// How the supervised child ended.
-enum WaitOutcome {
-    /// The child was reaped normally (exit code or signal).
-    Exited(ExitStatus),
-    /// The deadline expired and the child was killed.
-    TimedOut,
-}
-
+/// Captured result of one supervised foreign execution.
 struct Captured {
-    outcome: WaitOutcome,
+    termination: supervisor::Termination,
     stdout: Vec<u8>,
     stderr: Vec<u8>,
     duration: Duration,
 }
 
-struct ReaderState {
-    data: Arc<Mutex<Vec<u8>>>,
-    done: Arc<AtomicBool>,
-    handle: Option<thread::JoinHandle<()>>,
-}
-
-fn spawn_reader<R: Read + Send + 'static>(
-    mut stream: R,
-    total: Arc<AtomicUsize>,
-    overflow: Arc<AtomicBool>,
-    limit: usize,
-) -> Result<ReaderState, ForeignError> {
-    let data = Arc::new(Mutex::new(Vec::new()));
-    let done = Arc::new(AtomicBool::new(false));
-    let thread_data = Arc::clone(&data);
-    let thread_done = Arc::clone(&done);
-    let handle = thread::Builder::new()
-        .name("marqdo-foreign-output-reader".to_string())
-        .spawn(move || {
-            let mut buffer = [0_u8; 8192];
-            loop {
-                match stream.read(&mut buffer) {
-                    Ok(0) => break,
-                    Ok(read) => {
-                        let previous = total.fetch_add(read, Ordering::AcqRel);
-                        let allowed = limit.saturating_sub(previous).min(read);
-                        if allowed > 0 {
-                            if let Ok(mut guard) = thread_data.lock() {
-                                guard.extend_from_slice(&buffer[..allowed]);
-                            }
-                        }
-                        if allowed < read {
-                            overflow.store(true, Ordering::Release);
-                            break;
-                        }
-                    }
-                    Err(ref error) if error.kind() == io::ErrorKind::Interrupted => continue,
-                    Err(_) => break,
-                }
-            }
-            thread_done.store(true, Ordering::Release);
-        })
-        .map_err(|error| ForeignError::Io {
-            message: format!("cannot start the foreign output reader: {error}"),
-        })?;
-    Ok(ReaderState {
-        data,
-        done,
-        handle: Some(handle),
-    })
-}
-
-/// Spawn `command`, write the optional stdin payload, capture both output
-/// streams within `max_output_bytes`, and supervise the child until it exits or
-/// the deadline expires.
+/// Run one configured command through the shared bounded supervisor.
+///
+/// Foreign kernels keep their fail-closed output policy: overflowing the
+/// combined budget aborts the child and reports `OutputTooLarge`.
 fn spawn_and_capture(
-    command: &mut Command,
+    command: Command,
     timeout: Duration,
     max_output_bytes: usize,
     stdin_payload: Option<Vec<u8>>,
 ) -> Result<Captured, ForeignError> {
-    command
-        .stdin(if stdin_payload.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        // SAFETY: setpgid is async-signal-safe and only touches the child
-        // process between fork and exec.
-        unsafe {
-            command.pre_exec(|| {
-                if libc::setpgid(0, 0) == -1 {
-                    return Err(std::io::Error::last_os_error());
-                }
-                Ok(())
-            });
-        }
-    }
-
-    let start = Instant::now();
-    let mut child = command.spawn().map_err(|error| ForeignError::Spawn {
-        message: error.to_string(),
-    })?;
-
-    let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
-        kill_and_reap(&mut child);
-        return Err(ForeignError::Io {
-            message: "the child stdio pipes could not be captured".to_string(),
-        });
-    };
-
-    if let Some(payload) = stdin_payload {
-        let Some(mut stdin) = child.stdin.take() else {
-            kill_and_reap(&mut child);
-            return Err(ForeignError::Io {
-                message: "the child stdin pipe could not be captured".to_string(),
-            });
-        };
-        // Writing must not block the supervisor, so it happens on its own
-        // thread; closing the handle at the end signals EOF to the kernel.
-        let writer = thread::Builder::new()
-            .name("marqdo-foreign-stdin-writer".to_string())
-            .spawn(move || {
-                let _ = stdin.write_all(&payload);
-                let _ = stdin.flush();
-            });
-        if let Err(error) = writer {
-            kill_and_reap(&mut child);
-            return Err(ForeignError::Io {
-                message: format!("cannot start the foreign stdin writer: {error}"),
-            });
-        }
-    }
-
-    let total = Arc::new(AtomicUsize::new(0));
-    let overflow = Arc::new(AtomicBool::new(false));
-    let stdout_reader = match spawn_reader(
-        stdout,
-        Arc::clone(&total),
-        Arc::clone(&overflow),
+    let mut process = supervisor::SpawnedProcess::spawn(
+        command,
+        stdin_payload,
+        Some(timeout),
         max_output_bytes,
-    ) {
-        Ok(reader) => reader,
-        Err(error) => {
-            kill_and_reap(&mut child);
-            return Err(error);
-        }
-    };
-    let stderr_reader = match spawn_reader(
-        stderr,
-        Arc::clone(&total),
-        Arc::clone(&overflow),
-        max_output_bytes,
-    ) {
-        Ok(reader) => reader,
-        Err(error) => {
-            kill_and_reap(&mut child);
-            drop(stdout_reader);
-            return Err(error);
-        }
-    };
-
-    let deadline = start.checked_add(timeout);
-    let mut timed_out = false;
-    let mut exit_status: Option<ExitStatus> = None;
-    loop {
-        if overflow.load(Ordering::Acquire) {
-            kill_and_reap(&mut child);
-            break;
-        }
-        match child.try_wait() {
-            Ok(Some(status)) => {
-                exit_status = Some(status);
-                break;
-            }
-            Ok(None) => {}
-            Err(error) => {
-                kill_and_reap(&mut child);
-                return Err(ForeignError::Io {
-                    message: format!("waiting for the foreign kernel failed: {error}"),
-                });
-            }
-        }
-        if let Some(deadline) = deadline {
-            if Instant::now() >= deadline {
-                kill_and_reap(&mut child);
-                timed_out = true;
-                break;
-            }
-        }
-        thread::sleep(POLL_INTERVAL);
+        supervisor::OverflowPolicy::Fail,
+    )
+    .map_err(map_process_error)?;
+    match process.wait(None).map_err(map_process_error)? {
+        supervisor::WaitOutcome::Terminal(output) => Ok(Captured {
+            termination: output.termination,
+            stdout: output.stdout,
+            stderr: output.stderr,
+            duration: output.duration,
+        }),
+        supervisor::WaitOutcome::WaitTimeout => Err(ForeignError::Io {
+            message: "the bounded supervisor reported a wait timeout without a wait budget"
+                .to_string(),
+        }),
     }
-
-    let stdout = collect_reader(stdout_reader);
-    let stderr = collect_reader(stderr_reader);
-    let duration = start.elapsed();
-
-    if overflow.load(Ordering::Acquire) {
-        return Err(ForeignError::OutputTooLarge {
-            limit: max_output_bytes,
-        });
-    }
-
-    let outcome = if timed_out {
-        WaitOutcome::TimedOut
-    } else if let Some(status) = exit_status {
-        WaitOutcome::Exited(status)
-    } else {
-        // Unreachable: the loop only exits with one of the two states above.
-        return Err(ForeignError::Io {
-            message: "the foreign kernel ended in an unknown state".to_string(),
-        });
-    };
-
-    Ok(Captured {
-        outcome,
-        stdout,
-        stderr,
-        duration,
-    })
 }
 
-fn collect_reader(state: ReaderState) -> Vec<u8> {
-    let ReaderState { data, done, handle } = state;
-    let deadline = Instant::now().checked_add(READER_GRACE);
-    while !done.load(Ordering::Acquire) {
-        match deadline {
-            Some(deadline) if Instant::now() >= deadline => break,
-            _ => thread::sleep(Duration::from_millis(1)),
+fn map_process_error(error: supervisor::ProcessError) -> ForeignError {
+    match error {
+        supervisor::ProcessError::Spawn { message, .. } => ForeignError::Spawn { message },
+        supervisor::ProcessError::Io { message } => ForeignError::Io { message },
+        supervisor::ProcessError::OutputTooLarge { limit } => {
+            ForeignError::OutputTooLarge { limit }
         }
     }
-    let bytes = data.lock().map(|guard| guard.clone()).unwrap_or_default();
-    if done.load(Ordering::Acquire) {
-        if let Some(handle) = handle {
-            let _ = handle.join();
-        }
-    }
-    bytes
-}
-
-fn kill_and_reap(child: &mut Child) {
-    #[cfg(unix)]
-    {
-        // The child is its own process-group leader (setpgid in pre_exec), so
-        // the negative pid terminates surviving grandchildren too.
-        let pid = child.id() as i32;
-        if pid > 0 {
-            // SAFETY: kill(2) with a negative pid targets that process group;
-            // failure is harmless (the child may already be gone).
-            unsafe {
-                libc::kill(-pid, libc::SIGKILL);
-            }
-        }
-    }
-    let _ = child.kill();
-    let _ = child.wait();
 }
 
 #[cfg(test)]
@@ -1443,6 +1279,24 @@ mod tests {
         {
             assert_eq!(names.len(), 1);
         }
+    }
+
+    #[test]
+    fn shell_providers_have_explicit_file_and_interpreter_arguments() {
+        assert_eq!(builtin_file_extension("python"), "py");
+        assert_eq!(builtin_file_extension("javascript"), "js");
+        assert_eq!(builtin_file_extension("bash"), "sh");
+        assert_eq!(builtin_file_extension("pwsh"), "ps1");
+        assert_eq!(builtin_file_extension("powershell"), "ps1");
+        assert!(builtin_interpreter_args("bash").is_empty());
+        assert_eq!(
+            builtin_interpreter_args("pwsh"),
+            &["-NoLogo", "-NoProfile", "-NonInteractive", "-File"]
+        );
+        assert_eq!(
+            builtin_interpreter_args("powershell"),
+            builtin_interpreter_args("pwsh")
+        );
     }
 
     #[test]

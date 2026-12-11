@@ -687,7 +687,15 @@ fn prov_05_one_provider_serves_two_non_reserved_kinds() {
 fn prov_06_reserved_core_kinds_are_rejected() {
     require_cc!();
     let _ = worker_helper();
-    for kind in ["stdio", "file", "tcp", "tls", "udp", "tcp-listener"] {
+    for kind in [
+        "stdio",
+        "file",
+        "tcp",
+        "tls",
+        "udp",
+        "tcp-listener",
+        "process-task",
+    ] {
         let fixture = Fixture::new("prov-06");
         fixture.project(TRIVIAL_DOC);
         let manifest = fixture.write("provider.json", &fixture.manifest("demo.reserved", &[kind]));

@@ -38,8 +38,12 @@ impl Signature {
 /// an Exec H2 can be a declaration, and Knowledge sections never produce
 /// payloads. This function only validates the declaration text and rewrites
 /// default-value spans onto the file.
-pub fn from_payload(text: &str, span: Span, segments: &PayloadSegments) -> Signature {
-    let mut signature = parse(text, span);
+pub fn from_payload(text: &str, segments: &PayloadSegments) -> Signature {
+    // `text` is the delimiter-free payload; map the whole payload back to the
+    // source so parameter spans never include the carrier delimiters (` ticks,
+    // `**`, `*`). `parse` then adds payload-relative entry offsets.
+    let content_span = segments.map_span(Span::new(0, text.len()));
+    let mut signature = parse(text, content_span);
     for param in &mut signature.params {
         if let Some(default) = &mut param.default {
             segments.rewrite_expr(default);
@@ -279,6 +283,22 @@ pub const KIND: SignatureKind = SignatureKind::Explicit;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::payload::PayloadSegments;
+
+    #[test]
+    fn payload_span_excludes_carrier_delimiters() {
+        let text = "params(文本)";
+        // Simulate an inline-code carrier: the payload span starts after the
+        // opening backtick and ends before the closing one.
+        let file = Span::new(11, 11 + text.len());
+        let segments = PayloadSegments::single(text, file);
+        let signature = from_payload(text, &segments);
+        assert!(!signature.has_errors(), "{:?}", signature.diagnostics);
+        assert_eq!(signature.params.len(), 1);
+        assert_eq!(signature.params[0].name, "文本");
+        // `params(` is 7 bytes; the parameter entry is the 6-byte CJK name.
+        assert_eq!(signature.params[0].span, Span::new(18, 24));
+    }
 
     #[test]
     fn parses_typed_signature_with_default() {

@@ -1,6 +1,6 @@
 # Quickstart: install and run
 
-Release candidate: `3.1.1-beta.2` (public Beta; Linux x86_64 supported, Windows x86_64 and
+Release candidate: `3.1.1-beta.3` (public Beta; Linux x86_64 supported, Windows x86_64 and
 macOS arm64 build-verified archives). Install a **release archive**, not a
 source checkout, when you only consume Marqdo. The current development tree may
 be ahead of that release; the next release will bump the version.
@@ -8,10 +8,10 @@ be ahead of that release; the next release will bump the version.
 ## 1. Install the archive
 
 ```bash
-sha256sum -c marqdo-3.1.1-beta.2-x86_64-unknown-linux-gnu.tar.gz.sha256
-tar -xzf marqdo-3.1.1-beta.2-x86_64-unknown-linux-gnu.tar.gz
-cd marqdo-3.1.1-beta.2-x86_64-unknown-linux-gnu
-./marqdo --version            # marqdo 3.1.1-beta.2
+sha256sum -c marqdo-3.1.1-beta.3-x86_64-unknown-linux-gnu.tar.gz.sha256
+tar -xzf marqdo-3.1.1-beta.3-x86_64-unknown-linux-gnu.tar.gz
+cd marqdo-3.1.1-beta.3-x86_64-unknown-linux-gnu
+./marqdo --version            # marqdo 3.1.1-beta.3
 ./marqdo --help
 ```
 

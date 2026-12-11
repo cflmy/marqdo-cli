@@ -132,9 +132,10 @@ fn analyze_source_inner(
         diagnostics.append(&mut mapped.diagnostics);
         // The mapper already proved that this payload is the function's first
         // direct executable payload; a Knowledge section can never supply one.
-        let signature = mapped.params.as_ref().map(|declaration| {
-            signature::from_payload(&declaration.text, declaration.span, &declaration.segments)
-        });
+        let signature = mapped
+            .params
+            .as_ref()
+            .map(|declaration| signature::from_payload(&declaration.text, &declaration.segments));
         let explicit = signature.as_ref();
 
         let mut params: Vec<Param> = Vec::new();

@@ -49,10 +49,30 @@ heading text.
 `digest`, optional `environment_id`/`environment_digest`/`interpreter_version`,
 advisory permission requests). Built-in providers are:
 
-| Canonical | Accepted aliases | Interpreter lookup |
-|---|---|---|
-| `python` | `python`, `python3`, `py` | `python3`, then `python` on `PATH` |
-| `javascript` | `javascript`, `js`, `node`, `nodejs` | `node` on `PATH` |
+| Canonical | Accepted aliases | Interpreter lookup | Program file |
+|---|---|---|---|
+| `python` | `python`, `python3`, `py` | `python3`, then `python` on `PATH` | `.py` |
+| `javascript` | `javascript`, `js`, `node`, `nodejs` | `node` on `PATH` | `.js` |
+| `bash` | `bash` | `bash` on `PATH` | `.sh` |
+| `pwsh` | `pwsh` | `pwsh` (PowerShell 7) on `PATH` | `.ps1` |
+| `powershell` | `powershell` (Windows only) | `powershell`/`powershell.exe` on `PATH` | `.ps1` |
+
+Bash and PowerShell are optional system interpreters, never the official
+execution backend. `bash` is verified on Linux/macOS; on Windows an installed
+Git Bash/WSL `bash` is accepted but not claimed as a verified target.
+`powershell` is registered only on Windows and means **Windows PowerShell
+5.1**; it is never silently aliased to PowerShell 7. `pwsh` is the separate
+PowerShell 7 provider. PowerShell scripts run with fixed `-NoLogo -NoProfile
+-NonInteractive -File` arguments; the script author is responsible for
+`$ErrorActionPreference` and exit codes. The adapter writes a private UTF-8
+script file and never assembles a `-Command` string from user data. Bash
+failure propagation (`set -euo pipefail`) is the script author's declaration;
+the adapter never rewrites source or appends undocumented commands.
+
+Shell providers reuse the existing `--allow-foreign` grant; this change does
+not add a per-provider or per-language grant. A narrower grant would be a
+separate reviewed contract change, and `--allow-foreign` must not be described
+as fine-grained isolation.
 
 Additional providers are registered with
 `KernelDescriptor::external(provider_id, languages, entrypoint)` and an exact

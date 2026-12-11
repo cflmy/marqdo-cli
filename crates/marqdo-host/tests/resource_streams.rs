@@ -785,11 +785,22 @@ fn process_run_requires_an_exact_program_grant() {
         .unwrap();
     assert_eq!(field(&result, "ok"), &Value::Bool(true));
     let value = field(&result, "value");
-    assert_eq!(field(value, "status"), &Value::int(0));
+    assert_eq!(field(value, "exit_code"), &Value::int(0));
+    assert_eq!(field(value, "termination"), &Value::text("exited"));
+    assert_eq!(field(value, "timed_out"), &Value::Bool(false));
     assert_eq!(field(value, "stdout"), &Value::text("hello\n"));
     assert_eq!(field(value, "stderr"), &Value::text(""));
+    assert_eq!(field(value, "stdout_truncated"), &Value::Bool(false));
+    assert_eq!(field(value, "stderr_truncated"), &Value::Bool(false));
 
-    let missing = host
+    // A granted program that does not exist is a recoverable result, not a
+    // capability denial and never a shell fallback.
+    let mut granted_missing = StdHost::new(
+        SandboxMode::Project,
+        Capabilities::project().allow_process("/bin/definitely-not-a-program"),
+        dir.path(),
+    );
+    let missing = granted_missing
         .resource_request(
             "process.run",
             vec![
@@ -798,8 +809,9 @@ fn process_run_requires_an_exact_program_grant() {
             ],
             &ctx,
         )
-        .unwrap_err();
-    assert_eq!(missing.category, ErrorCategory::PermissionDenied);
+        .unwrap();
+    assert_eq!(field(&missing, "ok"), &Value::Bool(false));
+    assert_eq!(field(&missing, "code"), &Value::text("process.not_found"));
 }
 
 #[test]

@@ -18,7 +18,8 @@
 > **建议 Issue 标题**：`[RFC][P0/P1] Runtime Observability & Execution Events v1：实时输出、调用帧、可选变量观测和外部工具解耦`
 >
 > **状态**：历史设计输入；实现范围与证据以 [`docs/STATUS.md`](../STATUS.md)
-> 和 [`spec/execution-events-v1.md`](../../spec/execution-events-v1.md) 为准。
+> 和 [`spec/observation.md`](../../spec/observation.md) 为准（Execution Events v1
+> 已由 `marqdo.observation` 取代）。
 > 本文中的 `PROPOSED` 命名保留为设计决策记录，不再表示“未实现”。
 >
 > **目标仓库**：[`cflmy/marqdo-cli`](https://github.com/cflmy/marqdo-cli)；旧产品 [`cflmy/marqdo`](https://github.com/cflmy/marqdo) 只用作历史参照，不能作为 3.x 的语义或 API 依据。

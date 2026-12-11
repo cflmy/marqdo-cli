@@ -4,8 +4,8 @@
 > beta 时代的 Analysis v2、Trace v2、Tool Protocol v1 与
 > `run/call --trace-file` 等接口已被 [ADR-0068](adr/0068-single-current-public-contracts.md)
 > 原地替换：当前契约是版本无关的 `marqdo.analysis`、`marqdo.observation`、`marqdo.cli-tool` 身份加命名能力；能力增长不增加协议版本号，见 `spec/protocol-evolution.md` 与 ADR-0077。
-> 请以 `spec/`（[analysis](spec/analysis.md)、[observation](spec/observation.md)、
-> [cli-tool](spec/cli-tool.md)）和
+> 请以 `spec/`（[analysis](../spec/analysis.md)、[observation](../spec/observation.md)、
+> [cli-tool](../spec/cli-tool.md)）和
 > [`developers/README.md`](developers/README.md) 为当前入口；本文仅作 beta
 > 接洽流程与迁移背景保留，其中出现的旧命令/旧协议名不代表当前 CLI 可用。
 >

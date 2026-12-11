@@ -47,7 +47,7 @@
 
 ### 3.2 RC
 
-- 同 SHA 的归档烟测实际验证 strict 不可用时安全拒绝运行，经维护者批准后，RC 可按 `strict: unsupported` 发行。发布索引、支持范围及门禁记录仍绑定同一候选。通过标准与命令见 [发布手册](releasing.md#linux-rc-preconditions)。
+- 同 SHA 的归档烟测实际验证 strict 不可用时安全拒绝运行，经维护者批准后，RC 可按 `strict: unsupported` 发行。发布索引、支持范围及门禁记录仍绑定同一候选。通过标准与命令见 [发布手册](releasing.md#2-candidate-gate-same-sha)。
 - 已观测的隔离缺陷、未运行的烟测、过期证据均阻塞 RC。具备合格一次性 VM 后按同 SHA 取得 strict PASS，可声明相应支持。
 
 ### 3.3 Stable / LTS

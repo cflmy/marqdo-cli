@@ -12,7 +12,7 @@ be registered as a dedicated self-hosted security runner.
 > `strict-evidence.json`**; a PASS at an older SHA or on another host is
 > historical. A stable or LTS release must rerun `tests/security/run-lane.sh`
 > and archive the evidence document. Linux RCs can use the approved
-> fail-closed path in [the release procedure](releasing.md#linux-rc-preconditions).
+> fail-closed path in [the release procedure](releasing.md#2-candidate-gate-same-sha).
 
 **Do not run this on a daily host with valuable data.** The VM is disposable;
 the commands below do not disable AppArmor or any global host protection.

@@ -1,10 +1,10 @@
 # Compatibility and support matrix
 
-Snapshot: product version **`3.1.1-beta.2`** (current release candidate for the
-next public Beta; the last **published** release is `3.1.1-beta.1`, tag
-`v3.1.1-beta.1` on public source commit
-`85a006e71e40b0d37aac9af477afe0ad7bfcdf89`, component release
-https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.1-beta.1). The
+Snapshot: product version **`3.1.1-beta.3`** (release candidate; previous
+published public Beta `3.1.1-beta.2`, tag `v3.1.1-beta.2` on public source commit
+`97fc603da8cb0fa4bd62a161ba7e869331c89102`, component release
+https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.1-beta.2). The previous
+published release is `3.1.1-beta.1` (the historical generation-switch shape). The
 previous release is `3.0.0-rc.7` at source SHA
 `63562d8ff5b40334366761ff4d3644d0dd5b458d`; its evidence remains in its release
 assets and CLI issue #22. This file records what was actually verified and
@@ -24,8 +24,9 @@ copy a SHA or a platform claim from an earlier cycle.
 
 This page describes the **last published release**. The development tree may be
 ahead of that release; a later release must use a new product version and tag.
-The next release after `3.1.1-beta.1` is **`3.1.1-beta.2`**, never a reuse of
-the published tag, source SHA or assets. This candidate replaces the retired
+The next release after `3.1.1-beta.2` must use a new product version and tag
+(for example `3.1.1-beta.3`), never a reuse of the published tag, source SHA or
+assets. This candidate replaces the retired
 protocol generation numbers with stable versionless identities plus named
 capabilities (ADR-0077) and keeps the actionable-diagnostics capability.
 

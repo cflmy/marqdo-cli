@@ -100,7 +100,7 @@ set for one run:
 | `fs_write: Vec<String>` | empty | `fs.write` and project `resource.open("file", path, ["write"])` |
 | `net_hosts: Vec<String>` | empty | exact host/IP grants for `resource.open("tcp"|"udp"|"tcp-listener"|"tls", "host:port", ...)`; DNS is resolved only after the host grant; TLS still validates certificates; `--allow-net <HOST>` adds a grant (ADR-0034/0047/0048) |
 | `env: Vec<String>` | empty | exact-name grants for `resource.request("env.get", [name])`; no glob and no `env.list`; `--allow-env <NAME>` adds a grant (ADR-0043) |
-| `process_programs: Vec<String>` | empty | exact program paths for `resource.request("process.run", [program, args])`; no shell, `env_clear`, project root cwd, 5 s timeout, 1 MiB stdout/stderr cap; `--allow-process <PROGRAM>` adds a grant (ADR-0044); not an OS sandbox |
+| `process_programs: Vec<String>` | empty | exact program paths for `resource.request("process.*", [program, args, ...])`; no shell, environment cleared except `PATH` plus granted names, configurable bounded timeout/output/stdin/cwd, process-group kill on timeout/cancel, run-scoped task handles capped at 8 live; `--allow-process <PROGRAM>` adds a grant (ADR-0044/ADR-0078); not an OS sandbox |
 | `random: bool` | `false` | OS entropy for `resource.request("random.bytes", [count])`; `--allow-random` enables it; project mode only (ADR-0046) |
 | `process: bool` | `false` | required together with `foreign` for `foreign.run`/`foreign.call` |
 | `foreign: bool` | `false` | foreign kernels |
@@ -169,8 +169,9 @@ before reading. Full symlink/race hardening is an open P4 item.
 * `resource.request("fs.*")` → `check_read`/`check_write` before path resolution;
 * `resource.request("env.get")` → `capabilities.check_env(name)` before
   `std::env::var`;
-* `resource.request("process.run")` → `capabilities.check_process(program)`
-  before `Command::spawn`;
+* `resource.request("process.*")` → `capabilities.check_process(program)` before
+  `Command::spawn`; `process.spawn` checks the same grant once per task, and
+  `process.status/output/wait/cancel/close` validate the run-scoped task handle;
 * `resource.request("random.bytes")` → `capabilities.check_random` before
   `getrandom::fill`;
 * `fs.write` → `check_write` then `ProjectFs::write`;

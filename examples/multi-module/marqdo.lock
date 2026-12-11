@@ -2,6 +2,6 @@ lock_version: 4
 content_profile_version: 1
 root:
   package: root:multi-module@0.1.0
-  manifest_digest: c40d70c917efe6f24ac440ed78f4f6ead74a79b152ec05290f7667aa492f84cd
+  manifest_digest: d9c54ec761ab67625238d74b5822a50c3158fc5f2b4ca879612196a400e122c9
 packages: []
 root_dependencies: {}

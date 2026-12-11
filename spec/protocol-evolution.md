@@ -390,7 +390,7 @@ does not create a second current specification beside `spec/`.
 | Long-term protocol rules | this specification |
 | Decision | [ADR-0077](../docs/adr/0077-versionless-public-protocol.md) |
 | Superseded generation model | [ADR-0075](../docs/adr/0075-protocol-evolution-stable-core-open-extensions.md) (history only) |
-| One current contract per boundary | [ADR-0068](../docs/adr/0068-single-current-public-contracts.md), [convergence policy](../architecture/PROTOCOL_CONVERGENCE_POLICY.md) |
+| One current contract per boundary | [ADR-0068](../docs/adr/0068-single-current-public-contracts.md), [convergence policy](../docs/architecture/PROTOCOL_CONVERGENCE_POLICY.md) |
 | Shared extension/guidance model | `crates/marqdo-value/src/extension.rs`, `crates/marqdo-value/src/guidance.rs` |
 | Capability report | `crates/cli/src/capabilities.rs`, `spec/environment.md` |
 | Boundary schemas and validators | `spec/schemas/`, `tests/consumers/` |

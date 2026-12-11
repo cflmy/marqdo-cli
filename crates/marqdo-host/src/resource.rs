@@ -13,6 +13,7 @@ use rustls::{ClientConnection, StreamOwned};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use marqdo_foreign::supervisor::SpawnedProcess;
 use marqdo_host_contract::ResourceRead;
 use marqdo_span::Span;
 use marqdo_value::{ErrorCategory, ResourceHandle, RuntimeError};
@@ -26,7 +27,15 @@ static NEXT_RUN_ID: AtomicU64 = AtomicU64::new(1);
 /// these kinds before consulting the provider table. This is the single source of
 /// truth used by both host registration and the CLI provider-manifest validator
 /// ([`spec/resource-provider-v2.md`], ADR-0033/0062).
-pub const CORE_RESOURCE_KINDS: &[&str] = &["stdio", "file", "tcp", "tls", "udp", "tcp-listener"];
+pub const CORE_RESOURCE_KINDS: &[&str] = &[
+    "stdio",
+    "file",
+    "tcp",
+    "tls",
+    "udp",
+    "tcp-listener",
+    "process-task",
+];
 
 /// Whether `name` is a host-owned core resource kind.
 pub fn is_core_resource_kind(name: &str) -> bool {
@@ -134,6 +143,13 @@ enum Stream {
         stream: StreamOwned<ClientConnection, TcpStream>,
         closed: bool,
     },
+    /// Run-scoped OS process task (ADR-0078). The opaque Resource handle keeps
+    /// the child alive; `resource.read/write` are unsupported and `process.*`
+    /// validates the same handle.
+    ProcessTask {
+        task: Arc<Mutex<SpawnedProcess>>,
+        closed: bool,
+    },
 }
 
 struct Slot {
@@ -154,6 +170,7 @@ impl Slot {
             Stream::Udp { closed, .. } => *closed,
             Stream::TcpListener { closed, .. } => *closed,
             Stream::Tls { closed, .. } => *closed,
+            Stream::ProcessTask { closed, .. } => *closed,
         }
     }
 }
@@ -233,8 +250,99 @@ impl ResourceTable {
             | Stream::Tcp { .. }
             | Stream::Udp { .. }
             | Stream::TcpListener { .. }
-            | Stream::Tls { .. } => None,
+            | Stream::Tls { .. }
+            | Stream::ProcessTask { .. } => None,
         })
+    }
+
+    /// Register a run-scoped process task and return its opaque handle.
+    pub fn open_process_task(&mut self, task: SpawnedProcess) -> ResourceHandle {
+        self.insert(Stream::ProcessTask {
+            task: Arc::new(Mutex::new(task)),
+            closed: false,
+        })
+    }
+
+    /// Number of open (not closed) process-task handles.
+    pub fn open_process_tasks(&self) -> usize {
+        self.slots
+            .values()
+            .filter(|slot| matches!(&slot.stream, Stream::ProcessTask { closed: false, .. }))
+            .count()
+    }
+
+    /// Run a closure with the live process task selected by `handle`.
+    ///
+    /// A forged/stale/cross-run handle is a fatal `runtime.resource`; a live
+    /// non-task resource handle is `resource.unsupported`; an already closed
+    /// task is `resource.closed`.
+    pub fn with_process_task<R>(
+        &mut self,
+        handle: ResourceHandle,
+        span: Option<Span>,
+        action: impl FnOnce(&mut SpawnedProcess) -> R,
+    ) -> Result<R, RuntimeError> {
+        let slot = self.slot_mut(handle, span)?;
+        if slot.closed() {
+            return Err(RuntimeError::new(
+                ErrorCategory::ResourceClosed,
+                span,
+                "process task handle is already closed",
+            ));
+        }
+        match &mut slot.stream {
+            Stream::ProcessTask { task, .. } => {
+                let mut task = task.lock().map_err(|_| {
+                    RuntimeError::new(
+                        ErrorCategory::HostError,
+                        span,
+                        "the process task lock is poisoned",
+                    )
+                })?;
+                Ok(action(&mut task))
+            }
+            _ => Err(RuntimeError::new(
+                ErrorCategory::ResourceUnsupported,
+                span,
+                "the handle is not a process task; create one with resource.request(\"process.spawn\", ...)",
+            )),
+        }
+    }
+
+    /// Cancel (if live) and close a process-task handle.
+    pub fn close_process_task(
+        &mut self,
+        handle: ResourceHandle,
+        span: Option<Span>,
+    ) -> Result<(), RuntimeError> {
+        let slot = self.slot_mut(handle, span)?;
+        if slot.closed() {
+            return Err(RuntimeError::new(
+                ErrorCategory::ResourceClosed,
+                span,
+                "process task handle is already closed",
+            ));
+        }
+        match &mut slot.stream {
+            Stream::ProcessTask { task, closed } => {
+                let mut task = task.lock().map_err(|_| {
+                    RuntimeError::new(
+                        ErrorCategory::HostError,
+                        span,
+                        "the process task lock is poisoned",
+                    )
+                })?;
+                task.cancel();
+                let _ = task.poll();
+                *closed = true;
+                Ok(())
+            }
+            _ => Err(RuntimeError::new(
+                ErrorCategory::ResourceUnsupported,
+                span,
+                "the handle is not a process task; create one with resource.request(\"process.spawn\", ...)",
+            )),
+        }
     }
 
     /// Register a project-file read stream opened from already-bounded bytes.
@@ -535,6 +643,11 @@ impl ResourceTable {
                     eof: false,
                 })
             }
+            Stream::ProcessTask { .. } => Err(RuntimeError::new(
+                ErrorCategory::ResourceUnsupported,
+                span,
+                "process tasks are observed with process.output/process.wait, not resource.read",
+            )),
         }
     }
 
@@ -637,6 +750,11 @@ impl ResourceTable {
                     format!("udp write failed: {error}"),
                 )
             }),
+            Stream::ProcessTask { .. } => Err(RuntimeError::new(
+                ErrorCategory::ResourceUnsupported,
+                span,
+                "process tasks do not accept resource.write; use stdin at process.spawn",
+            )),
         }
     }
 
@@ -677,6 +795,12 @@ impl ResourceTable {
             Stream::Udp { closed, .. } => *closed = true,
             Stream::TcpListener { closed, .. } => *closed = true,
             Stream::Tls { closed, .. } => *closed = true,
+            Stream::ProcessTask { task, closed } => {
+                let mut task = task.lock().map_err(|_| provider_lock_error(span))?;
+                task.cancel();
+                let _ = task.poll();
+                *closed = true;
+            }
         }
         Ok(())
     }
@@ -720,6 +844,7 @@ impl ResourceTable {
             Stream::Udp { .. } => "udp".to_string(),
             Stream::TcpListener { .. } => "tcp-listener".to_string(),
             Stream::Tls { .. } => "tls".to_string(),
+            Stream::ProcessTask { .. } => "process-task".to_string(),
         })
     }
 }

@@ -119,7 +119,8 @@ that root, and the final target must be a regular file no larger than 256 MiB.
 
 ### 2.2 Reserved core kinds
 
-`stdio`, `file`, `tcp`, `tls`, `udp` and `tcp-listener` are implemented by
+`stdio`, `file`, `tcp`, `tls`, `udp`, `tcp-listener` and `process-task` are
+implemented by
 `marqdo-host` before the provider registry is consulted. A provider may not
 declare them (nor use one as its `name`); registration can never shadow them.
 
@@ -284,7 +285,7 @@ runs the real `marqdo-provider-worker` next to the real CLI binary, and covers:
 | PROV-03 | `--allow-provider` without `--provider` → `ext.provider_grant_unmatched`, no worker |
 | PROV-04 | same kind from two providers → `ext.duplicate_provider_kind` before any worker |
 | PROV-05 | one provider with two non-reserved kinds → both open/read/close, one helper |
-| PROV-06 | `stdio`/`file`/`tcp`/`tls`/`udp`/`tcp-listener` kinds rejected, no worker |
+| PROV-06 | `stdio`/`file`/`tcp`/`tls`/`udp`/`tcp-listener`/`process-task` kinds rejected, no worker |
 | PROV-07 | digest mismatch, symlink escape, `..` traversal → `ext.artifact_integrity`, no worker |
 | PROV-08 | no current-target artifact → `ext.no_matching_artifact` |
 | PROV-09 | `schema_version: 1` → `ext.unsupported_provider_schema` |

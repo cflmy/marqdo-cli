@@ -2,7 +2,9 @@
 
 Status: **Accepted** (2026-11-30).
 Related: [marqdo-cli#24](https://github.com/cflmy/marqdo-cli/issues),
-`marqdo-ext-ai#2` (AI-U1), [ADR-0064](0064-new-builtin-hostop-value-and-top-level-command-policy.md),
+`marqdo-ext-ai#2` (AI-U1), ADR-0064 (planned "new builtin hostop value and
+top-level command policy" decision; no such ADR file exists in this tree — the
+current public-contract rules are ADR-0068 and ADR-0077),
 [ADR-0069](0069-public-analysis-boundary.md), [ADR-0071](0071-engine-host-contract-boundary.md).
 
 ## Context

@@ -16,8 +16,23 @@ package versions (including the separately released stdlib Bundle) are
 versioned separately and do not follow the product version. Dates use ISO 8601.
 Older sections are release records: a retired option or spec they name is
 available at its tagged commit, not in the current tree. The current development
-tree is post-`3.1.1-beta.1`; the current release candidate declares
-`3.1.1-beta.2`, which must earn its own tag and source SHA.
+tree is post-`3.1.1-beta.2`; the current release candidate declares
+`3.1.1-beta.3`, which must earn its own tag and source SHA.
+
+## 3.1.1-beta.3 (release candidate, 2026-12-11)
+
+Bug-fix beta for the public Analysis span contract and documentation facts.
+
+- **Explicit parameter spans are projected from the delimiter-free payload.**
+  Inline-code and Strong/Emph `params(...)` declarations no longer include the
+  carrier delimiter; CJK parameter names are no longer split at a UTF-8
+  boundary (marqdo-cli#51).
+- **Documentation facts aligned.** The last published release record is
+  `3.1.1-beta.2`; the stdlib Bundle axis is independent
+  (`marqdo-stdlib 3.1.1-beta.1`). The pre-adoption unified-semantics copy moved
+  to `docs/history/`; retired Execution Events links point at the current
+  observation contract; the multi-module example lock is regenerated
+  (marqdo-cli#52).
 
 ## 3.1.1-beta.2 (release candidate, 2026-12-09)
 
@@ -412,9 +427,8 @@ detach), ADR-0062 (resource-operation ownership/core kinds), ADR-0063
   exact-name selections; `Int`/`Float`/`Bool` are bounded and `Text` requires
   the separate `--observe-text-values` consent. Unselected, redacted,
   truncated and unsupported states are distinct.
-- New public contract
-  [`spec/execution-events-v1.md`](spec/execution-events-v1.md) and
-  [`spec/schemas/execution-events-v1.schema.json`](spec/schemas/execution-events-v1.schema.json),
+- New public contract `marqdo.execution-events` v1 (retired; replaced by
+  `marqdo.observation`, see [`spec/observation.md`](spec/observation.md)),
   with fixtures and an independent Python consumer. Trace v2 retains its
   public event envelope.
 - Limitations: memory metadata events (OBS-06/P2), a bidirectional debug

@@ -372,3 +372,87 @@ fn error_messages_are_human_readable() {
     assert!(error.to_string().contains("python"));
     assert!(error.to_string().contains("install it"));
 }
+
+// --- Shell providers (ADR-0078 / marqdo#168) --------------------------------
+
+fn bash(source: &str) -> RunRequest {
+    request("bash", source)
+}
+
+#[test]
+fn detect_finds_bash_when_installed() {
+    if let Some(info) = detect("bash") {
+        assert_eq!(info.language, "bash");
+        assert!(info.program.is_file());
+        assert!(
+            info.version.to_ascii_lowercase().contains("bash"),
+            "unexpected bash version string: {:?}",
+            info.version
+        );
+    }
+}
+
+#[test]
+fn bash_run_is_raw_and_preserves_the_real_terminal_state() {
+    let result = run(&bash(
+        "printf 'hello bash\\n'; printf 'warn\\n' >&2; exit 3",
+    ))
+    .expect("run");
+    assert_eq!(result.status, RunStatus::Failed);
+    assert_eq!(result.exit_code, Some(3));
+    assert_eq!(result.stdout.trim(), "hello bash");
+    assert_eq!(result.stderr.trim(), "warn");
+}
+
+#[test]
+fn bash_call_decodes_exactly_one_typed_value() {
+    // The envelope is available on stdin; a typed call must emit exactly one
+    // wire value on stdout and keep logs on stderr.
+    let result = call(&bash(
+        "cat >/dev/null\nprintf 'log\\n' >&2\nprintf '%s' '{\"type\":\"int\",\"decimal\":\"77\"}'",
+    ))
+    .expect("call");
+    assert_eq!(result.status, RunStatus::Success);
+    assert_eq!(result.value, Some(Value::int(77)));
+    assert_eq!(result.stderr.trim(), "log");
+}
+
+#[test]
+fn bash_timeout_and_output_limit_keep_their_distinct_errors() {
+    let mut slow = bash("sleep 5");
+    slow.timeout = Duration::from_millis(300);
+    assert!(matches!(run(&slow), Ok(result) if result.status == RunStatus::TimedOut));
+
+    let mut flooding = bash("yes marqdo");
+    flooding.max_output_bytes = 4096;
+    assert!(matches!(
+        run(&flooding),
+        Err(ForeignError::OutputTooLarge { limit: 4096 })
+    ));
+}
+
+#[test]
+fn powershell_7_is_a_distinct_provider_from_windows_powershell() {
+    if detect("pwsh").is_some() {
+        let result = run(&request("pwsh", "Write-Output 'hello pwsh'")).expect("run");
+        assert_eq!(
+            result.status,
+            RunStatus::Success,
+            "pwsh stderr: {}",
+            result.stderr
+        );
+        assert_eq!(result.stdout.trim(), "hello pwsh");
+    } else {
+        match run(&request("pwsh", "Write-Output 1")) {
+            Err(ForeignError::KernelUnavailable { hint, .. }) => {
+                assert!(hint.contains("pwsh"), "actionable hint required: {hint}");
+            }
+            other => panic!("expected kernel.unavailable for a missing pwsh, got {other:?}"),
+        }
+    }
+    #[cfg(not(windows))]
+    assert!(
+        detect("powershell").is_none(),
+        "Windows PowerShell 5.1 must not be aliased to pwsh on non-Windows platforms"
+    );
+}

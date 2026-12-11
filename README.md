@@ -10,8 +10,8 @@ The official implementation is a Rust workspace; Python/Node are optional
 foreign kernels, never the compiler target.
 
 This repository is the new, independent Marqdo toolchain. The workspace product
-version **`3.1.1-beta.2`** is what this checkout declares as the next release
-candidate; the last **published** release is the public Beta `3.1.1-beta.1`
+version **`3.1.1-beta.3`** is what this checkout declares as the next release
+candidate; the last **published** release is the public Beta `3.1.1-beta.2`
 (tag `v3.1.1-beta.1`, public source
 `85a006e71e40b0d37aac9af477afe0ad7bfcdf89`). The candidate replaces the retired
 protocol generation numbers with stable versionless identities plus named

@@ -1,5 +1,14 @@
 # Marqdo CLI 下一代统一语义：破坏性重构、完整语法规范与全仓库迁移实施手册
 
+> **Superseded / historical (archived 2026-12-11).** This pre-adoption copy is
+> kept for provenance only; it is **not** a current specification and must not be
+> implemented from. The single current language authority is
+> [RFC-LANG-0002-unified-semantics.md](../architecture/RFC-LANG-0002-unified-semantics.md)
+> (adopted by [ADR-0052](../adr/0052-unified-markdown-semantics.md)), summarized
+> by [`spec/mapping.md`](../../spec/mapping.md) and
+> [`spec/expression.ebnf`](../../spec/expression.ebnf). This copy predates the
+> current `break`/`continue` and multi-arm `else if` semantics.
+
 > **文档定位**：本文件是**无需任何聊天背景即可独立实施的、单一现行语法开发规范**：先讲完整语言使用方法，再说明相较旧语法的破坏性变化，然后规定实现架构、全仓库迁移和阻断性验收。不能只阅读 RFC 标题就开始编码。  
 > **状态**：待批准的目标规范与实施计划；不代表当前 CLI 已支持。**开发目标是一次性替换原有语义**，不提供 V1/V2 双编译、不按文件选择语法、不保留旧 Mapper 和运行时兼容分支。  
 > **仓库**：[`cflmy/marqdo-cli`](https://github.com/cflmy/marqdo-cli)，源码审查 SHA `7fbe069196e61d06a00d64fe8d65049c327373eb`。  

@@ -6,9 +6,9 @@ This page summarizes the public support policy. The authoritative matrix is
 
 ## Version axes (do not conflate)
 
-| Axis | `3.1.1-beta.1` candidate | Change rule |
+| Axis | Current (`3.1.1-beta.2`) | Change rule |
 |---|---|---|
-| Product / CLI | `3.1.1-beta.2` (next candidate; last published public Beta is `3.1.1-beta.1`) | SemVer prerelease. Each release/candidate gets its own version, tag, source SHA and gates. See `CHANGELOG.md` for changes from the previous tag. |
+| Product / CLI | `3.1.1-beta.2` (current published public Beta; previous `3.1.1-beta.1`) | SemVer prerelease. Each release/candidate gets its own version, tag, source SHA and gates. See `CHANGELOG.md` for changes from the previous tag. |
 | Analysis | `marqdo.analysis` (no version) | One writer and one current contract for every project. Growth adds named capabilities; a core change needs a core ADR and one-contract replacement, never a version member. Consumers reject retired version members and may skip named non-critical extensions. |
 | Observation | `marqdo.observation` (no version) | One `run_id`/`seq` event sequence per execution; JSONL, JSON snapshot and file snapshot come from the same run. The stable `extension` event carries named optional data. |
 | CLI Tool | `marqdo.cli-tool` (no version) | Optional `requires.protocols` entries with exact sorted capability `features`; an empty entry requires the core. No version members, version arrays or negotiation. |
@@ -17,12 +17,12 @@ This page summarizes the public support policy. The authoritative matrix is
 | Provider manifest | v2 | `schema_version: 2`, `abi: c-abi-1`, `transport: worker`. |
 | Lock | v4 | v3 requires an explicit `marqdo lock` migration; no silent reinterpretation. |
 | Markdown profile | `marqdo.md.v1` | Frozen parser/options; the RFC-LANG-0002 mapping rewrite did not change the profile id. |
-| Stdlib Bundle | `3.1.0-beta.1` (`marqdo-stdlib`) | Independent release/package version; installed next to the CLI or via `MARQDO_STDLIB_DIR`, not the product version. |
+| Stdlib Bundle | `3.1.1-beta.1` (`marqdo-stdlib`) | Independent release/package version; installed next to the CLI or via `MARQDO_STDLIB_DIR`, not the product version. |
 | Plugin/tool/example packages | their own | Independent SemVer. |
 
 `project.marqdo` is an **enforced product range**; a tool declares its exact
 current protocol requirements in `requires`. Prerelease cores require a prerelease range such as
-`>=3.1.1-beta.1,<4.0.0`; `>=3.0.0,<4.0.0` does not match the RC.
+`>=3.1.1-beta.2,<4.0.0`; `>=3.0.0,<4.0.0` does not match the Beta.
 
 ## Release platform scope
 

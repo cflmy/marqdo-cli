@@ -236,7 +236,16 @@ resource.request("compress.gunzip", [bytes])    -> {ok:true, value:Text}
 resource.request("regex.match",    [pattern, text]) -> {ok:true, value:Bool}
 resource.request("regex.captures", [pattern, text]) -> {ok:true, value:{matched, groups}}
 
-resource.request("process.run", [program, args])-> {ok:true, value:{status, stdout, stderr}}
+resource.request("process.run", [program, args, options?])
+    -> {ok:true, value:{exit_code, signal, termination, timed_out, duration_ms,
+                        stdout, stderr, stdout_truncated, stderr_truncated}}
+    | {ok:false, code:"process.*", message}
+resource.request("process.spawn", [program, args, options?]) -> {ok:true, value:Resource}
+resource.request("process.status", [task]) -> {ok:true, value:{state, ...}}
+resource.request("process.output", [task]) -> {ok:true, value:{stdout, stderr, eof, ...}}
+resource.request("process.wait", [task, options?]) -> terminal result | {ok:false, code:"process.wait_timeout"}
+resource.request("process.cancel", [task]) -> {ok:true, value:{canceled:Bool}}
+resource.request("process.close", [task]) -> {ok:true, value:None}
 ```
 
 * Arguments are `Text` paths only. `Memory`/`Resource` values are rejected.
@@ -274,11 +283,33 @@ resource.request("process.run", [program, args])-> {ok:true, value:{status, stdo
   `compress.invalid`/`compress.not_utf8` (ADR-0049).
 * `random.bytes` takes an Int count in `1..=65536`, requires
   `--allow-random`, and returns a List of 0–255 OS entropy bytes (ADR-0046).
-* `process.run` takes an exact program path and a List of Text arguments,
-  requires an `--allow-process PROGRAM` grant, runs without a shell with a
-  cleared environment in the project root, and enforces a 5 second timeout and
-  1 MiB stdout/stderr caps. It is project-mode only and is **not** an OS
-  sandbox (ADR-0044).
+* `process.run` takes an exact program path, a List of Text arguments and an
+  optional options Map with the closed keys `timeout_ms` (Int `1..=600000`,
+  default 5000), `output_limit` (Int `1024..=16777216`, default 1048576,
+  combined stdout+stderr), `cwd` (project-relative existing directory),
+  `stdin` (UTF-8 Text, at most 1 MiB) and `env_names` (at most 32 exact names,
+  each requiring its own `--allow-env NAME` grant). It requires an
+  `--allow-process PROGRAM` exact grant, runs without a shell with an
+  environment cleared except `PATH` plus granted names, drains both pipes
+  concurrently while enforcing the combined output budget, and kills the child
+  process group on timeout or cancellation. A non-zero exit, signal or timeout
+  is a completed value (`termination`, `exit_code`, `signal`, `timed_out`,
+  `duration_ms`, per-stream `*_truncated`), not a transport failure. Recoverable
+  `process.*` codes cover not-found, spawn failure, invalid options/cwd/stdin,
+  missing granted environment names and non-UTF-8 output; binary output is never
+  silently replaced. It is project-mode only and is **not** an OS sandbox
+  (ADR-0044/ADR-0078).
+* `process.spawn` starts the same supervisor with the same options and returns
+  an opaque run-scoped `Resource` task handle; `process.status/output/wait/
+  cancel/close` observe the cumulative bounded snapshot, wait for a terminal
+  state with a bounded wait budget, terminate the process group, and reap. A
+  wait budget expiry leaves the task running. At most 8 open task handles are
+  allowed per run and `process.close` releases the slot;
+  run teardown kills and reaps every task. Task handles cannot be forged from
+  wire data or integers, `resource.read/write` on them is
+  `resource.unsupported`, and `process.*` on a non-task handle is fatal
+  `runtime.resource`. There is no shell, no live push stream and no
+  interpreter-level task scheduler here (ADR-0066 stays Proposed).
 
 ## 4. Errors
 
@@ -374,7 +405,7 @@ host boundary. Names are stable; adding one requires a spec update.
 | `resource.write` | `(handle, memory: Memory, offset: Int, length: Int) -> Result` | bounded byte write; `{count}` |
 | `resource.close` | `(handle) -> Result` | releases the host slot |
 | `resource.accept` | `(listener) -> Result` | accepts one TCP connection from a `tcp-listener` handle (ADR-0047) |
-| `resource.request` | `(operation: Text, arguments: List) -> Result` | non-streaming `fs.*` operations (ADR-0041) `clock.now` (ADR-0042), `env.get` (ADR-0043), `process.run` (ADR-0044) and `random.bytes` (ADR-0046); project-mode and grant-checked |
+| `resource.request` | `(operation: Text, arguments: List) -> Result` | non-streaming `fs.*` operations (ADR-0041) `clock.now` (ADR-0042), `env.get` (ADR-0043), `process.*` (ADR-0044/ADR-0078) and `random.bytes` (ADR-0046); project-mode and grant-checked |
 | ~~`math.*`~~ | see `spec/math.md` | **removed after `3.0.0-beta.1`** (ADR-0061): a call is a static `symbol.unknown`; algorithms live in pure `.mq.md` packages or an explicitly selected ABI backend. `Formula` resources stay inert. |
 | `foreign.run/call` | see `spec/foreign.md` | P5, capability-gated |
 | `fs.read/write` | see `spec/security.md` | capability-gated |

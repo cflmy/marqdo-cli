@@ -22,7 +22,13 @@ extracts the literals from the host source and fails on any unreviewed change.
 
 | Operation | Class | Owner / implementation | Authorization | Evidence |
 |---|---|---|---|---|
-| `process.run` | Core OS primitive | `crate::process::run_process` | exact program grant (`--allow-program`) | ADR-0044; `crates/marqdo-host/tests/resource_streams.rs` |
+| `process.run` | Core OS primitive | `crate::process::run_process` | exact program grant (`--allow-process`) | ADR-0044/ADR-0078; `crates/marqdo-host/tests/process_supervision.rs` |
+| `process.spawn` | Core OS primitive | `crate::process` + host resource table | exact program grant (`--allow-process`); at most 8 open task handles | ADR-0078; `process_supervision` |
+| `process.status` | Core OS primitive | run-scoped task handle | valid live process-task handle | ADR-0078; `process_supervision` |
+| `process.output` | Core OS primitive | run-scoped task handle | valid live process-task handle | ADR-0078; `process_supervision` |
+| `process.wait` | Core OS primitive | run-scoped task handle | valid live process-task handle | ADR-0078; `process_supervision` |
+| `process.cancel` | Core OS primitive | run-scoped task handle | valid live process-task handle | ADR-0078; `process_supervision` |
+| `process.close` | Core OS primitive | run-scoped task handle | valid live process-task handle | ADR-0078; `process_supervision` |
 | `env.get` | Core OS primitive | host environment | exact-name env grant | ADR-0043 |
 | `clock.now` | Core OS primitive | `SystemTime` | project mode | ADR-0042 |
 | `random.bytes` | Core OS primitive | OS entropy | explicit entropy grant (`--allow-random`) | ADR-0046 |

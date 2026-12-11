@@ -90,3 +90,7 @@ Files: `0001`–`0050`, plus:
 * [0076](0076-actionable-diagnostic-contract.md) — one actionable diagnostic
   contract: shared guidance capability, early usage-failure boundary and
   text/machine projections.
+* [0078](0078-bounded-process-supervision-and-tasks.md) — one bounded process
+  supervisor shared with foreign kernels; configurable `process.run` budget and
+  terminal result; run-scoped process tasks (`spawn/status/output/wait/cancel/
+  close`); no interpreter tasks or second protocol.

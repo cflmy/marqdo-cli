@@ -1,4 +1,4 @@
-# Marqdo 3.1.1-beta.2 — known limitations
+# Marqdo 3.1.1-beta.3 — known limitations
 
 This file ships in the release archive as `KNOWN_LIMITATIONS.md`. It is part of
 the release record: it defines the platform and feature scope for this Beta.
@@ -71,12 +71,12 @@ Even when available:
 
 ## Compatibility and versioning
 
-* `3.1.1-beta.1` is a public **Beta** (`prerelease`). The changelog lists changes from the previous tag.
+* `3.1.1-beta.2` is a public **Beta** (`prerelease`). The changelog lists changes from the previous tag.
 * The product version is independent of protocol versions: Analysis,
   Observation, CLI Tool, Plugin ABI v1, Foreign wire v1, Provider manifest v2
   and lock v4 keep their own identifiers.
 * The stdlib Bundle is an independent release with its own package version
-  (`marqdo-stdlib` `3.1.0-beta.1` for this cycle); it is installed next to the
+  (`marqdo-stdlib` `3.1.1-beta.1` for this cycle); it is installed next to the
   CLI or supplied with `MARQDO_STDLIB_DIR`. A plugin `.mq.md` package version
   such as `0.1.0` is also independent.
 * `project.marqdo` in `marqdo.yaml` is enforced in this release. SemVer

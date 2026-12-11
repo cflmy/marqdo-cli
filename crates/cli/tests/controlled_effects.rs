@@ -203,7 +203,8 @@ fn process_run_uses_exact_argv_and_reports_success() {
     let value = &terminal(&payload, "run.completed")["payload"]["value"];
     assert_eq!(value["entries"]["ok"]["value"], true, "{value}");
     let result = &value["entries"]["value"]["entries"];
-    assert_eq!(result["status"]["decimal"], "0", "{value}");
+    assert_eq!(result["exit_code"]["decimal"], "0", "{value}");
+    assert_eq!(result["termination"]["value"], "exited", "{value}");
     assert_eq!(
         result["stderr"]["value"], "",
         "the child must not inherit a broken stderr stream: {value}"
@@ -282,4 +283,75 @@ fn process_run_requires_an_exact_program_grant_and_rejects_shell_strings() {
         value["entries"]["code"]["value"], "process.not_found",
         "a shell string must never be interpreted: {value}"
     );
+}
+
+// --- Run-scoped process tasks through a real document (ADR-0078) -----------
+
+const PROCESS_TASK: &str = r#"## @exec main
+
+`params()`
+
+启动一个受精确授权的子进程，等待其真实终态并关闭任务句柄。
+
+**启动 = resource.request("process.spawn", ["/bin/sh", ["-c", "printf out; printf err >&2; exit 5"]])**
+
+**等待 = resource.request("process.wait", [启动.value])**
+
+**关闭 = resource.request("process.close", [启动.value])**
+
+`return {started: 启动.ok, waited: 等待.ok, exit_code: 等待.value.exit_code, stdout: 等待.value.stdout, stderr: 等待.value.stderr, closed: 关闭.ok}`
+"#;
+
+#[test]
+fn process_task_handle_round_trips_through_a_document() {
+    let dir = TempDir::new("process-task");
+    write(&dir.path().join("task.mq.md"), PROCESS_TASK);
+    let output = cli(
+        &[
+            "call",
+            "task.mq.md",
+            "main",
+            "--allow-process",
+            "/bin/sh",
+            "--output",
+            "json",
+        ],
+        dir.path(),
+    );
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let payload = stdout_json(&output);
+    let value = &terminal(&payload, "run.completed")["payload"]["value"]["entries"];
+    assert_eq!(value["started"]["value"], true, "{value}");
+    assert_eq!(value["waited"]["value"], true, "{value}");
+    assert_eq!(value["exit_code"]["decimal"], "5", "{value}");
+    assert_eq!(value["stdout"]["value"], "out", "{value}");
+    assert_eq!(value["stderr"]["value"], "err", "{value}");
+    assert_eq!(value["closed"]["value"], true, "{value}");
+}
+
+#[test]
+fn process_task_requires_the_exact_program_grant() {
+    let dir = TempDir::new("process-task-denied");
+    write(&dir.path().join("task.mq.md"), PROCESS_TASK);
+    let denied = cli(&["call", "task.mq.md", "main"], dir.path());
+    assert_eq!(denied.status.code(), Some(1), "{}", stderr(&denied));
+    assert!(
+        stderr(&denied).contains("permission.denied"),
+        "{}",
+        stderr(&denied)
+    );
+}
+
+#[test]
+fn static_check_never_starts_a_process_task() {
+    let dir = TempDir::new("process-task-check");
+    let marker = dir.path().join("marker");
+    let doc = PROCESS_TASK.replace(
+        "printf out; printf err >&2; exit 5",
+        "printf out; printf err >&2; : > marker; exit 5",
+    );
+    write(&dir.path().join("task.mq.md"), &doc);
+    let checked = cli(&["check", "task.mq.md"], dir.path());
+    assert_eq!(checked.status.code(), Some(0), "{}", stderr(&checked));
+    assert!(!marker.exists(), "check must not create a child process");
 }

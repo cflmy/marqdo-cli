@@ -20,59 +20,159 @@ impl StdHost {
                 "resource operations are available only in project mode",
             ));
         }
-        if args.iter().any(Value::contains_memory) || args.iter().any(Value::contains_resource) {
+        if args.iter().any(Value::contains_memory) {
             return Err(RuntimeError::new(
                 ErrorCategory::ResourceUnsupported,
                 ctx.span,
-                "resource operations accept only Text path arguments",
+                "resource operations do not accept Memory values",
             ));
+        }
+        // A process-task operation takes exactly one opaque Resource handle as
+        // its first argument; every other position and every other operation
+        // still rejects resource values.
+        let task_operation = matches!(
+            operation,
+            "process.status"
+                | "process.output"
+                | "process.wait"
+                | "process.cancel"
+                | "process.close"
+        );
+        for (index, argument) in args.iter().enumerate() {
+            let is_task_handle =
+                task_operation && index == 0 && matches!(argument, Value::Resource(_));
+            if !is_task_handle && argument.contains_resource() {
+                return Err(RuntimeError::new(
+                    ErrorCategory::ResourceUnsupported,
+                    ctx.span,
+                    "resource operations accept only Text path arguments",
+                ));
+            }
         }
         match operation {
             "process.run" => {
-                if args.len() != 2 {
+                let prepared = match crate::process::prepare(
+                    self.fs.root(),
+                    &args,
+                    &self.capabilities,
+                    ctx.span,
+                ) {
+                    Ok(prepared) => prepared,
+                    Err(crate::process::ProcessFailure::Recoverable(error)) => return Ok(error),
+                    Err(crate::process::ProcessFailure::Fatal(error)) => return Err(error),
+                };
+                let mut task = match crate::process::spawn_task(&prepared) {
+                    Ok(task) => task,
+                    Err(error) => return Ok(error),
+                };
+                let output = match task.wait(None) {
+                    Ok(marqdo_foreign::supervisor::WaitOutcome::Terminal(output)) => output,
+                    Ok(marqdo_foreign::supervisor::WaitOutcome::WaitTimeout) => {
+                        return Err(RuntimeError::new(
+                            ErrorCategory::HostError,
+                            ctx.span,
+                            "process.run reported a wait timeout without a wait budget",
+                        ))
+                    }
+                    Err(error) => {
+                        return Ok(crate::process::supervisor_error(&prepared.program, error))
+                    }
+                };
+                self.observe_effect("process.run", "ok", ctx);
+                Ok(crate::process::terminal_value(&prepared.program, &output))
+            }
+            "process.spawn" => {
+                let prepared = match crate::process::prepare(
+                    self.fs.root(),
+                    &args,
+                    &self.capabilities,
+                    ctx.span,
+                ) {
+                    Ok(prepared) => prepared,
+                    Err(crate::process::ProcessFailure::Recoverable(error)) => return Ok(error),
+                    Err(crate::process::ProcessFailure::Fatal(error)) => return Err(error),
+                };
+                if self.resources.open_process_tasks() >= crate::process::MAX_LIVE_TASKS {
+                    return Ok(crate::process::process_error(
+                        "process.too_many_tasks",
+                        format!(
+                            "this run already has {} open process tasks (limit {}); close one with process.close before spawning another",
+                            self.resources.open_process_tasks(),
+                            crate::process::MAX_LIVE_TASKS
+                        ),
+                    ));
+                }
+                let task = match crate::process::spawn_task(&prepared) {
+                    Ok(task) => task,
+                    Err(error) => return Ok(error),
+                };
+                let handle = self.resources.open_process_task(task);
+                self.observe_effect("process.spawn", "ok", ctx);
+                let mut value = BTreeMap::new();
+                value.insert("ok".to_string(), Value::Bool(true));
+                value.insert("value".to_string(), Value::Resource(handle));
+                Ok(Value::Map(value))
+            }
+            "process.status" => {
+                let handle = task_handle(&args, "process.status", ctx.span)?;
+                let value = self.resources.with_process_task(
+                    handle,
+                    ctx.span,
+                    crate::process::task_status_value,
+                )?;
+                self.observe_effect("process.status", "ok", ctx);
+                Ok(value)
+            }
+            "process.output" => {
+                let handle = task_handle(&args, "process.output", ctx.span)?;
+                let value = self.resources.with_process_task(
+                    handle,
+                    ctx.span,
+                    crate::process::task_output_value,
+                )?;
+                self.observe_effect("process.output", "ok", ctx);
+                Ok(value)
+            }
+            "process.wait" => {
+                if args.len() != 1 && args.len() != 2 {
                     return Err(RuntimeError::new(
                         ErrorCategory::Arity,
                         ctx.span,
                         format!(
-                            "resource operation `process.run` expects 2 arguments, got {}",
+                            "resource operation `process.wait` expects 1 or 2 arguments (task[, options]), got {}",
                             args.len()
                         ),
                     ));
                 }
-                let program_type = args[0].type_name();
-                let Value::Text(program) = args[0].clone() else {
-                    return Err(RuntimeError::type_error(
-                    ctx.span,
-                    format!(
-                        "resource operation `process.run` expects a Text program, got {program_type}"
-                    ),
-                ));
+                let handle = task_handle(&args[..1], "process.wait", ctx.span)?;
+                let budget = match crate::process::parse_wait_budget(args.get(1), self.fs.root()) {
+                    Ok(budget) => budget,
+                    Err(error) => return Ok(error),
                 };
-                let args_type = args[1].type_name();
-                let Value::List(values) = args[1].clone() else {
-                    return Err(RuntimeError::type_error(
+                let value = self.resources.with_process_task(handle, ctx.span, |task| {
+                    crate::process::wait_task_value(task, budget)
+                })?;
+                self.observe_effect("process.wait", "ok", ctx);
+                Ok(value)
+            }
+            "process.cancel" => {
+                let handle = task_handle(&args, "process.cancel", ctx.span)?;
+                let value = self.resources.with_process_task(
+                    handle,
                     ctx.span,
-                    format!(
-                        "resource operation `process.run` expects a List of Text arguments, got {args_type}"
-                    ),
-                ));
-                };
-                let mut program_args = Vec::with_capacity(values.len());
-                for value in values {
-                    let value_type = value.type_name();
-                    let Value::Text(value) = value else {
-                        return Err(RuntimeError::type_error(
-                            ctx.span,
-                            format!("process arguments must be Text, got {value_type}"),
-                        ));
-                    };
-                    program_args.push(value);
-                }
-                self.capabilities.check_process(&program, ctx.span)?;
-                let result =
-                    crate::process::run_process(self.fs.root(), &program, &program_args, ctx)?;
-                self.observe_effect("process.run", "ok", ctx);
-                Ok(result)
+                    crate::process::cancel_task_value,
+                )?;
+                self.observe_effect("process.cancel", "ok", ctx);
+                Ok(value)
+            }
+            "process.close" => {
+                let handle = task_handle(&args, "process.close", ctx.span)?;
+                self.resources.close_process_task(handle, ctx.span)?;
+                self.observe_effect("process.close", "ok", ctx);
+                let mut value = BTreeMap::new();
+                value.insert("ok".to_string(), Value::Bool(true));
+                value.insert("value".to_string(), Value::None);
+                Ok(Value::Map(value))
             }
             "regex.match" | "regex.captures" => {
                 if args.len() != 2 {
@@ -532,6 +632,34 @@ impl StdHost {
             }
         }
     }
+}
+
+fn task_handle(
+    args: &[Value],
+    operation: &str,
+    span: Option<marqdo_span::Span>,
+) -> Result<marqdo_value::ResourceHandle, RuntimeError> {
+    if args.len() != 1 {
+        return Err(RuntimeError::new(
+            ErrorCategory::Arity,
+            span,
+            format!(
+                "resource operation `{operation}` expects 1 argument (a process task), got {}",
+                args.len()
+            ),
+        ));
+    }
+    let value = &args[0];
+    let value_type = value.type_name();
+    let Value::Resource(handle) = value else {
+        return Err(RuntimeError::type_error(
+            span,
+            format!(
+                "resource operation `{operation}` expects a Resource task handle from process.spawn, got {value_type}"
+            ),
+        ));
+    };
+    Ok(*handle)
 }
 
 fn result_error(code: &str, message: &str) -> Value {

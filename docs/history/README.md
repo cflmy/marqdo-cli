@@ -14,6 +14,11 @@ commit but are **not current state**. They remain for provenance and design
 history; do not cite them as what the tree does now.
 
 - [`STATUS-M0.5-snapshot.md`](STATUS-M0.5-snapshot.md) — M0.5 status snapshot.
+- [`MARQDO_SEMANTICS_V2_ARCHITECTURE_REFACTOR_RFC_UPDATE.md`](MARQDO_SEMANTICS_V2_ARCHITECTURE_REFACTOR_RFC_UPDATE.md)
+  — pre-adoption copy of the unified-semantics RFC; superseded by
+  [RFC-LANG-0002](../architecture/RFC-LANG-0002-unified-semantics.md). It was
+  previously unindexed under `../architecture/` and lacked the current
+  `break`/`continue` and multi-arm `else if` wording.
 - `../NEXT_PHASE_IMPLEMENTATION.md` — M0.6 plan, superseded by
   `../STABLE_RELEASE_IMPLEMENTATION.md`; the file stays under `../docs/` so
   existing links keep working and carries a Historical banner.
