@@ -94,3 +94,5 @@ Files: `0001`–`0050`, plus:
   supervisor shared with foreign kernels; configurable `process.run` budget and
   terminal result; run-scoped process tasks (`spawn/status/output/wait/cancel/
   close`); no interpreter tasks or second protocol.
+* [0079](0079-signature-diagnostic-locations.md) — related locations for
+  signature position errors and original UTF-8 offsets in signature Analysis.

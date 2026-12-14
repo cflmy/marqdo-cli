@@ -248,8 +248,9 @@ different concepts; the display title comes from the AST.
 
 Every function corresponds one-to-one to an Exec H2 and to its `function` unit.
 `namespace` is `null` outside an H1 namespace. Parameters keep declaration order
-for explicit signatures and the canonical order for inferred ones; spans are
-projected as written. `effects` is the honest conservative default
+for explicit signatures and the canonical order for inferred ones. An explicit
+parameter span indexes the original declaration bytes, including for code spans
+whose Markdown padding or line endings were normalized. `effects` is the honest conservative default
 `["unknown"]`, never a purity proof.
 
 `body` supports every current public statement: `assign` (string local target or

@@ -1,4 +1,4 @@
-# Marqdo 3.1.1-beta.3 — known limitations
+# Marqdo 3.1.1-beta.4 — known limitations
 
 This file ships in the release archive as `KNOWN_LIMITATIONS.md`. It is part of
 the release record: it defines the platform and feature scope for this Beta.
@@ -15,8 +15,8 @@ artifact for that target).
 | Platform | Target triple | Scope | Notes |
 |---|---|---|---|
 | Linux x86_64 (glibc 2.39 baseline) | `x86_64-unknown-linux-gnu` | **supported** | The archived `marqdo` and `marqdo-provider-worker` binaries are built and installed-archive-smoke-tested on a native runner; this is the supported release platform. |
-| Windows x86_64 | `x86_64-pc-windows-msvc` | **build-verified** | Native build and installed-archive smoke passed on `windows-2022`. No product support claim; the plugin/provider C ABI, provider worker and Windows Worker ABI remain **unsupported** and fail closed. |
-| macOS arm64 | `aarch64-apple-darwin` | **build-verified** | Native build and installed-archive smoke passed on `macos-15`. The macOS provider worker transport, native plugin ABI and product support are **not claimed**. |
+| Windows x86_64 | `x86_64-pc-windows-msvc` | **build-verified** | Published assets require native build and installed-archive smoke on `windows-2022`. No product support claim; the plugin/provider C ABI, provider worker and Windows Worker ABI remain **unsupported** and fail closed. |
+| macOS arm64 | `aarch64-apple-darwin` | **build-verified** | Published assets require native build and installed-archive smoke on `macos-15`. The macOS provider worker transport, native plugin ABI and product support are **not claimed**. |
 | macOS x86_64 | — | **not-applicable** | Not built; no release artifact. |
 | Linux aarch64 | — | **not-applicable** | Not built; source may build. |
 

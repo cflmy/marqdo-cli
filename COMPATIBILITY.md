@@ -1,34 +1,36 @@
 # Compatibility and support matrix
 
-Snapshot: product version **`3.1.1-beta.3`** (release candidate; previous
-published public Beta `3.1.1-beta.2`, tag `v3.1.1-beta.2` on public source commit
-`97fc603da8cb0fa4bd62a161ba7e869331c89102`, component release
-https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.1-beta.2). The previous
-published release is `3.1.1-beta.1` (the historical generation-switch shape). The
-previous release is `3.0.0-rc.7` at source SHA
-`63562d8ff5b40334366761ff4d3644d0dd5b458d`; its evidence remains in its release
-assets and CLI issue #22. This file records what was actually verified and
-separates it from what is only implemented. The supported release platform is
-**Linux x86_64 (glibc 2.39)**; Windows x86_64 and macOS arm64 have
-native build-verified archives without a product support claim. Executed status
-and SHA-bound evidence are in [`docs/STATUS.md`](docs/STATUS.md) and
+Snapshot: product version **`3.1.1-beta.4`** (candidate). The matrix below records the published baseline.
+
+Published baseline: **`3.1.1-beta.3`** (public Beta, tag
+`v3.1.1-beta.3` on public source commit
+`92d7829e23001acdae9e6896f95cdc9101db55f5`, published 2026-12-11). The previous
+published public Beta was `3.1.1-beta.2` (tag `v3.1.1-beta.2` on public source
+commit `97fc603da8cb0fa4bd62a161ba7e869331c89102`). The release before that was
+`3.1.1-beta.1` (the historical generation-switch shape), and `3.0.0-rc.7` at
+source SHA `63562d8ff5b40334366761ff4d3644d0dd5b458d` before it; its evidence
+remains in its release assets and CLI issue #22. This file records what was
+actually verified and separates it from what is only implemented. The supported
+release platform is **Linux x86_64 (glibc 2.39)**; Windows x86_64 and macOS arm64
+have native build-verified archives without a product support claim. Executed
+status and SHA-bound evidence are in [`docs/STATUS.md`](docs/STATUS.md) and
 `docs/evidence/`.
 
-The `3.1.1-beta.2` candidate keeps the same standalone CLI/Worker contract as
-`3.1.1-beta.1`: platform archives are built and installed-archive-smoke-tested
+The `3.1.1-beta.3` release keeps the same standalone CLI/Worker contract as
+`3.1.1-beta.2`: platform archives are built and installed-archive-smoke-tested
 by GitHub Actions, with a separately installed stdlib Bundle (marqdo#126);
 only the declared supported platform scope is claimed. See the
 [release contract](docs/releasing.md) and the platform matrix below. Older
 candidate verification remains in the tagged release notes and evidence; do not
 copy a SHA or a platform claim from an earlier cycle.
 
-This page describes the **last published release**. The development tree may be
-ahead of that release; a later release must use a new product version and tag.
-The next release after `3.1.1-beta.2` must use a new product version and tag
-(for example `3.1.1-beta.3`), never a reuse of the published tag, source SHA or
-assets. This candidate replaces the retired
-protocol generation numbers with stable versionless identities plus named
-capabilities (ADR-0077) and keeps the actionable-diagnostics capability.
+This page describes the **current published release**. The development tree may
+be ahead of that release; a later release must use a new product version and tag.
+The next release after `3.1.1-beta.3` must use a new product version and tag,
+never a reuse of the published tag, source SHA or assets. This release keeps the
+stable versionless identities that replaced the retired protocol generation
+numbers, plus named capabilities (ADR-0077) and the actionable-diagnostics
+capability.
 
 ## Language source syntax (breaking change)
 

@@ -117,6 +117,10 @@ Text (stderr/stdout as the existing command defines):
 Machine output:
 
 - `check`/`inspect`/`tool` JSON diagnostics add `extensions` when non-empty;
+- File diagnostics expose `related` when there are related notes. Each note
+  carries a `message`, an optional half-open byte `span` in the primary
+  diagnostic's source and its derived one-based `line` and `column`. The
+  three location fields are null for a note without a source range.
 - `run`/`call` `run.failed.payload.error` carries the same `extensions`;
 - Analysis `diagnostics[].extensions` carries the same data in the emitted
   artifact (and is part of the exact `analysis_digest` bytes);

@@ -39,31 +39,38 @@ impl Signature {
 /// payloads. This function only validates the declaration text and rewrites
 /// default-value spans onto the file.
 pub fn from_payload(text: &str, segments: &PayloadSegments) -> Signature {
-    // `text` is the delimiter-free payload; map the whole payload back to the
-    // source so parameter spans never include the carrier delimiters (` ticks,
-    // `**`, `*`). `parse` then adds payload-relative entry offsets.
-    let content_span = segments.map_span(Span::new(0, text.len()));
-    let mut signature = parse(text, content_span);
+    let mut signature = parse_relative(text);
+    signature.span = segments.map_span(signature.span);
     for param in &mut signature.params {
+        param.span = segments.map_span(param.span);
         if let Some(default) = &mut param.default {
             segments.rewrite_expr(default);
         }
+    }
+    for diagnostic in &mut signature.diagnostics {
+        diagnostic.span = diagnostic.span.map(|span| segments.map_span(span));
     }
     signature
 }
 
 /// Parse signature payload text (without the code span delimiters).
 pub fn parse(source: &str, span: Span) -> Signature {
+    from_payload(source, &PayloadSegments::single(source, span))
+}
+
+fn parse_relative(source: &str) -> Signature {
     let mut diagnostics = Vec::new();
     let trimmed = source.trim();
+    let span = Span::new(0, source.len());
+    let leading = source.len() - source.trim_start().len();
     let is_params = trimmed.starts_with("params(");
     let syntax_code = if is_params {
         codes::SEM_SYNTAX
     } else {
         codes::EXPR_PARSE
     };
-    let inner = if let Some(rest) = trimmed.strip_prefix("params(") {
-        match rest.strip_suffix(')') {
+    let (inner, prefix) = if let Some(rest) = trimmed.strip_prefix("params(") {
+        let inner = match rest.strip_suffix(')') {
             Some(inner) => inner,
             None => {
                 diagnostics.push(Diagnostic::error(
@@ -73,26 +80,27 @@ pub fn parse(source: &str, span: Span) -> Signature {
                 ));
                 rest
             }
-        }
+        };
+        (inner, "params(".len())
     } else if let Some(rest) = trimmed.strip_prefix('(') {
         // Plugin/ABI descriptors keep their existing parenthesised signature
         // spelling; language payloads are detected only as `params(...)`.
-        rest.strip_suffix(')').unwrap_or(rest)
+        (rest.strip_suffix(')').unwrap_or(rest), 1)
     } else {
         diagnostics.push(Diagnostic::error(
             syntax_code,
             Some(span),
             "function signature must be `params(...)`, e.g. `params(r: Number)`",
         ));
-        trimmed
+        (trimmed, 0)
     };
 
     let mut params: Vec<Param> = Vec::new();
     let mut seen: Vec<String> = Vec::new();
-    let mut cursor = 0usize;
     for (entry_start, entry_end) in split_top_level(inner, ',') {
-        let entry = &inner[entry_start..entry_end];
-        if entry.trim().is_empty() {
+        let raw = &inner[entry_start..entry_end];
+        let entry = raw.trim();
+        if entry.is_empty() {
             if !inner.trim().is_empty() {
                 diagnostics.push(Diagnostic::error(
                     syntax_code,
@@ -100,16 +108,11 @@ pub fn parse(source: &str, span: Span) -> Signature {
                     "empty parameter in function signature",
                 ));
             }
-            cursor = entry_end;
             continue;
         }
-        let entry_offset = source.find(entry).unwrap_or(0);
-        match parse_entry(entry, span) {
-            Ok(mut param) => {
-                param.span = Span::new(
-                    span.start + entry_offset.min(span.len()),
-                    span.start + (entry_offset + entry.len()).min(span.len()),
-                );
+        let entry_offset = leading + prefix + entry_start + raw.len() - raw.trim_start().len();
+        match parse_entry(entry, entry_offset) {
+            Ok(param) => {
                 if seen.contains(&param.name) {
                     diagnostics.push(Diagnostic::error(
                         codes::EXPR_PARSE,
@@ -127,9 +130,7 @@ pub fn parse(source: &str, span: Span) -> Signature {
                 format!("invalid function signature: {message}"),
             )),
         }
-        cursor = entry_end;
     }
-    let _ = cursor;
     Signature {
         params,
         span,
@@ -137,8 +138,7 @@ pub fn parse(source: &str, span: Span) -> Signature {
     }
 }
 
-fn parse_entry(entry: &str, span: Span) -> Result<Param, String> {
-    let entry = entry.trim();
+fn parse_entry(entry: &str, offset: usize) -> Result<Param, String> {
     // Find `=` at top level (not part of `==`).
     let equals = find_top_level(entry, '=');
     let (lhs, default) = match equals {
@@ -146,15 +146,19 @@ fn parse_entry(entry: &str, span: Span) -> Result<Param, String> {
             if !entry[index + 1..].starts_with('=')
                 && (index == 0 || entry.as_bytes()[index - 1] != b'=') =>
         {
-            let default_text = entry[index + 1..].trim();
+            let tail = &entry[index + 1..];
+            let default_text = tail.trim();
             if default_text.is_empty() {
                 return Err("default value expression is empty".to_string());
             }
-            let expr = parse_expression(default_text)
+            let mut expr = parse_expression(default_text)
                 .map_err(|error| format!("invalid default value: {}", error.message))?;
             if !is_const_expr(&expr) {
                 return Err("default values must be compile-time constants".to_string());
             }
+            let default_start = offset + index + 1 + tail.len() - tail.trim_start().len();
+            let default_span = Span::new(default_start, default_start + default_text.len());
+            PayloadSegments::single(default_text, default_span).rewrite_expr(&mut expr);
             (&entry[..index], Some(expr))
         }
         _ => (entry, None),
@@ -175,8 +179,7 @@ fn parse_entry(entry: &str, span: Span) -> Result<Param, String> {
     validate_ident(name_text)?;
     Ok(Param {
         name: name_text.to_string(),
-        // Refined by the caller with the exact source span.
-        span,
+        span: Span::new(offset, offset + entry.len()),
         type_annotation,
         default,
     })

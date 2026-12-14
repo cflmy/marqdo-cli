@@ -17,6 +17,7 @@ struct Segment {
     payload_start: usize,
     payload_end: usize,
     file: Span,
+    byte_exact: bool,
 }
 
 /// Map from concatenated payload offsets back to original file spans.
@@ -36,29 +37,48 @@ impl PayloadSegments {
         Self::from_children(&node.children)
     }
 
+    /// Build a payload with offsets into the original Markdown source.
+    pub(crate) fn of_in_source(
+        node: &MdNode,
+        source: &str,
+    ) -> Result<(String, PayloadSegments), PayloadError> {
+        Self::from_children_with_source(&node.children, Some(source))
+    }
+
     /// Build a payload from an arbitrary child slice (used for call suffixes).
     pub fn from_children(children: &[MdNode]) -> Result<(String, PayloadSegments), PayloadError> {
+        Self::from_children_with_source(children, None)
+    }
+
+    fn from_children_with_source(
+        children: &[MdNode],
+        source: Option<&str>,
+    ) -> Result<(String, PayloadSegments), PayloadError> {
         let mut payload = String::new();
-        let mut segments = Vec::new();
+        let mut result = PayloadSegments::default();
         for child in children {
-            let literal = match &child.kind {
-                MdKind::Text => child.literal.as_deref().unwrap_or_default(),
-                MdKind::Code { ticks } => {
-                    // A code span's source span includes its backtick
-                    // delimiters; the payload is only the literal inside.
-                    let literal = child.literal.as_deref().unwrap_or_default();
-                    let start = payload.len();
-                    payload.push_str(literal);
-                    let file = Span::new(
-                        child.span.start.saturating_add(*ticks),
-                        child.span.end.saturating_sub(*ticks),
-                    );
-                    segments.push(Segment {
-                        payload_start: start,
-                        payload_end: payload.len(),
-                        file,
+            let literal = child.literal.as_deref().unwrap_or_default();
+            match &child.kind {
+                MdKind::Text => {
+                    // Escapes and entities can change the AST text. When the
+                    // original bytes differ, retain the node's source range.
+                    let exact = source.is_none_or(|source| {
+                        source.get(child.span.start..child.span.end) == Some(literal)
                     });
-                    continue;
+                    result.push_segment(literal.len(), child.span, exact);
+                }
+                MdKind::Code { ticks } => {
+                    let mapped = source.map_or_else(
+                        || Self::single(literal, code_content(child.span, *ticks)),
+                        |source| Self::for_code(literal, child.span, *ticks, source),
+                    );
+                    for segment in mapped.segments {
+                        result.push_segment(
+                            segment.payload_end - segment.payload_start,
+                            segment.file,
+                            segment.byte_exact,
+                        );
+                    }
                 }
                 other => {
                     return Err(PayloadError {
@@ -69,34 +89,71 @@ impl PayloadSegments {
                         ),
                     });
                 }
-            };
-            let start = payload.len();
+            }
             payload.push_str(literal);
-            segments.push(Segment {
-                payload_start: start,
-                payload_end: payload.len(),
-                file: child.span,
-            });
         }
-        let payload_len = payload.len();
-        Ok((
-            payload,
-            PayloadSegments {
-                segments,
-                payload_len,
-            },
-        ))
+        Ok((payload, result))
     }
 
     /// Build a single-segment payload map for one literal code span.
     pub fn single(literal: &str, file: Span) -> PayloadSegments {
-        PayloadSegments {
-            segments: vec![Segment {
-                payload_start: 0,
-                payload_end: literal.len(),
+        let mut result = Self::default();
+        result.push_segment(literal.len(), file, true);
+        result
+    }
+
+    pub(crate) fn for_code(literal: &str, carrier: Span, ticks: usize, source: &str) -> Self {
+        let file = code_content(carrier, ticks);
+        let mut result = Self::default();
+        let Some(mut raw) = source.get(file.start..file.end) else {
+            result.push_segment(literal.len(), carrier, false);
+            return result;
+        };
+        if raw == literal {
+            return Self::single(literal, file);
+        }
+
+        // CommonMark replaces line endings with spaces and, when both edges
+        // are spaces and the contents are not all spaces, removes one at each
+        // edge. Check against the AST literal before assigning byte offsets.
+        let normalized = raw.replace("\r\n", " ").replace(['\r', '\n'], " ");
+        let mut start = file.start;
+        if normalized != literal {
+            let unpadded = normalized
+                .strip_prefix(' ')
+                .and_then(|text| text.strip_suffix(' '))
+                .filter(|text| text.bytes().any(|byte| byte != b' '));
+            if unpadded != Some(literal) {
+                result.push_segment(literal.len(), file, false);
+                return result;
+            }
+            let leading = if raw.starts_with("\r\n") { 2 } else { 1 };
+            let trailing = if raw.ends_with("\r\n") { 2 } else { 1 };
+            raw = &raw[leading..raw.len() - trailing];
+            start += leading;
+        }
+        for part in raw.split_inclusive("\r\n") {
+            if let Some(before) = part.strip_suffix("\r\n") {
+                let end = start + before.len();
+                result.push_segment(before.len(), Span::new(start, end), true);
+                result.push_segment(1, Span::new(end, end + 2), false);
+            } else {
+                result.push_segment(part.len(), Span::new(start, start + part.len()), true);
+            }
+            start += part.len();
+        }
+        result
+    }
+
+    fn push_segment(&mut self, len: usize, file: Span, byte_exact: bool) {
+        if len > 0 {
+            self.segments.push(Segment {
+                payload_start: self.payload_len,
+                payload_end: self.payload_len + len,
                 file,
-            }],
-            payload_len: literal.len(),
+                byte_exact,
+            });
+            self.payload_len += len;
         }
     }
 
@@ -119,8 +176,11 @@ impl PayloadSegments {
         let offset = offset.min(self.payload_len);
         for segment in &self.segments {
             if segment.payload_start <= offset && offset < segment.payload_end {
-                let local = offset - segment.payload_start;
-                return (segment.file.start + local).min(segment.file.end);
+                return if segment.byte_exact {
+                    (segment.file.start + offset - segment.payload_start).min(segment.file.end)
+                } else {
+                    segment.file.start
+                };
             }
         }
         self.segments
@@ -131,7 +191,25 @@ impl PayloadSegments {
 
     /// Map a payload span to a file span.
     pub fn map_span(&self, span: Span) -> Span {
-        Span::new(self.map_offset(span.start), self.map_offset(span.end))
+        let start = self.map_offset(span.start);
+        let end = span.end.min(self.payload_len);
+        if span.start >= end {
+            return Span::new(start, start);
+        }
+        // An exclusive end belongs to the preceding segment. This keeps the
+        // closing delimiter of an adjacent inline code node out of the span.
+        let end = self
+            .segments
+            .iter()
+            .find(|segment| segment.payload_start < end && end <= segment.payload_end)
+            .map_or(start, |segment| {
+                if segment.byte_exact {
+                    (segment.file.start + end - segment.payload_start).min(segment.file.end)
+                } else {
+                    segment.file.end
+                }
+            });
+        Span::new(start, end)
     }
 
     /// Map and rewrite every span in an expression tree.
@@ -215,6 +293,13 @@ fn rewrite_expr_spans(expr: &mut Expr, segments: &PayloadSegments) {
             rewrite_expr_spans(index, segments);
         }
     }
+}
+
+fn code_content(span: Span, ticks: usize) -> Span {
+    Span::new(
+        span.start.saturating_add(ticks),
+        span.end.saturating_sub(ticks),
+    )
 }
 
 /// Record entry is re-exported for completeness of the walker contract.

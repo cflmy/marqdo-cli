@@ -290,6 +290,12 @@ The innermost open control block owns its body.
   segment of that function (a later `### @exec` section may not add a
   signature after earlier code ran). Violations are `sem.signature_position`;
   a duplicate declaration anywhere in the function is also rejected.
+  A late declaration points to the first preceding executable payload when
+  available. A duplicate points to the accepted declaration. Inline code in
+  an Exec paragraph can be the preceding payload even when embedded in prose.
+  Parameter entries and default expressions use offsets in the original
+  source, including when Markdown removes padding or normalizes line endings
+  in the code span. See [ADR-0079](../docs/adr/0079-signature-diagnostic-locations.md).
 * A function without `params` keeps the existing free-variable inference.
   As before, an inferred signature accepts **named arguments only**; declare
   `params(...)` to accept positional arguments. Public functions should declare

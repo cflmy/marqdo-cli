@@ -1,13 +1,22 @@
 # Marqdo Implementation Status
 
+> **Update 2026-12-11:** product version `3.1.1-beta.3` was published after this
+> 2026-12-09 snapshot (tag `v3.1.1-beta.3`, public source `92d7829e…`). The
+> detailed records below are historical snapshots; the current summary below states the
+> current publication facts. Do not treat this page alone as the current
+> publication state.
+
 Snapshot: **2026-12-09**.
 
-**Release candidate:** product version **`3.1.1-beta.3`** (not yet published;
-the last published release is `3.1.1-beta.2` below). The candidate carries the
-explicit-parameter span fix and the documentation-fact corrections; it must earn
-its own tag, source SHA, gates and assets.
+**Current release candidate:** product version **`3.1.1-beta.4`**. The candidate includes
+related signature locations and original UTF-8 spans for normalized payloads.
 
-**Last published release:** product version **`3.1.1-beta.2`** (public Beta;
+**Current published release:** product version **`3.1.1-beta.3`** (published
+2026-12-11; tag `v3.1.1-beta.3`, public source `92d7829e…`). It carries the
+explicit-parameter span fix and the documentation-fact corrections. The detailed
+release record below covers the previous public Beta.
+
+**Previous published release:** product version **`3.1.1-beta.2`** (public Beta;
 prerelease), tag `v3.1.1-beta.2` on public source commit
 **`97fc603da8cb0fa4bd62a161ba7e869331c89102`**; component release:
 https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.1-beta.2. The published
@@ -28,8 +37,8 @@ rejected by the current contract).
 ### Current development tree — versionless public protocols (2026-12-09)
 
 [ADR-0077](adr/0077-versionless-public-protocol.md) supersedes the generation
-model of ADR-0075 and issue #161's one-time numbered switch. The candidate
-product version **`3.1.1-beta.2`** has no version member in its contracts. Analysis,
+model of ADR-0075 and issue #161's one-time numbered switch. The current
+product version **`3.1.1-beta.3`** has no version member in its contracts. Analysis,
 Observation, the environment report and CLI Tool manifests now carry stable
 protocol identities and named capabilities; `schema_version`, `api_revision`
 and `generation` are retired and rejected, not dual-read. The change is
@@ -89,6 +98,11 @@ Linux x86_64 (glibc 2.43), rustc 1.100.0, in the internal workspace:
   `{generation, features}` for `marqdo.analysis`/`marqdo.observation`/
   `marqdo.cli-tool`/`marqdo.diagnostic` deterministically.
 
+The development tree reports the first blocking payload or prior declaration
+alongside `sem.signature_position`. Its Analysis parameter spans refer to
+the original UTF-8 source, including Markdown code spans with normalized
+whitespace. See [ADR-0079](adr/0079-signature-diagnostic-locations.md).
+
 ### Current development tree — issue #160 actionable diagnostics (2026-12-08)
 
 Review/merge candidate: `bd01546` (review fixes: UTF-8 guidance truncation
@@ -138,9 +152,9 @@ consumers are not executed. Downstream migrations are tracked in
 [`marqdo-app#8`](https://github.com/cflmy/marqdo-app/issues); no consumer
 release is claimed. This is not a new product release.
 
-**Current development tree:** post-`3.1.1-beta.2` `master`, still declaring
-product version **`3.1.1-beta.2`** for the published versionless contract.
-The tag `v3.1.1-beta.2` points to public source `97fc603d`; a later release
+**Current development tree:** post-`3.1.1-beta.3` `master`, still declaring
+product version **`3.1.1-beta.3`** for the published versionless contract.
+The tag `v3.1.1-beta.3` points to public source `92d7829e`; a later release
 must use a new version and earn its own public projection, gates and assets. Root aggregation/recommendation and
 downstream consumer migration are separate ecosystem facts.
 
@@ -154,7 +168,7 @@ Authoritative release policy:
 evidence). Support matrix: [`../COMPATIBILITY.md`](../COMPATIBILITY.md).
 Developer entry point: [`developers/README.md`](developers/README.md).
 
-## Published release — 3.1.1-beta.2 (2026-12-09)
+## Previous published release — 3.1.1-beta.2 (2026-12-09)
 
 Versionless public protocols + actionable diagnostics. All facts below were
 executed on the public GitHub repository; local pre-checks are separate.

@@ -10,18 +10,17 @@ The official implementation is a Rust workspace; Python/Node are optional
 foreign kernels, never the compiler target.
 
 This repository is the new, independent Marqdo toolchain. The workspace product
-version **`3.1.1-beta.3`** is what this checkout declares as the next release
-candidate; the last **published** release is the public Beta `3.1.1-beta.2`
-(tag `v3.1.1-beta.1`, public source
-`85a006e71e40b0d37aac9af477afe0ad7bfcdf89`). The candidate replaces the retired
-protocol generation numbers with stable versionless identities plus named
-capabilities (ADR-0077) and keeps the actionable-diagnostics capability; it
-must still earn its own tag/source SHA/assets and GitHub Actions gates. It is **not** a
-compatibility rewrite of
-`cflmy/marqdo`; the old syntax, package format and plugin ABI v2 are not
-claimed to work here. See [docs/developers/](docs/developers/README.md) for the
-third-party entry point and `docs/MARQDO_3_0_PRERELEASE_PLAN.md` for the beta
-release policy.
+version **`3.1.1-beta.4`** is the current release candidate. The latest
+published Beta is **`3.1.1-beta.3`** (tag `v3.1.1-beta.3`, public source
+`92d7829e23001acdae9e6896f95cdc9101db55f5`, published 2026-12-11). The previous
+published Beta was `3.1.1-beta.2` (tag `v3.1.1-beta.2`, public source
+`97fc603da8cb0fa4bd62a161ba7e869331c89102`). Beta.3 keeps the versionless public
+identities (ADR-0077) and the actionable-diagnostics capability; the retired
+protocol generation numbers remain removed. It is **not** a compatibility
+rewrite of `cflmy/marqdo`; the old syntax, package format and plugin ABI v2 are
+not claimed to work here. See [docs/developers/](docs/developers/README.md) for
+the third-party entry point and `docs/MARQDO_3_0_PRERELEASE_PLAN.md` for the
+beta release policy.
 
 > **Breaking language revision landed.** The single semantic contract is
 > [RFC-LANG-0002](docs/architecture/RFC-LANG-0002-unified-semantics.md), with
@@ -34,28 +33,13 @@ release policy.
 > [`docs/STATUS.md`](docs/STATUS.md) and
 > [`docs/migration/README.md`](docs/migration/README.md).
 
-> **Last published release: `3.1.0-beta.1` public Beta** —
-> this checkout is post-release `master`; do not republish it as `beta.1`.
-> [component release](https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.0-beta.1),
-> [ecosystem release](https://github.com/cflmy/marqdo/releases/tag/v3.1.0-beta.1),
-> public source commit `5c3a327f94d5d69f8fe5ea69bd62d8e5551a18e1`. The previous
-> published release was `3.0.0-rc.7` at source
-> `63562d8ff5b40334366761ff4d3644d0dd5b458d`. Three native standalone archives
-> are published: Linux x86_64 (**supported**), Windows x86_64 and macOS arm64
-> (**build-verified**: native build + installed-archive smoke, no product
-> support claim; C ABI plugin/provider paths remain Linux-only). The language
-> (RFC-LANG-0002), lock v4, Analysis, Observation, CLI Tool, Plugin ABI v1
-> (native + worker), pinned Foreign providers and Resource Provider v2 are
-> implemented and covered by tests. **`strict` OS isolation is Linux-only and
-> probe-gated**; unsupported hosts must fail closed, and strict L2
-> (Worker/Foreign/Provider) is not implemented. The Beta records `strict:
-> unsupported` with fail-closed behavior; a disposable-VM PASS plus fixed-node
-> performance and frozen conformance are required for stable/LTS. The broker
-> and worker transports are not sandboxes. The release record, support matrix
-> and remaining gaps are in [`docs/STATUS.md`](docs/STATUS.md),
+> **Release record:** the current public Beta is `3.1.1-beta.3`; the previous
+> Beta was `3.1.1-beta.2`, and the historical `3.1.0-beta.1` release is retired.
+> See [`docs/STATUS.md`](docs/STATUS.md),
 > [`COMPATIBILITY.md`](COMPATIBILITY.md),
 > [`docs/developers/release-limits.md`](docs/developers/release-limits.md) and
-> [`docs/releasing.md`](docs/releasing.md). The authoritative release policy is
+> [`docs/releasing.md`](docs/releasing.md) for the current release record,
+> support matrix and remaining gaps; the authoritative release policy is
 > [`docs/MARQDO_3_0_PRERELEASE_PLAN.md`](docs/MARQDO_3_0_PRERELEASE_PLAN.md).
 
 CI: GitHub Actions is the only authoritative build/test/release platform

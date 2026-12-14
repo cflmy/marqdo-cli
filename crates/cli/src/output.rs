@@ -181,6 +181,24 @@ pub fn diagnostic_json(item: &FileDiagnostic) -> Json {
         "message": diagnostic.message,
         "hints": diagnostic.hints,
     });
+    if !diagnostic.related.is_empty() {
+        let index = marqdo_span::LineIndex::new(&item.source);
+        value["related"] = Json::Array(
+            diagnostic
+                .related
+                .iter()
+                .map(|note| {
+                    let position = note.span.map(|span| index.line_col(span.start));
+                    json!({
+                        "message": note.message,
+                        "span": note.span.map(|span| json!({"start": span.start, "end": span.end})),
+                        "line": position.map(|position| position.line),
+                        "column": position.map(|position| position.column),
+                    })
+                })
+                .collect(),
+        );
+    }
     if !diagnostic.extensions.is_empty() {
         value["extensions"] = serde_json::to_value(&diagnostic.extensions).unwrap_or_default();
     }

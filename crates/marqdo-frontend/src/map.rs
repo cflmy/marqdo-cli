@@ -11,6 +11,7 @@ use marqdo_expression::{
 use marqdo_ir::{BranchArm, PlaceTarget, Stmt};
 use marqdo_markdown::{MarkdownDocument, MdKind, MdNode};
 use marqdo_span::Span;
+use marqdo_value::guidance::{Applicability, Guidance, RetrySafety, Suggestion};
 use marqdo_value::{codes, Diagnostic};
 
 use crate::payload::PayloadSegments;
@@ -50,10 +51,11 @@ pub fn map_function(
     scope: &FunctionScope,
 ) -> MappedBody {
     let mut mapper = Mapper {
+        source: &doc.source,
         diagnostics: Vec::new(),
         params: None,
         saw_params: None,
-        executed: false,
+        first_executable: None,
     };
     let mut stmts = Vec::new();
     let mut segment = Vec::new();
@@ -86,17 +88,17 @@ pub fn map_function(
     }
 }
 
-struct Mapper {
+struct Mapper<'a> {
+    source: &'a str,
     diagnostics: Vec<Diagnostic>,
     /// Accepted `params(...)` payload for the function being mapped.
     params: Option<ParamsDeclaration>,
     /// First direct `params(...)` payload of the **function** (not just the
     /// current heading segment), used to reject duplicate declarations.
     saw_params: Option<Span>,
-    /// Whether any executable statement has already been lowered for this
-    /// function. `params(...)` is legal only before that point, even when the
-    /// earlier statements live in an earlier heading segment.
-    executed: bool,
+    /// The first executable payload in the whole function, across heading
+    /// segments. Keep its location and a source-safe description.
+    first_executable: Option<(Span, String)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,7 +118,7 @@ struct RawPayload {
     direct: bool,
 }
 
-impl Mapper {
+impl Mapper<'_> {
     fn error(&mut self, code: &str, span: Option<Span>, message: impl Into<String>) {
         self.diagnostics
             .push(Diagnostic::error(code, span, message));
@@ -151,6 +153,42 @@ impl Mapper {
         stmts
     }
 
+    fn remember_first_executable(&mut self, raw: &RawPayload) {
+        self.first_executable.get_or_insert_with(|| {
+            let text = raw.text.trim();
+            let description = if text.len() <= 3 && text.bytes().all(|byte| byte.is_ascii_digit()) {
+                format!("the first executable payload of this Exec H2 is `{text}`")
+            } else {
+                "the first executable payload of this Exec H2 is here".into()
+            };
+            (raw.span, description)
+        });
+    }
+
+    fn signature_position(
+        &mut self,
+        span: Span,
+        message: &'static str,
+        reason: &'static str,
+        next: &'static str,
+        related: Option<(Span, String)>,
+    ) {
+        let mut diagnostic = Diagnostic::error(codes::SEM_SIGNATURE_POSITION, Some(span), message)
+            .with_guidance(
+                Guidance::new(reason)
+                    .with_suggestion(Suggestion::Inspect {
+                        applicability: Applicability::Likely,
+                        message: next.into(),
+                        argv: None,
+                    })
+                    .with_retry(RetrySafety::Conditional),
+            );
+        if let Some((span, message)) = related {
+            diagnostic = diagnostic.with_related(Some(span), message);
+        }
+        self.diagnostics.push(diagnostic);
+    }
+
     fn extract(&mut self, node: &MdNode, out: &mut Vec<RawPayload>, direct: bool) {
         match &node.kind {
             MdKind::Paragraph => {
@@ -164,7 +202,7 @@ impl Mapper {
                 }
             }
             MdKind::Strong | MdKind::Emph => {
-                let (text, segments) = match PayloadSegments::of(node) {
+                let (text, segments) = match PayloadSegments::of_in_source(node, self.source) {
                     Ok(result) => result,
                     Err(error) => {
                         self.error(
@@ -179,14 +217,10 @@ impl Mapper {
             }
             MdKind::Code { ticks } => {
                 let literal = node.literal.as_deref().unwrap_or_default();
-                let inner = Span::new(
-                    node.span.start.saturating_add(*ticks),
-                    node.span.end.saturating_sub(*ticks),
-                );
                 self.push(
                     literal.to_string(),
                     node.span,
-                    PayloadSegments::single(literal, inner),
+                    PayloadSegments::for_code(literal, node.span, *ticks, self.source),
                     out,
                     direct,
                 );
@@ -278,11 +312,11 @@ impl Mapper {
                 }
                 Payload::End => break,
                 Payload::If(_) => {
-                    self.executed = true;
+                    self.remember_first_executable(raw);
                     out.push(self.branch(nodes, position, in_loop));
                 }
                 Payload::While(condition) => {
-                    self.executed = true;
+                    self.remember_first_executable(raw);
                     *position += 1;
                     let body = self.sequence(nodes, position, ArmContext::Outside, true);
                     self.close_block(nodes, position, raw.span, "while");
@@ -294,7 +328,7 @@ impl Mapper {
                     });
                 }
                 Payload::Break | Payload::Continue => {
-                    self.executed = true;
+                    self.remember_first_executable(raw);
                     let span = raw.span;
                     let (statement, code, keyword) = match raw.payload {
                         Payload::Break => {
@@ -318,7 +352,7 @@ impl Mapper {
                     *position += 1;
                 }
                 Payload::Return(value) => {
-                    self.executed = true;
+                    self.remember_first_executable(raw);
                     out.push(Stmt::Return {
                         value: value.clone(),
                         span: raw.span,
@@ -327,22 +361,36 @@ impl Mapper {
                 }
                 Payload::Params => {
                     if !raw.direct {
-                        self.error(
-                            codes::SEM_SIGNATURE_POSITION,
-                            Some(raw.span),
+                        self.signature_position(
+                            raw.span,
                             "`params(...)` must be a direct payload, not inside a list or block quote",
+                            "the declaration is inside a presentation container",
+                            "move the declaration to a direct paragraph before the function's first executable payload",
+                            self.first_executable.clone(),
                         );
-                    } else if self.saw_params.is_some() {
-                        self.error(
-                            codes::SEM_SIGNATURE_POSITION,
-                            Some(raw.span),
+                    } else if let Some(first) = self.saw_params {
+                        self.signature_position(
+                            raw.span,
                             "`params(...)` may be declared only once per function",
+                            "this Exec H2 already has a parameter declaration",
+                            "keep a single declaration and put all intended parameters there",
+                            Some((first, "the parameter declaration already accepted for this function is here".into())),
                         );
-                    } else if self.executed || *position != 0 {
-                        self.error(
-                            codes::SEM_SIGNATURE_POSITION,
-                            Some(raw.span),
-                            "`params(...)` must be the first executable payload of the Exec H2,                              before any statement in any heading segment",
+                    } else if self.first_executable.is_some() || *position != 0 {
+                        let earlier = self.first_executable.clone().or_else(|| {
+                            nodes.first().map(|earlier| {
+                                (
+                                    earlier.span,
+                                    "an earlier payload in this heading segment is here".into(),
+                                )
+                            })
+                        });
+                        self.signature_position(
+                            raw.span,
+                            "`params(...)` must be the first direct payload of the Exec H2",
+                            "a preceding payload prevents the declaration from being first",
+                            "place the declaration before the earlier payload; use @knowledge for inline examples that should be inert",
+                            earlier,
                         );
                     } else {
                         self.saw_params = Some(raw.span);
@@ -355,7 +403,7 @@ impl Mapper {
                     *position += 1;
                 }
                 Payload::Ordinary(statement) => {
-                    self.executed = true;
+                    self.remember_first_executable(raw);
                     let mut statement = statement.clone();
                     raw.segments.rewrite_statement(&mut statement);
                     let span = raw.span;

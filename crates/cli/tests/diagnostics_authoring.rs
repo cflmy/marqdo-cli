@@ -93,6 +93,87 @@ const INFERRED_FUNCTION: &str = "# 演示\n\n## @exec 求和\n\n`return 被加�
 
 const INFERRED_BAD_CALL: &str = "# 演示\n\n## @exec 求和\n\n`return 被加数 + 加数`\n\n## @exec main\n\n`return 求和(x=1, y=2)`\n";
 
+#[test]
+fn late_signature_reports_the_blocking_payload_across_heading_segments() {
+    let dir = TempDir::new("signature-position");
+    let path = dir.path().join("late.mq.md");
+    let before = "# @exec 演示\n\n## 求和\n\n例如，在这里写 `0`。\n\n### @knowledge 说明\n\n`42`\n\n### @exec 计算\n\n`params(数)`\n\n`return 数`\n";
+    write(&path, before);
+
+    let output = cli(&["check", "late.mq.md"], dir.path());
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    assert!(stderr(&output).contains("the first executable payload of this Exec H2 is `0`"));
+
+    let output = cli(&["check", "late.mq.md", "--json"], dir.path());
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    let value = stdout_json(&output);
+    let diagnostic = find_diagnostic(&value, "sem.signature_position");
+    assert_eq!(diagnostic["line"], 13);
+    assert_eq!(diagnostic["related"][0]["line"], 5);
+    let start = diagnostic["related"][0]["span"]["start"].as_u64().unwrap() as usize;
+    let end = diagnostic["related"][0]["span"]["end"].as_u64().unwrap() as usize;
+    assert_eq!(&before[start..end], "`0`");
+    assert_eq!(
+        diagnostic["extensions"]["marqdo.diagnostic.guidance"]["data"]["retry"],
+        "conditional"
+    );
+
+    let after = before
+        .replace("## 求和\n\n", "## 求和\n\n`params(数)`\n\n")
+        .replace("### @exec 计算\n\n`params(数)`\n\n", "### @exec 计算\n\n");
+    write(&path, &after);
+    let output = cli(&["check", "late.mq.md", "--json"], dir.path());
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+
+    write(
+        &path,
+        &after.replace("`return 数`", "`params(数)`\n\n`return 数`"),
+    );
+    let output = cli(&["check", "late.mq.md", "--json"], dir.path());
+    assert_eq!(output.status.code(), Some(1), "{}", stdout(&output));
+    let value = stdout_json(&output);
+    let diagnostic = find_diagnostic(&value, "sem.signature_position");
+    assert_eq!(diagnostic["related"][0]["line"], 5);
+    assert!(diagnostic["related"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("declaration already accepted"));
+}
+
+#[test]
+fn analysis_signature_spans_follow_original_utf8_bytes() {
+    let dir = TempDir::new("signature-spans");
+    let source = dir.path().join("signature.mq.md");
+    for carrier in [
+        "` params(读数, p = -1) `",
+        "`` params(读数,\r\np = -1) ``",
+        "**params(`读数`, p = -1)**",
+    ] {
+        write(
+            &source,
+            &format!("# @exec 测试\n\n## 查\n\n{carrier}\n\n`return 读数 + p`\n"),
+        );
+        let output = cli(
+            &["check", "signature.mq.md", "--emit", "signature.json"],
+            dir.path(),
+        );
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        let bytes = std::fs::read(dir.path().join("signature.json")).unwrap();
+        let analysis: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let module = &analysis["modules"][0];
+        let source = module["source"].as_str().unwrap();
+        let params = &module["functions"][0]["signature"]["params"];
+        let slice = |span: &serde_json::Value| {
+            let start = span["start"].as_u64().unwrap() as usize;
+            let end = span["end"].as_u64().unwrap() as usize;
+            source.get(start..end).unwrap()
+        };
+        assert_eq!(slice(&params[0]["span"]), "读数", "{carrier:?}");
+        assert_eq!(slice(&params[1]["span"]), "p = -1", "{carrier:?}");
+        assert_eq!(slice(&params[1]["default"]["span"]), "-1", "{carrier:?}");
+    }
+}
+
 // Authoring journey: a display formula typed as inline `Code` inside an
 // `@exec` heading is executable payload, not a comment. The error must name the
 // owning function and the inert structures, so the fix is obvious without

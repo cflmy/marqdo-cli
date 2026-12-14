@@ -16,10 +16,18 @@ package versions (including the separately released stdlib Bundle) are
 versioned separately and do not follow the product version. Dates use ISO 8601.
 Older sections are release records: a retired option or spec they name is
 available at its tagged commit, not in the current tree. The current development
-tree is post-`3.1.1-beta.2`; the current release candidate declares
-`3.1.1-beta.3`, which must earn its own tag and source SHA.
+tree follows the published `3.1.1-beta.3`. The current candidate declares
+`3.1.1-beta.4`.
 
-## 3.1.1-beta.3 (release candidate, 2026-12-11)
+## 3.1.1-beta.4 (candidate)
+
+- Report the first blocking payload or prior declaration alongside
+  `sem.signature_position` in text and JSON.
+- Project parameter entries and defaults onto the original UTF-8 bytes,
+  including padded and multiline code spans.
+- Refresh standalone Engine and SDK consumer lockfiles for the workspace version.
+
+## 3.1.1-beta.3 (historical candidate record, 2026-12-11)
 
 Bug-fix beta for the public Analysis span contract and documentation facts.
 
