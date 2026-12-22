@@ -96,3 +96,6 @@ Files: `0001`–`0050`, plus:
   close`); no interpreter tasks or second protocol.
 * [0079](0079-signature-diagnostic-locations.md) — related locations for
   signature position errors and original UTF-8 offsets in signature Analysis.
+* [0080](0080-foreign-run-scoped-tasks.md) — **proposed**: run-scoped Foreign
+* [0081](0081-document-table-and-caller-access.md) — read-only document table
+  projection (`document.table`) and caller module identity (`document.caller`).

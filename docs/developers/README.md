@@ -6,8 +6,8 @@ Rust structures, `marqdo-ir` internals, `inspect --ir`, relative paths into the
 core checkout, or host memory layout. Adding a new domain function must not
 require a core commit.
 
-Product version for these docs: **`3.1.1-beta.4`** (release candidate;
-the last published public Beta is `3.1.1-beta.3`). Linux x86_64 is the declared
+Product version for these docs: **`3.1.1-beta.5`** (release candidate;
+the last published public Beta is `3.1.1-beta.4`). Linux x86_64 is the declared
 supported platform; Windows x86_64/macOS arm64 archives are build-verified only
 when a release publishes them. Current protocol contracts are versionless
 identities: `marqdo.analysis`, `marqdo.observation`, `marqdo.cli-tool`,
@@ -48,8 +48,9 @@ package versions are independent; see [compatibility.md](compatibility.md).
    units/anchors/spans, `index.mq.md` entry meaning and the link≠import≠call
    separation (single author/tool overview).
 7. [document-access.md](../../spec/document-access.md) — runtime
-   `document.outline`/`document.read` over the prepared snapshot: exact units,
-   spans, source digests and structured failure codes (ADR-0074).
+   `document.outline`/`document.read`/`document.table`/`document.caller` over
+   the prepared snapshot: exact units, AST-extracted tables, spans, source
+   digests and structured failure codes (ADR-0074, ADR-0081).
 8. [compatibility.md](compatibility.md) — version axes, platform matrix and the
    prerelease policy.
 9. [release-limits.md](release-limits.md) — the honest beta limitations (this

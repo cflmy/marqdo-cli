@@ -107,6 +107,18 @@ fn compare(
                 }
             }))
         }
+        (Value::Table(a), Value::Table(b)) => {
+            return Ok(Value::Bool(match op {
+                BinaryOp::Eq => a == b,
+                BinaryOp::Ne => a != b,
+                _ => {
+                    return Err(type_error(
+                        span,
+                        "Table ordering comparisons are not supported".to_string(),
+                    ))
+                }
+            }))
+        }
         (Value::Resource(a), Value::Resource(b)) => {
             return Ok(Value::Bool(match op {
                 BinaryOp::Eq => a == b,
@@ -430,5 +442,36 @@ mod tests {
                 .category,
             ErrorCategory::DivisionByZero
         );
+    }
+
+    #[test]
+    fn table_equality_and_ordering_rejection() {
+        let make = |header: &[&str], rows: Vec<Vec<Value>>| {
+            Value::Table(marqdo_value::Table {
+                header: header.iter().map(|h| h.to_string()).collect(),
+                rows,
+            })
+        };
+        let a = make(&["k", "v"], vec![vec![Value::text("x"), int(1)]]);
+        let b = make(&["k", "v"], vec![vec![Value::text("x"), int(1)]]);
+        let c = make(&["k", "v"], vec![vec![Value::text("x"), int(2)]]);
+        let d = make(&["k", "w"], vec![vec![Value::text("x"), int(1)]]);
+        assert_eq!(
+            binary(BinaryOp::Eq, a.clone(), b.clone(), None).unwrap(),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            binary(BinaryOp::Ne, a.clone(), b, None).unwrap(),
+            Value::Bool(false)
+        );
+        assert_eq!(
+            binary(BinaryOp::Eq, a.clone(), c, None).unwrap(),
+            Value::Bool(false)
+        );
+        assert_eq!(
+            binary(BinaryOp::Ne, a.clone(), d, None).unwrap(),
+            Value::Bool(true)
+        );
+        assert!(binary(BinaryOp::Lt, a.clone(), a, None).is_err());
     }
 }

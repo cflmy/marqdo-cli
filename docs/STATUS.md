@@ -1,33 +1,27 @@
 # Marqdo Implementation Status
 
-> **Update 2026-12-11:** product version `3.1.1-beta.3` was published after this
-> 2026-12-09 snapshot (tag `v3.1.1-beta.3`, public source `92d7829e…`). The
+> **Update 2026-12-22:** product version `3.1.1-beta.4` was published after the
+> `3.1.1-beta.3` snapshot (tag `v3.1.1-beta.4`, public source `e726b6f6…`). The
 > detailed records below are historical snapshots; the current summary below states the
 > current publication facts. Do not treat this page alone as the current
 > publication state.
 
-Snapshot: **2026-12-09**.
+Snapshot: **2026-12-22**.
 
-**Current release candidate:** product version **`3.1.1-beta.4`**. The candidate includes
-related signature locations and original UTF-8 spans for normalized payloads.
+**Current release candidate:** product version **`3.1.1-beta.5`**. The candidate adds
+read-only `document.table`, pure `document.caller` (ADR-0081), and structural
+`==`/`!=` equality for `Value::Table`.
 
-**Current published release:** product version **`3.1.1-beta.3`** (published
-2026-12-11; tag `v3.1.1-beta.3`, public source `92d7829e…`). It carries the
-explicit-parameter span fix and the documentation-fact corrections. The detailed
-release record below covers the previous public Beta.
-
-**Previous published release:** product version **`3.1.1-beta.2`** (public Beta;
-prerelease), tag `v3.1.1-beta.2` on public source commit
-**`97fc603da8cb0fa4bd62a161ba7e869331c89102`**; component release:
-https://github.com/cflmy/marqdo-cli/releases/tag/v3.1.1-beta.2. The published
-asset is the Linux x86_64 standalone archive (see the release record below);
-Windows x86_64 and macOS arm64 are **not published** in this release and are
-not claimed. Gitee mirrors the same tag and bytes.
+**Current published release:** product version **`3.1.1-beta.4`** (tag
+`v3.1.1-beta.4`, public source `e726b6f6…`). It carries related signature
+locations and original UTF-8 spans for normalized payloads. The previous
+published Beta was **`3.1.1-beta.3`** (published 2026-12-11; tag `v3.1.1-beta.3`,
+public source `92d7829e…`).
 
 Independent Std Bundle: the current published Bundle is
-**`marqdo-stdlib 3.1.1-beta.1`** (2026-12-09; root evidence
-`docs/evidence/2026-12-09-cli-3.1.1-beta.2-release.md`). The per-release records
-below keep the Bundle version that applied at that release.
+**`marqdo-stdlib 3.1.1-beta.2`** (tag `stdlib-v3.1.1-beta.2`, public source
+`ff6d89ea…`). The per-release records below keep the Bundle version that
+applied at that release.
 
 The previous published release was **`3.1.1-beta.1`** (tag `v3.1.1-beta.1` on
 public source `85a006e71e40b0d37aac9af477afe0ad7bfcdf89`, the one-time
@@ -347,6 +341,23 @@ pre-stable contracts in one breaking integration, with no compatibility layer:
 The `spec/` tree contains only current contracts; retired specifications are in
 Git history and tagged archives. The earlier release records below describe
 their tagged binaries and are not current protocol claims.
+
+## 0.15 Runtime document table access and caller identity (3.1.1-beta.5 candidate)
+
+Added read-only GFM table extraction from the already-parsed Markdown AST via
+`document.table(module, unit, index?, expected_digest?)`, pure caller module
+identity via `document.caller()`, and structural `==`/`!=` equality for
+`Value::Table` (ordering comparisons remain rejected with a type error).
+`DocumentModule` now carries `DocumentTable` entries attributed to their
+innermost owning unit by span during `prepare` snapshot construction (zero
+re-parsing, zero disk I/O, bounded columns/rows/cells). Cells remain raw `Text`
+and ambiguous multi-table units return `document.ambiguous_table` unless an
+explicit 0-based `index` is supplied. Spec:
+[`spec/document-access.md`](../spec/document-access.md); ADR-0081; tests:
+`crates/cli/tests/document_access.rs` (GFM variants, child-unit isolation,
+multi-table disambiguation, caller resolution across nested intra-library
+calls) and `marqdo-runtime::value_ops`. No Analysis/Observation/Tool/Value Wire
+protocol change.
 
 ## 0.14 Runtime document access — issue #24 (unreleased)
 

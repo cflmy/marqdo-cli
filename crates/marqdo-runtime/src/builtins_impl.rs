@@ -167,6 +167,22 @@ pub(crate) fn dispatch(
             let max_bytes = optional_count(&bound, "max_bytes", builtin, span)?;
             interpreter.host_document_read(target, unit, digest, max_bytes, span, &module)
         }
+        "document.table" => {
+            let target = required_text(&bound, "module", builtin, span)?;
+            let unit = required_text(&bound, "unit", builtin, span)?;
+            let index = optional_table_index(&bound, "index", builtin, span)?;
+            let digest = optional_text_or_none(&bound, "expected_digest", builtin, span)?;
+            interpreter.host_document_table(target, unit, index, digest, span, &module)
+        }
+        "document.caller" => {
+            let (current_module, caller_module, entry_module) = interpreter.caller_modules(&module);
+            let mut result = BTreeMap::new();
+            result.insert("ok".to_string(), Value::Bool(true));
+            result.insert("current_module".to_string(), Value::text(current_module));
+            result.insert("caller_module".to_string(), Value::text(caller_module));
+            result.insert("entry_module".to_string(), Value::text(entry_module));
+            Ok(Value::Map(result))
+        }
         "memory.new" => {
             let initial_pages = page_count(take(&bound, "initial_pages", builtin, span)?, span)?;
             let max_pages = page_count(take(&bound, "max_pages", builtin, span)?, span)?;
@@ -493,6 +509,47 @@ fn optional_text(
         Some(_) => Err(RuntimeError::type_error(
             span,
             format!("`{}` argument `{name}` must be Text", builtin.name),
+        )),
+    }
+}
+
+fn optional_text_or_none(
+    bound: &BTreeMap<String, Value>,
+    name: &str,
+    builtin: &Builtin,
+    span: Option<Span>,
+) -> Result<Option<String>, RuntimeError> {
+    match bound.get(name) {
+        None | Some(Value::None) => Ok(None),
+        Some(Value::Text(text)) => Ok(Some(text.clone())),
+        Some(_) => Err(RuntimeError::type_error(
+            span,
+            format!("`{}` argument `{name}` must be Text or None", builtin.name),
+        )),
+    }
+}
+
+fn optional_table_index(
+    bound: &BTreeMap<String, Value>,
+    name: &str,
+    builtin: &Builtin,
+    span: Option<Span>,
+) -> Result<Option<i64>, RuntimeError> {
+    match bound.get(name) {
+        None | Some(Value::None) => Ok(None),
+        Some(Value::Int(value)) => {
+            let idx = num_traits::ToPrimitive::to_i64(value).unwrap_or_else(|| {
+                if value.sign() == num_bigint::Sign::Minus {
+                    i64::MIN
+                } else {
+                    i64::MAX
+                }
+            });
+            Ok(Some(idx))
+        }
+        Some(_) => Err(RuntimeError::type_error(
+            span,
+            format!("`{}` argument `{name}` must be Int or None", builtin.name),
         )),
     }
 }

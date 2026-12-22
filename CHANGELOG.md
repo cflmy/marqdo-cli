@@ -15,11 +15,24 @@ are separate format identities (spec/protocol-evolution.md); independent
 package versions (including the separately released stdlib Bundle) are
 versioned separately and do not follow the product version. Dates use ISO 8601.
 Older sections are release records: a retired option or spec they name is
-available at its tagged commit, not in the current tree. The current development
-tree follows the published `3.1.1-beta.3`. The current candidate declares
-`3.1.1-beta.4`.
+available at its tagged commit, not in the current tree. The current development tree follows the published `3.1.1-beta.4`. The current
+candidate declares `3.1.1-beta.5`.
 
-## 3.1.1-beta.4 (candidate)
+## 3.1.1-beta.5 (candidate, 2026-12-22)
+
+- Add read-only `document.table(module, unit, index?, expected_digest?)`
+  projecting GFM tables directly from the parsed Markdown AST onto their
+  innermost owning unit (ADR-0081).
+- Add pure interpreter builtin `document.caller()` returning canonical
+  `current_module`, `caller_module`, and `entry_module` IDs for caller-relative
+  library lookups (ADR-0081).
+- Add structural `==`/`!=` equality for `Value::Table` (ordering comparisons
+  remain rejected with a type error).
+- Harden foreign supervisor watchdog/timeout/overflow handling and record
+  proposed ADR-0080 for run-scoped Foreign tasks (`707e7f9`).
+- Refresh standalone Engine and SDK consumer lockfiles for the workspace version.
+
+## 3.1.1-beta.4 (historical release record)
 
 - Report the first blocking payload or prior declaration alongside
   `sem.signature_position` in text and JSON.

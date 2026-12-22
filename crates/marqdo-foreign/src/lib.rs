@@ -18,8 +18,9 @@
 //! * stdout and stderr are always piped and captured, never inherited;
 //! * the environment is cleared except for `PATH`, so Marqdo secrets do not
 //!   leak into the kernel by default;
-//! * a wall-clock deadline is enforced by polling `try_wait` and killing the
-//!   child on expiry, and a shared byte budget aborts output flooding;
+//! * a wall-clock deadline is enforced by the supervisor watchdog and kills the
+//!   child on expiry without requiring caller polling, and a shared byte budget
+//!   aborts output flooding;
 //! * the temporary program file and working directory are removed afterwards,
 //!   including on error paths.
 //!

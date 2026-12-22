@@ -836,6 +836,205 @@ impl Host for StdHost {
         Ok(Value::Map(result))
     }
 
+    fn document_table(
+        &mut self,
+        module: &str,
+        unit: &str,
+        index: Option<i64>,
+        expected_digest: Option<&str>,
+        ctx: &ExecutionContext,
+    ) -> Result<Value, RuntimeError> {
+        const MAX_TABLE_COLUMNS: usize = 1024;
+        const MAX_TABLE_ROWS: usize = 100_000;
+        const MAX_TABLE_CELLS: usize = 500_000;
+        let _ = ctx;
+        if unit.is_empty() {
+            return Ok(document_failure(
+                "document.invalid_request",
+                "table unit or anchor must not be empty".to_string(),
+            ));
+        }
+        let Some(document) = self
+            .documents
+            .iter()
+            .find(|candidate| candidate.id == module)
+        else {
+            return Ok(document_failure(
+                "document.not_loaded",
+                format!(
+                    "module `{module}` is not part of the loaded snapshot; declare it in front matter `import:`"
+                ),
+            ));
+        };
+        if let Some(expected) = expected_digest.filter(|value| !value.is_empty()) {
+            if expected != document.source_digest {
+                return Ok(document_failure(
+                    "document.stale_source",
+                    format!(
+                        "expected source digest {expected}, loaded snapshot is {}",
+                        document.source_digest
+                    ),
+                ));
+            }
+        }
+        let selected = if unit == "#" {
+            document.units.iter().find(|candidate| candidate.level == 0)
+        } else {
+            let anchor_key = unit.strip_prefix('#').unwrap_or(unit);
+            document
+                .units
+                .iter()
+                .find(|candidate| candidate.id == unit)
+                .or_else(|| {
+                    document.units.iter().find(|candidate| {
+                        candidate.anchors.iter().any(|anchor| anchor == anchor_key)
+                    })
+                })
+        };
+        let Some(selected) = selected else {
+            return Ok(document_failure(
+                "document.unknown_unit",
+                format!("module `{module}` has no unit or anchor `{unit}`"),
+            ));
+        };
+        if let Some(idx) = index {
+            if idx < 0 {
+                return Ok(document_failure(
+                    "document.invalid_request",
+                    format!("table index {idx} must be a non-negative integer"),
+                ));
+            }
+        }
+        let unit_tables: Vec<_> = document
+            .tables
+            .iter()
+            .filter(|table| table.unit_id == selected.id)
+            .collect();
+        let table_count = unit_tables.len();
+        if table_count == 0 {
+            let mut failure = BTreeMap::new();
+            failure.insert("ok".to_string(), Value::Bool(false));
+            failure.insert("code".to_string(), Value::text("document.no_table"));
+            failure.insert(
+                "message".to_string(),
+                Value::text(format!(
+                    "unit `{}` in module `{module}` contains no GFM table",
+                    selected.id
+                )),
+            );
+            failure.insert("module".to_string(), Value::text(document.id.clone()));
+            failure.insert("unit".to_string(), Value::text(selected.id.clone()));
+            failure.insert("table_count".to_string(), Value::int(0));
+            return Ok(Value::Map(failure));
+        }
+        let chosen_index = match index {
+            None => {
+                if table_count == 1 {
+                    0
+                } else {
+                    let mut failure = BTreeMap::new();
+                    failure.insert("ok".to_string(), Value::Bool(false));
+                    failure.insert("code".to_string(), Value::text("document.ambiguous_table"));
+                    failure.insert(
+                        "message".to_string(),
+                        Value::text(format!(
+                            "unit `{}` contains {table_count} GFM tables; pass an explicit 0-based index in 0..{}",
+                            selected.id,
+                            table_count - 1
+                        )),
+                    );
+                    failure.insert("module".to_string(), Value::text(document.id.clone()));
+                    failure.insert("unit".to_string(), Value::text(selected.id.clone()));
+                    failure.insert("table_count".to_string(), Value::int(table_count as i64));
+                    return Ok(Value::Map(failure));
+                }
+            }
+            Some(idx) => {
+                let candidate = usize::try_from(idx).ok();
+                match candidate {
+                    Some(position) if position < table_count => position,
+                    _ => {
+                        let mut failure = BTreeMap::new();
+                        failure.insert("ok".to_string(), Value::Bool(false));
+                        failure.insert(
+                            "code".to_string(),
+                            Value::text("document.table_out_of_range"),
+                        );
+                        failure.insert(
+                            "message".to_string(),
+                            Value::text(format!(
+                                "table index {idx} is out of range for unit `{}` (valid 0-based range: 0..{})",
+                                selected.id,
+                                table_count - 1
+                            )),
+                        );
+                        failure.insert("module".to_string(), Value::text(document.id.clone()));
+                        failure.insert("unit".to_string(), Value::text(selected.id.clone()));
+                        failure.insert("index".to_string(), Value::int(idx));
+                        failure.insert("table_count".to_string(), Value::int(table_count as i64));
+                        return Ok(Value::Map(failure));
+                    }
+                }
+            }
+        };
+        let table = unit_tables[chosen_index];
+        if table.header.len() > MAX_TABLE_COLUMNS
+            || table.rows.len() > MAX_TABLE_ROWS
+            || table.header.len().saturating_mul(table.rows.len()) > MAX_TABLE_CELLS
+        {
+            return Ok(document_failure(
+                "document.too_large",
+                format!(
+                    "table in unit `{}` ({} columns, {} rows) exceeds table budget (max {MAX_TABLE_COLUMNS} columns, {MAX_TABLE_ROWS} rows, {MAX_TABLE_CELLS} cells)",
+                    selected.id,
+                    table.header.len(),
+                    table.rows.len()
+                ),
+            ));
+        }
+        let value = Value::Table(marqdo_value::Table {
+            header: table.header.clone(),
+            rows: table
+                .rows
+                .iter()
+                .map(|row| row.iter().map(|cell| Value::text(cell.clone())).collect())
+                .collect(),
+        });
+        let mut result = BTreeMap::new();
+        result.insert("ok".to_string(), Value::Bool(true));
+        result.insert("module".to_string(), Value::text(document.id.clone()));
+        result.insert("unit".to_string(), Value::text(selected.id.clone()));
+        result.insert(
+            "anchors".to_string(),
+            Value::List(
+                selected
+                    .anchors
+                    .iter()
+                    .map(|anchor| Value::text(anchor.clone()))
+                    .collect(),
+            ),
+        );
+        result.insert(
+            "source_digest".to_string(),
+            Value::text(document.source_digest.clone()),
+        );
+        result.insert("index".to_string(), Value::int(chosen_index as i64));
+        result.insert("table_count".to_string(), Value::int(table_count as i64));
+        result.insert("span".to_string(), span_value(table.span));
+        result.insert(
+            "alignments".to_string(),
+            Value::List(
+                table
+                    .alignments
+                    .iter()
+                    .map(|alignment| Value::text(alignment.clone()))
+                    .collect(),
+            ),
+        );
+        result.insert("table".to_string(), value);
+        Ok(Value::Map(result))
+    }
+
     fn consume_fuel(&mut self, amount: u64, span: Option<Span>) -> Result<(), RuntimeError> {
         if let Some(message) = &self.observation_error {
             return Err(RuntimeError::new(

@@ -400,6 +400,8 @@ host boundary. Names are stable; adding one requires a spec update.
 | `table.cell` | `(table: Table, row: Int, column: Int) -> Value` | cell value; non-negative coordinates |
 | `document.outline` | `(module?: Text, parent?: Text, limit?: Int) -> Map` | read-only outline of the prepared loaded-document snapshot; `{ok, module, source_digest, count, units}` (ADR-0074, spec/document-access.md) |
 | `document.read` | `(module: Text, unit: Text, expected_digest?: Text, max_bytes?: Int) -> Map` | exact UTF-8 source slice of one loaded unit id/anchor; `{ok, module, unit, anchors, source_digest, span, text}` or a structured `document.*` failure (ADR-0074) |
+| `document.table` | `(module: Text, unit: Text, index?: Int, expected_digest?: Text) -> Map` | read-only GFM table extracted from the prepared AST of one loaded unit id/anchor; `{ok, module, unit, anchors, source_digest, index, table_count, span, alignments, table}` or a structured `document.*` failure (ADR-0081) |
+| `document.caller` | `() -> Map` | pure interpreter builtin returning `{ok, current_module, caller_module, entry_module}` as canonical logical module IDs (ADR-0081) |
 | `resource.open` | `(kind: Text, descriptor: Text, rights: List) -> Resource` | capability-checked stream open (ADR-0025) |
 | `resource.read` | `(handle, memory: Memory, offset: Int, max_bytes: Int) -> Result` | bounded chunk read into Memory; `{count,eof}` |
 | `resource.write` | `(handle, memory: Memory, offset: Int, length: Int) -> Result` | bounded byte write; `{count}` |
@@ -411,11 +413,14 @@ host boundary. Names are stable; adding one requires a spec update.
 | `fs.read/write` | see `spec/security.md` | capability-gated |
 
 The `document.*` builtins read the immutable snapshot prepared by the same
-`prepare` step as Analysis. They never open files, parse Markdown, load a
-module dynamically, execute project code or access the network; a read is a
-byte-exact section slice. Expected data states (not loaded, unknown unit,
-stale digest, over budget) are structured result maps, not execution errors.
-See `spec/document-access.md` and ADR-0074.
+`prepare` step as Analysis (plus `document.caller`, which reads only the
+interpreter's logical module call stack). They never open files, parse
+Markdown, load a module dynamically, execute project code or access the
+network; a read is a byte-exact section slice and `document.table` materializes
+a `Table` with `Text` cells directly from the already-parsed AST. Expected data
+states (not loaded, unknown unit, stale digest, no/ambiguous/out-of-range table,
+over budget) are structured result maps, not execution errors. See
+`spec/document-access.md`, ADR-0074 and ADR-0081.
 
 `打印/print` is **Compat-C** (ADR-0031): the legacy `HostOp::Print` and its
 `Value::display()` formatting path are removed. When a loaded module calls the

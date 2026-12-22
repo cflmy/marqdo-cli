@@ -183,6 +183,28 @@ pub trait Host {
         ))
     }
 
+    /// Read one GFM table from the already-parsed AST of the loaded document
+    /// snapshot.
+    ///
+    /// `unit` is a canonical unit id, navigation anchor (with or without `#`),
+    /// or `"#"` for the document root. `index` is an optional 0-based table
+    /// selector within that unit. `expected_digest` optionally binds the read
+    /// to one exact module source digest. Default: unavailable.
+    fn document_table(
+        &mut self,
+        _module: &str,
+        _unit: &str,
+        _index: Option<i64>,
+        _expected_digest: Option<&str>,
+        ctx: &ExecutionContext,
+    ) -> Result<Value, RuntimeError> {
+        Err(RuntimeError::new(
+            ErrorCategory::ResourceUnsupported,
+            ctx.span,
+            "this host does not provide a loaded document snapshot",
+        ))
+    }
+
     /// Consume evaluation fuel.
     fn consume_fuel(&mut self, amount: u64, span: Option<Span>) -> Result<(), RuntimeError>;
 

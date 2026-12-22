@@ -1,4 +1,4 @@
-# Marqdo 3.1.1-beta.4 — known limitations
+# Marqdo 3.1.1-beta.5 — known limitations
 
 This file ships in the release archive as `KNOWN_LIMITATIONS.md`. It is part of
 the release record: it defines the platform and feature scope for this Beta.

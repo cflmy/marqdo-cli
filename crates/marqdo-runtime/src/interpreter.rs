@@ -81,6 +81,7 @@ pub struct Interpreter<'a> {
     program: &'a Program,
     host: &'a mut dyn Host,
     depth: usize,
+    module_stack: Vec<ModuleId>,
     memory: MemoryStore,
     /// Cached `Host::observation_enabled()`: the default path skips building
     /// observation events entirely.
@@ -119,6 +120,7 @@ pub fn run_with_limits(
         program,
         host,
         depth: 0,
+        module_stack: Vec::new(),
         memory: MemoryStore::new(limits),
         observe,
     };
@@ -221,6 +223,7 @@ impl<'a> Interpreter<'a> {
             id: frame_id,
         };
         self.depth += 1;
+        self.module_stack.push(function.id.module.clone());
         let result = self
             .exec_stmts(program, &function.body, &mut frame)
             .and_then(|flow| match flow {
@@ -232,6 +235,7 @@ impl<'a> Interpreter<'a> {
                     "loop control escaped its enclosing function",
                 )),
             });
+        self.module_stack.pop();
         self.depth -= 1;
         let status = match &result {
             Ok(None) => "ok",
@@ -992,6 +996,41 @@ impl<'a> Interpreter<'a> {
         let context = ExecutionContext::new(caller.to_string(), span);
         self.host
             .document_outline(module.as_deref(), parent.as_deref(), limit, &context)
+            .map_err(|mut error| {
+                error.mark_callsite();
+                error
+            })
+    }
+
+    pub(crate) fn caller_modules(&self, current: &ModuleId) -> (String, String, String) {
+        let current_id = current.canonical();
+        let caller_id = self
+            .module_stack
+            .iter()
+            .rev()
+            .find(|candidate| *candidate != current)
+            .map(ModuleId::canonical)
+            .unwrap_or_else(|| current_id.clone());
+        let entry_id = self
+            .module_stack
+            .first()
+            .map(ModuleId::canonical)
+            .unwrap_or_else(|| current_id.clone());
+        (current_id, caller_id, entry_id)
+    }
+
+    pub(crate) fn host_document_table(
+        &mut self,
+        module: String,
+        unit: String,
+        index: Option<i64>,
+        expected_digest: Option<String>,
+        span: Option<Span>,
+        caller: &ModuleId,
+    ) -> Result<Value, RuntimeError> {
+        let context = ExecutionContext::new(caller.to_string(), span);
+        self.host
+            .document_table(&module, &unit, index, expected_digest.as_deref(), &context)
             .map_err(|mut error| {
                 error.mark_callsite();
                 error

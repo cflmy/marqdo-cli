@@ -10,13 +10,13 @@ The official implementation is a Rust workspace; Python/Node are optional
 foreign kernels, never the compiler target.
 
 This repository is the new, independent Marqdo toolchain. The workspace product
-version **`3.1.1-beta.4`** is the current release candidate. The latest
-published Beta is **`3.1.1-beta.3`** (tag `v3.1.1-beta.3`, public source
-`92d7829e23001acdae9e6896f95cdc9101db55f5`, published 2026-12-11). The previous
-published Beta was `3.1.1-beta.2` (tag `v3.1.1-beta.2`, public source
-`97fc603da8cb0fa4bd62a161ba7e869331c89102`). Beta.3 keeps the versionless public
-identities (ADR-0077) and the actionable-diagnostics capability; the retired
-protocol generation numbers remain removed. It is **not** a compatibility
+version **`3.1.1-beta.5`** is the current release candidate. The latest
+published Beta is **`3.1.1-beta.4`** (tag `v3.1.1-beta.4`, public source
+`e726b6f64ab9174526dd202ba178bb4fa4efb09c`). The previous published Beta was
+`3.1.1-beta.3` (tag `v3.1.1-beta.3`, public source
+`92d7829e23001acdae9e6896f95cdc9101db55f5`, published 2026-12-11). Beta.4 keeps
+the versionless public identities (ADR-0077) and the actionable-diagnostics
+capability; the retired protocol generation numbers remain removed. It is **not** a compatibility
 rewrite of `cflmy/marqdo`; the old syntax, package format and plugin ABI v2 are
 not claimed to work here. See [docs/developers/](docs/developers/README.md) for
 the third-party entry point and `docs/MARQDO_3_0_PRERELEASE_PLAN.md` for the
@@ -33,8 +33,8 @@ beta release policy.
 > [`docs/STATUS.md`](docs/STATUS.md) and
 > [`docs/migration/README.md`](docs/migration/README.md).
 
-> **Release record:** the current public Beta is `3.1.1-beta.3`; the previous
-> Beta was `3.1.1-beta.2`, and the historical `3.1.0-beta.1` release is retired.
+> **Release record:** the current public Beta is `3.1.1-beta.4`; the previous
+> Beta was `3.1.1-beta.3`, and the historical `3.1.0-beta.1` release is retired.
 > See [`docs/STATUS.md`](docs/STATUS.md),
 > [`COMPATIBILITY.md`](COMPATIBILITY.md),
 > [`docs/developers/release-limits.md`](docs/developers/release-limits.md) and

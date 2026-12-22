@@ -4,7 +4,8 @@
 //! operations. It starts the child by direct `argv` (never a shell), drains
 //! stdout and stderr concurrently from spawn, enforces one combined output
 //! budget while reading, writes stdin on its own thread, enforces a monotonic
-//! deadline, and terminates the child **and its process group** on Unix.
+//! deadline through a background watchdog, and terminates the child
+//! **and its process group** on Unix.
 //!
 //! This is process isolation, not a security sandbox: the child runs with the
 //! invoking user's OS privileges.
@@ -21,6 +22,9 @@ use std::time::{Duration, Instant};
 
 /// Polling interval while supervising a child.
 const POLL_INTERVAL: Duration = Duration::from_millis(2);
+
+/// How often the background watchdog checks the deadline and overflow flags.
+const WATCHDOG_INTERVAL: Duration = Duration::from_millis(5);
 
 /// How long to wait for pipe readers after the direct child was reaped. A
 /// grandchild that inherited the pipes must not hang the host.
@@ -159,6 +163,14 @@ impl std::fmt::Display for ProcessError {
 
 impl std::error::Error for ProcessError {}
 
+/// Child state shared with the watchdog thread.
+struct ProcessState {
+    child: Child,
+    reaped: bool,
+    timed_out: bool,
+    canceled: bool,
+}
+
 /// A running child with bounded, concurrently drained output.
 ///
 /// Dropping a live task kills its process group and reaps it, so a run cannot
@@ -166,7 +178,7 @@ impl std::error::Error for ProcessError {}
 /// cached after the first reap.
 pub struct SpawnedProcess {
     program: String,
-    child: Child,
+    state: Arc<Mutex<ProcessState>>,
     stdout: ReaderState,
     stderr: ReaderState,
     start: Instant,
@@ -174,11 +186,9 @@ pub struct SpawnedProcess {
     limit: usize,
     policy: OverflowPolicy,
     overflow: Arc<AtomicBool>,
-    /// Set when the child was reaped by us or by a cancel/timeout.
-    reaped: bool,
-    timed_out: bool,
-    canceled: bool,
     terminal: Option<ProcessOutput>,
+    watchdog: Option<thread::JoinHandle<()>>,
+    stop_watchdog: Arc<AtomicBool>,
 }
 
 /// Result of a bounded wait.
@@ -298,20 +308,50 @@ impl SpawnedProcess {
             }
         };
 
-        Ok(Self {
-            program,
+        let deadline = timeout.and_then(|timeout| start.checked_add(timeout));
+        let state = Arc::new(Mutex::new(ProcessState {
             child,
-            stdout,
-            stderr,
-            start,
-            deadline: timeout.and_then(|timeout| start.checked_add(timeout)),
-            limit: output_limit,
-            policy,
-            overflow,
             reaped: false,
             timed_out: false,
             canceled: false,
+        }));
+        let stop_watchdog = Arc::new(AtomicBool::new(false));
+        let watchdog = if deadline.is_some() || policy == OverflowPolicy::Fail {
+            let watched_state = Arc::clone(&state);
+            let stop = Arc::clone(&stop_watchdog);
+            let overflow = Arc::clone(&overflow);
+            match thread::Builder::new()
+                .name("marqdo-process-watchdog".to_string())
+                .spawn(move || {
+                    watchdog_loop(watched_state, stop, deadline, overflow, policy);
+                }) {
+                Ok(handle) => Some(handle),
+                Err(error) => {
+                    if let Ok(mut guard) = state.lock() {
+                        kill_and_reap(&mut guard.child);
+                        guard.reaped = true;
+                    }
+                    return Err(ProcessError::Io {
+                        message: format!("cannot start the process watchdog: {error}"),
+                    });
+                }
+            }
+        } else {
+            None
+        };
+        Ok(Self {
+            program,
+            state,
+            stdout,
+            stderr,
+            start,
+            deadline,
+            limit: output_limit,
+            policy,
+            overflow,
             terminal: None,
+            watchdog,
+            stop_watchdog,
         })
     }
 
@@ -327,44 +367,59 @@ impl SpawnedProcess {
 
     /// Whether the child has not reached a terminal state yet.
     pub fn is_running(&mut self) -> bool {
-        self.poll().is_none()
+        let running = self.poll().is_none();
+        if self.overflow_failed() {
+            self.reap_if_needed();
+            return false;
+        }
+        running
     }
 
     /// Poll without blocking. Returns the terminal result once available.
     pub fn poll(&mut self) -> Option<ProcessOutput> {
+        if self.overflow_failed() {
+            self.reap_if_needed();
+            // `Fail` overflow is an error, not a terminal output; the caller
+            // maps it through `finish_error`.
+            return None;
+        }
         if let Some(terminal) = &self.terminal {
             return Some(terminal.clone());
         }
-        if !self.reaped {
-            if self.overflow.load(Ordering::Acquire) && self.policy == OverflowPolicy::Fail {
-                kill_and_reap(&mut self.child);
-                self.reaped = true;
-                // `Fail` overflow is an error, not a terminal output; the
-                // caller maps it through `finish_error`.
-                return None;
-            }
-            match self.child.try_wait() {
-                Ok(Some(_)) => {
-                    self.reaped = true;
+        let reaped = {
+            let mut state = match self.state.lock() {
+                Ok(guard) => guard,
+                Err(poisoned) => poisoned.into_inner(),
+            };
+            if !state.reaped {
+                match state.child.try_wait() {
+                    Ok(Some(_)) => {
+                        state.reaped = true;
+                    }
+                    Ok(None) => {}
+                    Err(_) => {
+                        kill_and_reap(&mut state.child);
+                        state.reaped = true;
+                    }
                 }
-                Ok(None) => {}
-                Err(_) => {
-                    kill_and_reap(&mut self.child);
-                    self.reaped = true;
-                }
-            }
-            if !self.reaped {
-                if let Some(deadline) = self.deadline {
-                    if Instant::now() >= deadline {
-                        self.timed_out = true;
-                        kill_and_reap(&mut self.child);
-                        self.reaped = true;
+                if !state.reaped {
+                    if let Some(deadline) = self.deadline {
+                        if Instant::now() >= deadline {
+                            state.timed_out = true;
+                            kill_and_reap(&mut state.child);
+                            state.reaped = true;
+                        }
                     }
                 }
             }
-        }
-        if self.reaped {
+            state.reaped
+        };
+        if reaped {
             let output = self.collect();
+            if self.overflow_failed() {
+                self.reap_if_needed();
+                return None;
+            }
             self.terminal = Some(output.clone());
             return Some(output);
         }
@@ -377,10 +432,13 @@ impl SpawnedProcess {
         let deadline = budget.and_then(|budget| Instant::now().checked_add(budget));
         loop {
             if let Some(terminal) = self.poll() {
+                if self.overflow_failed() {
+                    return Err(ProcessError::OutputTooLarge { limit: self.limit });
+                }
                 return Ok(WaitOutcome::Terminal(terminal));
             }
             // A `Fail` overflow is reported as a supervisor error.
-            if self.overflow.load(Ordering::Acquire) && self.policy == OverflowPolicy::Fail {
+            if self.overflow_failed() {
                 return Err(ProcessError::OutputTooLarge { limit: self.limit });
             }
             if let Some(deadline) = deadline {
@@ -392,21 +450,43 @@ impl SpawnedProcess {
         }
     }
 
+    fn overflow_failed(&self) -> bool {
+        self.policy == OverflowPolicy::Fail && self.overflow.load(Ordering::Acquire)
+    }
+
+    fn reap_if_needed(&mut self) {
+        let mut state = match self.state.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        if !state.reaped {
+            kill_and_reap(&mut state.child);
+            state.reaped = true;
+        }
+    }
+
     /// Cancel the task: kill its process group and reap it. Returns whether the
     /// child was still running.
     pub fn cancel(&mut self) -> bool {
-        if self.terminal.is_some() || self.reaped {
+        if self.terminal.is_some() {
+            return false;
+        }
+        let mut state = match self.state.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        if state.reaped {
             return false;
         }
         // A child that already exited between the check and the kill remains a
         // normal terminal state; only set `canceled` when we actually reaped a
         // running child.
-        let running = matches!(self.child.try_wait(), Ok(None));
+        let running = matches!(state.child.try_wait(), Ok(None));
         if running {
-            self.canceled = true;
+            state.canceled = true;
         }
-        kill_and_reap(&mut self.child);
-        self.reaped = true;
+        kill_and_reap(&mut state.child);
+        state.reaped = true;
         running
     }
 
@@ -427,15 +507,19 @@ impl SpawnedProcess {
         let stdout = collect_reader(&mut self.stdout);
         let stderr = collect_reader(&mut self.stderr);
         let duration = self.start.elapsed();
+        let mut state = match self.state.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
         // `try_wait` was called before reaping, so the status is still
         // available through the cached state. `Child::try_wait` caches the
         // status internally; a second call returns the same value.
-        let termination = if self.canceled {
+        let termination = if state.canceled {
             Termination::Canceled
-        } else if self.timed_out {
+        } else if state.timed_out {
             Termination::TimedOut
         } else {
-            match self.child.try_wait() {
+            match state.child.try_wait() {
                 Ok(Some(status)) => termination_of(status),
                 _ => Termination::Exited(-1),
             }
@@ -462,10 +546,67 @@ impl ReaderState {
 
 impl Drop for SpawnedProcess {
     fn drop(&mut self) {
-        if !self.reaped {
-            kill_and_reap(&mut self.child);
-            self.reaped = true;
+        self.stop_watchdog.store(true, Ordering::Release);
+        {
+            let mut state = match self.state.lock() {
+                Ok(guard) => guard,
+                Err(poisoned) => poisoned.into_inner(),
+            };
+            if !state.reaped {
+                kill_and_reap(&mut state.child);
+                state.reaped = true;
+            }
         }
+        if let Some(handle) = self.watchdog.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn watchdog_loop(
+    state: Arc<Mutex<ProcessState>>,
+    stop: Arc<AtomicBool>,
+    deadline: Option<Instant>,
+    overflow: Arc<AtomicBool>,
+    policy: OverflowPolicy,
+) {
+    loop {
+        if stop.load(Ordering::Acquire) {
+            return;
+        }
+        let mut guard = match state.lock() {
+            Ok(guard) => guard,
+            Err(_) => return,
+        };
+        if guard.reaped || stop.load(Ordering::Acquire) {
+            return;
+        }
+        if overflow.load(Ordering::Acquire) && policy == OverflowPolicy::Fail {
+            kill_and_reap(&mut guard.child);
+            guard.reaped = true;
+            return;
+        }
+        if let Some(deadline) = deadline {
+            if Instant::now() >= deadline {
+                match guard.child.try_wait() {
+                    Ok(Some(_)) => {
+                        guard.reaped = true;
+                    }
+                    Ok(None) => {
+                        guard.timed_out = true;
+                        kill_and_reap(&mut guard.child);
+                        guard.reaped = true;
+                    }
+                    Err(_) => {
+                        kill_and_reap(&mut guard.child);
+                        guard.reaped = true;
+                    }
+                }
+                return;
+            }
+        }
+        drop(guard);
+        thread::sleep(WATCHDOG_INTERVAL);
     }
 }
 
@@ -713,6 +854,141 @@ mod tests {
         .expect("run");
         assert_eq!(output.termination, Termination::TimedOut);
         assert!(started.elapsed() < Duration::from_secs(4));
+    }
+
+    fn finished_reader() -> ReaderState {
+        ReaderState {
+            data: Arc::new(Mutex::new(Vec::new())),
+            done: Arc::new(AtomicBool::new(true)),
+            truncated: Arc::new(AtomicBool::new(false)),
+            handle: None,
+        }
+    }
+
+    fn delayed_overflow_reader(
+        overflow: Arc<AtomicBool>,
+        truncated: Arc<AtomicBool>,
+        delay: Duration,
+    ) -> ReaderState {
+        let done = Arc::new(AtomicBool::new(false));
+        let data = Arc::new(Mutex::new(Vec::new()));
+        let thread_done = Arc::clone(&done);
+        let thread_truncated = Arc::clone(&truncated);
+        let handle = thread::spawn(move || {
+            thread::sleep(delay);
+            thread_truncated.store(true, Ordering::Release);
+            overflow.store(true, Ordering::Release);
+            thread_done.store(true, Ordering::Release);
+        });
+        ReaderState {
+            data,
+            done,
+            truncated,
+            handle: Some(handle),
+        }
+    }
+
+    #[test]
+    fn overflow_during_collection_is_not_cached_as_a_normal_terminal() {
+        let mut child = Command::new(shell_program());
+        if cfg!(windows) {
+            child.args(["/C", "exit 0"]);
+        } else {
+            child.args(["-c", "true"]);
+        }
+        let mut child = child.spawn().expect("spawn shell");
+        child.wait().expect("wait shell");
+        let overflow = Arc::new(AtomicBool::new(false));
+        let truncated = Arc::new(AtomicBool::new(false));
+        let stdout = delayed_overflow_reader(
+            Arc::clone(&overflow),
+            Arc::clone(&truncated),
+            Duration::from_millis(20),
+        );
+        let stderr = finished_reader();
+        let state = Arc::new(Mutex::new(ProcessState {
+            child,
+            reaped: true,
+            timed_out: false,
+            canceled: false,
+        }));
+        let mut process = SpawnedProcess {
+            program: "controlled".to_string(),
+            state,
+            stdout,
+            stderr,
+            start: Instant::now(),
+            deadline: Some(Instant::now() + Duration::from_secs(5)),
+            limit: 1024,
+            policy: OverflowPolicy::Fail,
+            overflow,
+            terminal: None,
+            watchdog: None,
+            stop_watchdog: Arc::new(AtomicBool::new(false)),
+        };
+        assert!(
+            process.poll().is_none(),
+            "overflow discovered during collection must not produce a terminal"
+        );
+        assert!(process.terminal.is_none());
+        let error = process.wait(None).expect_err("overflow must be reported");
+        assert!(matches!(
+            error,
+            ProcessError::OutputTooLarge { limit: 1024 }
+        ));
+    }
+
+    #[test]
+    fn cancel_does_not_overwrite_a_natural_terminal() {
+        let mut command = Command::new(shell_program());
+        if cfg!(windows) {
+            command.args(["/C", "exit 0"]);
+        } else {
+            command.args(["-c", "true"]);
+        }
+        let mut process = SpawnedProcess::spawn(
+            command,
+            None,
+            Some(Duration::from_secs(5)),
+            1024,
+            OverflowPolicy::Truncate,
+        )
+        .expect("spawn");
+        let canceled = process.cancel();
+        let output = match process.wait(None).expect("wait") {
+            WaitOutcome::Terminal(output) => output,
+            WaitOutcome::WaitTimeout => panic!("terminal wait timed out"),
+        };
+        if canceled {
+            assert_eq!(output.termination, Termination::Canceled);
+        } else {
+            assert_eq!(output.termination, Termination::Exited(0));
+        }
+        assert!(!process.is_running());
+    }
+
+    #[test]
+    fn dropping_a_long_task_stops_its_watchdog_promptly() {
+        let mut command = Command::new(shell_program());
+        if cfg!(windows) {
+            command.args(["/C", "ping -n 6 127.0.0.1 >NUL"]);
+        } else {
+            command.args(["-c", "sleep 5"]);
+        }
+        let process = SpawnedProcess::spawn(
+            command,
+            None,
+            Some(Duration::from_secs(30)),
+            1024,
+            OverflowPolicy::Truncate,
+        )
+        .expect("spawn");
+        let started = Instant::now();
+        drop(process);
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "dropping a long task waited for its watchdog deadline"
+        );
     }
 
     #[test]

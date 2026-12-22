@@ -21,7 +21,7 @@ pub mod observe;
 pub mod resource;
 
 pub use context::ExecutionContext;
-pub use document::{DocumentModule, DocumentUnit};
+pub use document::{DocumentModule, DocumentTable, DocumentUnit};
 pub use host::{Host, HostOp};
 pub use observe::{FrameId, LoopTransfer, ParameterSource, RuntimeObservation};
 pub use resource::ResourceRead;

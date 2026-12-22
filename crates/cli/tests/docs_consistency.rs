@@ -394,9 +394,14 @@ fn runtime_document_access_contract_is_documented_once() {
     for needle in [
         "document.outline",
         "document.read",
+        "document.table",
+        "document.caller",
         "document.not_loaded",
         "document.unknown_unit",
         "document.stale_source",
+        "document.no_table",
+        "document.ambiguous_table",
+        "document.table_out_of_range",
         "document.too_large",
         "half-open byte offsets",
     ] {
@@ -415,7 +420,12 @@ fn runtime_document_access_contract_is_documented_once() {
         "README.md does not link the runtime document access spec"
     );
     let evaluation = read(&root.join("spec/evaluation.md"));
-    for builtin in ["document.outline", "document.read"] {
+    for builtin in [
+        "document.outline",
+        "document.read",
+        "document.table",
+        "document.caller",
+    ] {
         assert!(
             evaluation.contains(builtin),
             "spec/evaluation.md §8 is missing {builtin}"
@@ -424,6 +434,11 @@ fn runtime_document_access_contract_is_documented_once() {
     assert!(
         root.join("docs/adr/0074-document-runtime-read.md").exists(),
         "the runtime document access decision is not recorded as an ADR"
+    );
+    assert!(
+        root.join("docs/adr/0081-document-table-and-caller-access.md")
+            .exists(),
+        "the runtime document table/caller decision is not recorded as an ADR"
     );
     let developers = read(&root.join("docs/developers/README.md"));
     assert!(

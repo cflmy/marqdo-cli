@@ -35,6 +35,24 @@ pub struct DocumentUnit {
     pub heading_span: Option<Span>,
 }
 
+/// One GFM table extracted from the already-parsed Markdown AST of a loaded
+/// document snapshot. Cells remain raw `Text` (`plain_text(cell).trim()`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentTable {
+    /// Canonical id of the innermost unit owning this table.
+    pub unit_id: String,
+    /// 0-based order of this table within `unit_id`.
+    pub index_in_unit: usize,
+    /// UTF-8 half-open byte span of the table node in `source`.
+    pub span: Span,
+    /// Column alignments (`none` / `left` / `center` / `right`).
+    pub alignments: Vec<String>,
+    /// Header cell texts in column order.
+    pub header: Vec<String>,
+    /// Body rows; each row has exactly `header.len()` cell texts.
+    pub rows: Vec<Vec<String>>,
+}
+
 /// One statically loaded module in the snapshot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DocumentModule {
@@ -46,4 +64,6 @@ pub struct DocumentModule {
     pub source: String,
     /// Units in document order, root first.
     pub units: Vec<DocumentUnit>,
+    /// GFM tables in document order, each attributed to its innermost unit.
+    pub tables: Vec<DocumentTable>,
 }

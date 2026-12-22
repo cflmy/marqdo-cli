@@ -60,9 +60,9 @@ jobs:
 
   build:
     needs: validate
-    uses: cflmy/marqdo/.github/workflows/platform-build.yml@dd69c0d26c18a209f040844883b8b77f8453d55e
+    uses: cflmy/marqdo/.github/workflows/platform-build.yml@bc7a896959d501cdbc4a7ca78257a85ea529ce3c
     with:
-      root_ref: dd69c0d26c18a209f040844883b8b77f8453d55e
+      root_ref: bc7a896959d501cdbc4a7ca78257a85ea529ce3c
       repository_name: marqdo-cli
       component_id: cli
       component_path: ""
@@ -85,7 +85,7 @@ jobs:
     if: inputs.publish
     permissions:
       contents: write
-    uses: cflmy/marqdo/.github/workflows/release.yml@dd69c0d26c18a209f040844883b8b77f8453d55e
+    uses: cflmy/marqdo/.github/workflows/release.yml@bc7a896959d501cdbc4a7ca78257a85ea529ce3c
     with:
       tag: ${{ needs.validate.outputs.tag }}
       version: ${{ needs.validate.outputs.version }}
